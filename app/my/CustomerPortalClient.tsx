@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import BrandLogo from "../BrandLogo";
+import ModalDialog from "../components/ModalDialog";
 import {
   Calendar,
   Clock,
@@ -22,6 +23,7 @@ import {
   Check,
   X,
   Lock,
+  MapPin,
 } from "lucide-react";
 import { checkBirthdayStatus } from "@/lib/birthday";
 import {
@@ -33,15 +35,19 @@ import {
 } from "../actions";
 import {
   getSavedCustomerProfile,
+  getCustomerProfileServerSnapshot,
+  subscribeCustomerProfile,
   saveCustomerProfile,
 } from "@/lib/customerCache";
-import { SERVICES, formatPersianDate, normalizeDigits, iranToday } from "@/lib/booking";
+import {
+  cleanIranPhone,
+  formatPersianDate,
+  getAppointmentTimestampMs,
+  getServiceName,
+  toPersianDigits,
+} from "@/lib/booking";
+import { safeExternalHref } from "@/lib/shop";
 import { trackClientEvent } from "@/lib/analytics-client";
-
-function getServiceName(serviceId: string): string {
-  if (serviceId === "combo") return "پکیج کامل (مو + ریش)";
-  return SERVICES.find((s) => s.id === serviceId)?.name ?? serviceId;
-}
 
 export default function CustomerPortalClient({
   shopName,
@@ -54,15 +60,19 @@ export default function CustomerPortalClient({
   shopAddress?: string;
   shopMapUrl?: string;
 }) {
-  const isMounted = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false
+  const savedProfile = useSyncExternalStore(
+    subscribeCustomerProfile,
+    getSavedCustomerProfile,
+    getCustomerProfileServerSnapshot
   );
-  const [phone, setPhone] = useState(() => (typeof window === "undefined" ? "" : getSavedCustomerProfile().phone || ""));
+  const [overridePhone, setOverridePhone] = useState<string | null>(null);
+  const phone = overridePhone === null ? savedProfile.phone : overridePhone;
+
   const [inputPhone, setInputPhone] = useState("");
   const [data, setData] = useState<CustomerPortalData | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [loadedForPhone, setLoadedForPhone] = useState<string>("");
+  const [loadedAtMs, setLoadedAtMs] = useState<number>(0);
+  const [manualLoading, setManualLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<"upcoming" | "history">("upcoming");
   const [cancellingAppt, setCancellingAppt] = useState<CustomerPortalAppointment | null>(null);
   const [actionMessage, setActionMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -72,6 +82,12 @@ export default function CustomerPortalClient({
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameInput, setNameInput] = useState("");
 
+  const upcomingTabRef = useRef<HTMLButtonElement>(null);
+  const historyTabRef = useRef<HTMLButtonElement>(null);
+  const safeMapUrl = safeExternalHref(shopMapUrl);
+
+  const isLoading = manualLoading || (Boolean(phone) && loadedForPhone !== phone);
+
   function startEditingName() {
     setNameInput(data?.customer?.name || "");
     setIsEditingName(true);
@@ -79,8 +95,8 @@ export default function CustomerPortalClient({
 
   function handleNameSave() {
     const trimmed = nameInput.trim();
-    if (trimmed.length < 2) {
-      setActionMessage({ type: "error", text: "نام باید حداقل ۲ حرف باشد." });
+    if (trimmed.length < 2 || trimmed.length > 80) {
+      setActionMessage({ type: "error", text: "نام باید بین ۲ تا ۸۰ حرف باشد." });
       return;
     }
 
@@ -105,7 +121,7 @@ export default function CustomerPortalClient({
     });
   }
 
-  // Load appointments when phone is present
+  // Load appointments whenever active phone changes
   useEffect(() => {
     if (!phone) return;
 
@@ -114,13 +130,20 @@ export default function CustomerPortalClient({
       .then((res) => {
         if (!isCurrent) return;
         setData(res);
-        setIsLoading(false);
-        trackClientEvent("portal_view", { hasPhone: true, appointmentsCount: res.appointments.length });
+        setLoadedAtMs(Date.now());
+        setLoadedForPhone(phone);
+        if (res.customer?.name) {
+          saveCustomerProfile({ name: res.customer.name, phone });
+        }
+        trackClientEvent("portal_view", {
+          hasPhone: true,
+          appointmentsCount: res.appointments.length,
+        });
       })
       .catch(() => {
         if (!isCurrent) return;
+        setLoadedForPhone(phone);
         setActionMessage({ type: "error", text: "خطا در دریافت اطلاعات نوبت‌ها." });
-        setIsLoading(false);
       });
 
     return () => {
@@ -128,43 +151,37 @@ export default function CustomerPortalClient({
     };
   }, [phone]);
 
-  // Keyboard accessibility: Close cancel dialog on Escape
-  useEffect(() => {
-    if (!cancellingAppt) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setCancellingAppt(null);
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [cancellingAppt]);
-
-  async function loadData(targetPhone: string) {
-    setIsLoading(true);
+  async function refreshData(targetPhone: string) {
+    setManualLoading(true);
     setActionMessage(null);
     try {
       const res = await getCustomerPortalData(targetPhone);
       setData(res);
+      setLoadedAtMs(Date.now());
+      setLoadedForPhone(targetPhone);
       if (res.customer?.name) {
         saveCustomerProfile({ name: res.customer.name, phone: targetPhone });
       }
     } catch {
       setActionMessage({ type: "error", text: "خطا در دریافت اطلاعات نوبت‌ها." });
     } finally {
-      setIsLoading(false);
+      setManualLoading(false);
     }
   }
 
   function handlePhoneSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const cleaned = normalizeDigits(inputPhone).trim();
-    if (!/^0?9\d{9}$/.test(cleaned)) {
-      setActionMessage({ type: "error", text: "لطفاً یک شماره موبایل معتبر ۱۱ رقمی (مثال: ۰۹۱۲۳۴۵۶۷۸۹) وارد کنید." });
+    const cleaned = cleanIranPhone(inputPhone);
+    if (!/^09\d{9}$/.test(cleaned)) {
+      setActionMessage({
+        type: "error",
+        text: "لطفاً یک شماره موبایل معتبر ۱۱ رقمی (مثال: ۰۹۱۲۳۴۵۶۷۸۹) وارد کنید.",
+      });
       return;
     }
-    const normalized = cleaned.startsWith("0") ? cleaned : "0" + cleaned;
-    setPhone(normalized);
-    saveCustomerProfile({ phone: normalized });
-    loadData(normalized);
+    setActionMessage(null);
+    setOverridePhone(cleaned);
+    saveCustomerProfile({ phone: cleaned });
   }
 
   function handleCancelConfirm() {
@@ -173,13 +190,13 @@ export default function CustomerPortalClient({
     startTransition(async () => {
       const res = await cancelCustomerAppointment(cancellingAppt.public_id, phone);
       if (res.success) {
+        const cancelledDate = formatPersianDate(cancellingAppt.appointment_date);
+        setCancellingAppt(null);
+        await refreshData(phone);
         setActionMessage({
           type: "success",
-          text: `نوبت شما برای ${formatPersianDate(cancellingAppt.appointment_date)} با موفقیت لغو شد.`,
+          text: `نوبت شما برای ${cancelledDate} با موفقیت لغو شد.`,
         });
-        setCancellingAppt(null);
-        // Refresh local appointment state
-        loadData(phone);
       } else {
         setActionMessage({
           type: "error",
@@ -189,20 +206,43 @@ export default function CustomerPortalClient({
     });
   }
 
-  const todayStr = iranToday();
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      const nextTab = activeTab === "upcoming" ? "history" : "upcoming";
+      setActiveTab(nextTab);
+      (nextTab === "upcoming" ? upcomingTabRef : historyTabRef).current?.focus();
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setActiveTab("upcoming");
+      upcomingTabRef.current?.focus();
+    } else if (e.key === "End") {
+      e.preventDefault();
+      setActiveTab("history");
+      historyTabRef.current?.focus();
+    }
+  };
 
-  const upcomingAppointments = (data?.appointments || []).filter(
-    (a) => a.status === "booked" && a.appointment_date >= todayStr
-  );
+  const nowMs = loadedAtMs;
 
-  const pastAppointments = (data?.appointments || []).filter(
-    (a) => a.status === "cancelled" || a.appointment_date < todayStr
-  );
+  const upcomingAppointments = (data?.appointments || []).filter((a) => {
+    if (a.status !== "booked") return false;
+    return getAppointmentTimestampMs(a.appointment_date, a.appointment_time) >= nowMs;
+  });
+
+  const pastAppointments = (data?.appointments || []).filter((a) => {
+    if (a.status === "cancelled") return true;
+    return getAppointmentTimestampMs(a.appointment_date, a.appointment_time) < nowMs;
+  });
 
   return (
-    <div dir="rtl" className="min-h-screen bg-black text-neutral-100 flex flex-col selection:bg-white/20 selection:text-white">
+    <div dir="rtl" className="relative min-h-screen bg-[#070707] text-neutral-100 flex flex-col selection:bg-white/20 selection:text-white">
+      <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute -top-32 left-1/2 -translate-x-1/2 h-[420px] w-[700px] rounded-full bg-white/[0.03] blur-3xl" />
+      </div>
+
       {/* Top Glass Navbar */}
-      <nav className="sticky top-0 z-30 border-b border-white/[0.08] bg-black/80 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-black/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5 group">
             <BrandLogo size="sm" />
@@ -211,31 +251,32 @@ export default function CustomerPortalClient({
             </span>
           </Link>
 
-          <div className="flex items-center gap-3">
+          <nav aria-label="ناوبری پنل مشتری" className="flex items-center gap-3">
             <Link
               href="/#booking"
               className="flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md hover:bg-white/15 transition active:scale-95"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>رزرو جدید</span>
             </Link>
             <Link
               href="/"
-              className="flex items-center gap-1 text-xs text-neutral-400 hover:text-white transition"
+              className="flex items-center gap-1 text-xs text-neutral-300 hover:text-white transition"
               title="بازگشت به سایت"
             >
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">صفحه اصلی</span>
             </Link>
-          </div>
+          </nav>
         </div>
-      </nav>
+      </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">
+      <main className="relative flex-1 mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">
         {/* Banner Alert Toast */}
         {actionMessage && (
           <div
+            role="alert"
             className={`mb-6 flex items-center justify-between gap-3 rounded-2xl border p-4 text-sm font-medium backdrop-blur-xl ${
               actionMessage.type === "success"
                 ? "border-emerald-500/30 bg-emerald-950/40 text-emerald-300"
@@ -244,15 +285,16 @@ export default function CustomerPortalClient({
           >
             <div className="flex items-center gap-2.5">
               {actionMessage.type === "success" ? (
-                <CheckCircle2 className="h-5 w-5 shrink-0" />
+                <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
               ) : (
-                <AlertCircle className="h-5 w-5 shrink-0" />
+                <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
               )}
               <span>{actionMessage.text}</span>
             </div>
             <button
+              type="button"
               onClick={() => setActionMessage(null)}
-              className="text-xs opacity-70 hover:opacity-100 transition"
+              className="text-xs opacity-80 hover:opacity-100 transition"
             >
               بستن
             </button>
@@ -260,16 +302,16 @@ export default function CustomerPortalClient({
         )}
 
         {/* View 1: If Phone is NOT provided yet */}
-        {!isMounted || !phone ? (
+        {!phone ? (
           <div className="mx-auto max-w-md mt-10 text-center">
-            <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.03] mb-5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]">
+            <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.03] mb-5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]" aria-hidden="true">
               <User className="h-8 w-8 text-neutral-300" />
             </div>
 
             <h1 className="text-2xl font-black tracking-tight text-white mb-2">
               مشاهده و مدیریت نوبت‌ها
             </h1>
-            <p className="text-sm text-neutral-400 mb-8 leading-relaxed">
+            <p className="text-sm text-neutral-300 mb-8 leading-relaxed">
               شماره موبایلی را که با آن رزرو کرده‌اید وارد کنید تا لیست نوبت‌های فعال و تاریخچه شما نمایش داده شود.
             </p>
 
@@ -282,8 +324,14 @@ export default function CustomerPortalClient({
                   id="customer-phone-input"
                   type="tel"
                   dir="ltr"
+                  inputMode="numeric"
+                  autoComplete="tel"
+                  enterKeyHint="search"
                   value={inputPhone}
-                  onChange={(e) => setInputPhone(e.target.value)}
+                  onChange={(e) => {
+                    setInputPhone(e.target.value);
+                    if (actionMessage) setActionMessage(null);
+                  }}
                   placeholder="09123456789"
                   className="w-full rounded-2xl border border-white/15 bg-white/[0.04] px-4 py-3.5 text-center font-mono text-base tracking-wider text-white placeholder-neutral-500 shadow-inner focus:border-white/40 focus:bg-white/[0.08] focus-visible:ring-2 focus-visible:ring-white focus:outline-none transition"
                   autoFocus
@@ -305,7 +353,7 @@ export default function CustomerPortalClient({
             <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-6 backdrop-blur-2xl shadow-[0_20px_40px_rgba(0,0,0,0.6)]">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/5 text-white shadow-inner">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/5 text-white shadow-inner" aria-hidden="true">
                     <Scissors className="h-7 w-7 text-neutral-200" />
                   </div>
                   <div>
@@ -317,6 +365,8 @@ export default function CustomerPortalClient({
                         <input
                           id="customer-new-name"
                           type="text"
+                          maxLength={80}
+                          autoComplete="name"
                           value={nameInput}
                           onChange={(e) => setNameInput(e.target.value)}
                           placeholder="نام و نام خانوادگی"
@@ -328,45 +378,49 @@ export default function CustomerPortalClient({
                           onClick={handleNameSave}
                           disabled={isPending}
                           className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-black hover:bg-neutral-200 transition active:scale-95 disabled:opacity-50"
+                          aria-label="ذخیره نام"
                           title="ذخیره نام"
                         >
-                          <Check className="h-4 w-4" />
+                          <Check className="h-4 w-4" aria-hidden="true" />
                         </button>
                         <button
                           type="button"
                           onClick={() => setIsEditingName(false)}
                           disabled={isPending}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-neutral-400 hover:text-white transition"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-neutral-300 hover:text-white transition"
+                          aria-label="انصراف از ویرایش نام"
                           title="انصراف"
                         >
-                          <X className="h-4 w-4" />
+                          <X className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
                     ) : (
                       <div className="flex items-center gap-2">
-                        <h2 className="text-xl font-black text-white">
+                        <h1 className="text-xl font-black text-white">
                           {data?.customer?.name ? `${data.customer.name} عزیز` : "خوش آمدید"}
-                        </h2>
+                        </h1>
                         <button
                           type="button"
                           onClick={startEditingName}
-                          className="flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] text-neutral-400 hover:text-white hover:border-white/20 transition"
+                          className="flex items-center gap-1 rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[11px] text-neutral-300 hover:text-white hover:border-white/25 transition"
                           title="ویرایش نام"
                         >
-                          <Edit3 className="h-3 w-3" />
+                          <Edit3 className="h-3 w-3" aria-hidden="true" />
                           <span>تغییر نام</span>
                         </button>
                       </div>
                     )}
                     <div className="flex items-center gap-2 mt-1 text-xs text-neutral-400 font-mono">
-                      <span>{phone}</span>
-                      <span>•</span>
+                      <span dir="ltr">{phone}</span>
+                      <span aria-hidden="true">•</span>
                       <button
+                        type="button"
                         onClick={() => {
-                          setPhone("");
+                          setOverridePhone("");
                           setData(null);
+                          setLoadedForPhone("");
                         }}
-                        className="text-neutral-400 hover:text-white underline transition"
+                        className="text-neutral-300 hover:text-white underline transition"
                       >
                         تغییر شماره
                       </button>
@@ -375,12 +429,12 @@ export default function CustomerPortalClient({
                 </div>
 
                 {/* Loyalty & Visits Badge */}
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   {data?.customer?.total_visits ? (
                     <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2 text-right">
-                      <span className="block text-[10px] text-emerald-400 font-semibold">مشتری وفادار</span>
+                      <span className="block text-[10px] text-emerald-300 font-semibold">مشتری وفادار</span>
                       <span className="text-xs font-bold text-emerald-200">
-                        {data.customer.total_visits} نوبت ثبت شده
+                        {toPersianDigits(String(data.customer.total_visits))} نوبت ثبت شده
                       </span>
                     </div>
                   ) : null}
@@ -394,18 +448,18 @@ export default function CustomerPortalClient({
                     if (bStatus.isBirthdayWeek) {
                       return (
                         <div className="flex items-center gap-1.5 rounded-xl border border-purple-500/40 bg-purple-500/20 px-3 py-2 text-xs text-purple-200 font-bold shadow-[0_0_15px_rgba(168,85,247,0.25)]">
-                          <Sparkles className="h-4 w-4 text-purple-300 animate-pulse" />
-                          <span>هفته تولد شما ({bStatus.formattedDate}) — ۵۰٪ تخفیف فعال</span>
+                          <Sparkles className="h-4 w-4 text-purple-300 motion-safe:animate-pulse" aria-hidden="true" />
+                          <span>هفته تولد شما ({toPersianDigits(bStatus.formattedDate)}) — ۵۰٪ تخفیف فعال</span>
                         </div>
                       );
                     }
 
                     return (
                       <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs text-neutral-300 font-medium">
-                        <Gift className="h-3.5 w-3.5 text-purple-400" />
-                        <span>تولد: {bStatus.formattedDate}</span>
-                        <span className="text-[10px] text-neutral-500 mr-1 flex items-center gap-0.5 font-normal" title="تاریخ تولد غیرقابل تغییر است">
-                          <Lock className="h-2.5 w-2.5" />
+                        <Gift className="h-3.5 w-3.5 text-purple-400" aria-hidden="true" />
+                        <span>تولد: {toPersianDigits(bStatus.formattedDate)}</span>
+                        <span className="text-[10px] text-neutral-400 mr-1 flex items-center gap-0.5 font-normal" title="تاریخ تولد غیرقابل تغییر است">
+                          <Lock className="h-2.5 w-2.5" aria-hidden="true" />
                           قفل
                         </span>
                       </div>
@@ -413,12 +467,14 @@ export default function CustomerPortalClient({
                   })()}
 
                   <button
-                    onClick={() => loadData(phone)}
+                    type="button"
+                    onClick={() => refreshData(phone)}
                     disabled={isLoading}
-                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-neutral-400 hover:text-white hover:border-white/20 transition active:scale-95 disabled:opacity-50"
+                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-neutral-300 hover:text-white hover:border-white/25 transition active:scale-95 disabled:opacity-50"
+                    aria-label="به‌روزرسانی لیست نوبت‌ها"
                     title="به‌روزرسانی"
                   >
-                    <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
+                    <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -427,10 +483,16 @@ export default function CustomerPortalClient({
             {/* Navigation Tabs */}
             <div role="tablist" aria-label="مدیریت نوبت‌ها" className="flex gap-2 border-b border-white/[0.08] pb-1">
               <button
+                ref={upcomingTabRef}
+                id="tab-upcoming"
+                type="button"
                 role="tab"
                 aria-selected={activeTab === "upcoming"}
+                aria-controls="panel-upcoming"
+                tabIndex={activeTab === "upcoming" ? 0 : -1}
                 onClick={() => setActiveTab("upcoming")}
-                className={`relative px-4 py-2.5 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-xl ${
+                onKeyDown={handleTabKeyDown}
+                className={`relative px-4 py-2.5 text-sm font-bold transition rounded-xl ${
                   activeTab === "upcoming"
                     ? "text-white"
                     : "text-neutral-400 hover:text-neutral-200"
@@ -438,7 +500,7 @@ export default function CustomerPortalClient({
               >
                 <span>نوبت‌های پیش‌رو</span>
                 <span className="mr-2 rounded-full border border-white/10 bg-white/10 px-2 py-0.5 text-xs font-mono">
-                  {upcomingAppointments.length}
+                  {toPersianDigits(String(upcomingAppointments.length))}
                 </span>
                 {activeTab === "upcoming" && (
                   <span className="absolute bottom-0 inset-x-2 h-0.5 bg-white rounded-full shadow-[0_0_12px_rgba(255,255,255,0.8)]" />
@@ -446,10 +508,16 @@ export default function CustomerPortalClient({
               </button>
 
               <button
+                ref={historyTabRef}
+                id="tab-history"
+                type="button"
                 role="tab"
                 aria-selected={activeTab === "history"}
+                aria-controls="panel-history"
+                tabIndex={activeTab === "history" ? 0 : -1}
                 onClick={() => setActiveTab("history")}
-                className={`relative px-4 py-2.5 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-xl ${
+                onKeyDown={handleTabKeyDown}
+                className={`relative px-4 py-2.5 text-sm font-bold transition rounded-xl ${
                   activeTab === "history"
                     ? "text-white"
                     : "text-neutral-400 hover:text-neutral-200"
@@ -457,7 +525,7 @@ export default function CustomerPortalClient({
               >
                 <span>تاریخچه و لغو شده‌ها</span>
                 <span className="mr-2 rounded-full border border-white/10 bg-white/10 px-2 py-0.5 text-xs font-mono">
-                  {pastAppointments.length}
+                  {toPersianDigits(String(pastAppointments.length))}
                 </span>
                 {activeTab === "history" && (
                   <span className="absolute bottom-0 inset-x-2 h-0.5 bg-white rounded-full shadow-[0_0_12px_rgba(255,255,255,0.8)]" />
@@ -467,32 +535,37 @@ export default function CustomerPortalClient({
 
             {/* Tab 1: Upcoming Appointments */}
             {activeTab === "upcoming" && (
-              <div className="space-y-4">
+              <div
+                id="panel-upcoming"
+                role="tabpanel"
+                aria-labelledby="tab-upcoming"
+                className="space-y-4"
+              >
                 {isLoading ? (
-                  <div className="py-16 text-center text-sm text-neutral-500">
-                    <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 text-neutral-400" />
+                  <div role="status" className="py-16 text-center text-sm text-neutral-400">
+                    <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 text-neutral-300" aria-hidden="true" />
                     <span>در حال بارگذاری نوبت‌های شما...</span>
                   </div>
                 ) : upcomingAppointments.length === 0 ? (
                   <div className="rounded-3xl border border-white/[0.08] bg-white/[0.02] p-12 text-center">
-                    <Calendar className="h-10 w-10 text-neutral-600 mx-auto mb-3" />
-                    <h3 className="text-base font-bold text-white mb-1">
+                    <Calendar className="h-10 w-10 text-neutral-500 mx-auto mb-3" aria-hidden="true" />
+                    <h2 className="text-base font-bold text-white mb-1">
                       نوبت فعالی ندارید
-                    </h3>
-                    <p className="text-xs text-neutral-400 mb-6 max-w-sm mx-auto">
+                    </h2>
+                    <p className="text-xs text-neutral-300 mb-6 max-w-sm mx-auto">
                       در حال حاضر نوبت رزرو شده‌ای برای این شماره ثبت نشده است. می‌توانید به سادگی نوبت جدید رزرو کنید.
                     </p>
                     <Link
                       href="/#booking"
                       className="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-white px-5 py-2.5 text-xs font-bold text-black shadow-lg hover:bg-neutral-200 transition active:scale-95"
                     >
-                      <Plus className="h-4 w-4" />
+                      <Plus className="h-4 w-4" aria-hidden="true" />
                       <span>رزرو آنلاین نوبت</span>
                     </Link>
                   </div>
                 ) : (
                   upcomingAppointments.map((appt) => (
-                    <div
+                    <article
                       key={appt.public_id}
                       className="group relative overflow-hidden rounded-3xl border border-white/15 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-5 sm:p-6 backdrop-blur-xl transition hover:border-white/30"
                     >
@@ -501,29 +574,29 @@ export default function CustomerPortalClient({
                           {/* Service and Status Badge */}
                           <div className="flex items-center gap-2.5">
                             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-400">
-                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 motion-safe:animate-pulse" aria-hidden="true" />
                               رزرو شده و معتبر
                             </span>
-                            <span className="text-xs text-neutral-400">
+                            <span className="text-xs text-neutral-300">
                               ثبت شده برای {appt.customer_name}
                             </span>
                           </div>
 
                           {/* Service Title */}
-                          <h4 className="text-lg font-black text-white">
+                          <h2 className="text-lg font-black text-white">
                             {getServiceName(appt.service)}
-                          </h4>
+                          </h2>
 
                           {/* Date and Time Details */}
-                          <div className="flex flex-wrap items-center gap-4 text-xs text-neutral-300">
+                          <div className="flex flex-wrap items-center gap-4 text-xs text-neutral-200">
                             <div className="flex items-center gap-1.5">
-                              <Calendar className="h-4 w-4 text-neutral-400" />
+                              <Calendar className="h-4 w-4 text-neutral-400" aria-hidden="true" />
                               <span className="font-medium">
                                 {formatPersianDate(appt.appointment_date)}
                               </span>
                             </div>
                             <div className="flex items-center gap-1.5">
-                              <Clock className="h-4 w-4 text-neutral-400" />
+                              <Clock className="h-4 w-4 text-neutral-400" aria-hidden="true" />
                               <span className="font-bold font-mono tracking-wider text-white">
                                 ساعت {appt.appointment_time}
                               </span>
@@ -531,14 +604,15 @@ export default function CustomerPortalClient({
                           </div>
 
                           {shopAddress && (
-                            <p className="text-[11px] text-neutral-500">
-                              📍 آدرس: {shopAddress}
-                              {shopMapUrl && (
+                            <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-400">
+                              <MapPin className="h-3.5 w-3.5 text-neutral-400 shrink-0" aria-hidden="true" />
+                              <span>آدرس: {shopAddress}</span>
+                              {safeMapUrl && (
                                 <a
-                                  href={shopMapUrl}
+                                  href={safeMapUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="mr-2 text-neutral-400 hover:text-white underline underline-offset-2 transition"
+                                  className="mr-1 text-neutral-300 hover:text-white underline underline-offset-2 transition"
                                 >
                                   (مسیریابی روی نقشه)
                                 </a>
@@ -554,20 +628,20 @@ export default function CustomerPortalClient({
                             onClick={() => setCancellingAppt(appt)}
                             className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/20 hover:border-rose-500/50 transition active:scale-95"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>لغو این نوبت</span>
                           </button>
 
                           <a
                             href={`tel:${shopPhone}`}
-                            className="flex items-center justify-center gap-1 text-[11px] text-neutral-400 hover:text-neutral-200 transition py-1"
+                            className="flex items-center justify-center gap-1 text-[11px] text-neutral-300 hover:text-white transition py-1"
                           >
-                            <Phone className="h-3 w-3" />
+                            <Phone className="h-3 w-3" aria-hidden="true" />
                             <span>تماس با سالن</span>
                           </a>
                         </div>
                       </div>
-                    </div>
+                    </article>
                   ))
                 )}
               </div>
@@ -575,21 +649,26 @@ export default function CustomerPortalClient({
 
             {/* Tab 2: Past Appointments & History */}
             {activeTab === "history" && (
-              <div className="space-y-3">
+              <div
+                id="panel-history"
+                role="tabpanel"
+                aria-labelledby="tab-history"
+                className="space-y-3"
+              >
                 {isLoading ? (
-                  <div className="py-16 text-center text-sm text-neutral-500">
-                    <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 text-neutral-400" />
+                  <div role="status" className="py-16 text-center text-sm text-neutral-400">
+                    <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 text-neutral-300" aria-hidden="true" />
                     <span>در حال بارگذاری...</span>
                   </div>
                 ) : pastAppointments.length === 0 ? (
-                  <div className="rounded-3xl border border-white/[0.08] bg-white/[0.02] p-12 text-center text-xs text-neutral-500">
+                  <div className="rounded-3xl border border-white/[0.08] bg-white/[0.02] p-12 text-center text-xs text-neutral-400">
                     هیچ سابقه قبلی یا نوبت لغو شده‌ای یافت نشد.
                   </div>
                 ) : (
                   pastAppointments.map((appt) => {
                     const isCancelled = appt.status === "cancelled";
                     return (
-                      <div
+                      <article
                         key={appt.public_id}
                         className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4 text-xs text-neutral-300 backdrop-blur-md flex items-center justify-between gap-4"
                       >
@@ -599,30 +678,30 @@ export default function CustomerPortalClient({
                               {getServiceName(appt.service)}
                             </span>
                             {isCancelled ? (
-                              <span className="inline-flex items-center gap-1 rounded-md border border-rose-500/20 bg-rose-500/10 px-2 py-0.5 text-[10px] text-rose-400 font-semibold">
-                                <XCircle className="h-3 w-3" />
+                              <span className="inline-flex items-center gap-1 rounded-md border border-rose-500/20 bg-rose-500/10 px-2 py-0.5 text-[10px] text-rose-300 font-semibold">
+                                <XCircle className="h-3 w-3" aria-hidden="true" />
                                 لغو شده
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 rounded-md border border-neutral-700 bg-neutral-800/60 px-2 py-0.5 text-[10px] text-neutral-400">
+                              <span className="inline-flex items-center gap-1 rounded-md border border-neutral-700 bg-neutral-800/60 px-2 py-0.5 text-[10px] text-neutral-300">
                                 انجام شده
                               </span>
                             )}
                           </div>
                           <div className="flex items-center gap-3 text-neutral-400">
                             <span>{formatPersianDate(appt.appointment_date)}</span>
-                            <span>•</span>
+                            <span aria-hidden="true">•</span>
                             <span className="font-mono">ساعت {appt.appointment_time}</span>
                           </div>
                         </div>
 
                         <Link
-                          href="/#booking"
-                          className="shrink-0 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-neutral-300 hover:bg-white/10 hover:text-white transition"
+                          href={`/?service=${encodeURIComponent(appt.service)}#booking`}
+                          className="shrink-0 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-neutral-200 hover:bg-white/10 hover:text-white transition"
                         >
                           رزرو مجدد
                         </Link>
-                      </div>
+                      </article>
                     );
                   })
                 )}
@@ -633,32 +712,38 @@ export default function CustomerPortalClient({
       </main>
 
       {/* Confirmation Modal for Zero-Friction Cancellation */}
-      {cancellingAppt && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl animate-fade-in"
-        >
-          <div className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-white/20 bg-neutral-950 p-6 shadow-2xl text-center space-y-4">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-500/30 bg-rose-500/10 text-rose-400">
+      <ModalDialog
+        open={Boolean(cancellingAppt)}
+        onClose={() => {
+          if (!isPending) setCancellingAppt(null);
+        }}
+        labelledBy="cancel-dialog-title"
+        maxWidthClass="max-w-sm"
+      >
+        {cancellingAppt && (
+          <div
+            dir="rtl"
+            className="relative w-full overflow-hidden rounded-3xl border border-white/20 bg-neutral-950 p-6 shadow-2xl text-center space-y-4"
+          >
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-500/30 bg-rose-500/10 text-rose-400" aria-hidden="true">
               <AlertCircle className="h-7 w-7" />
             </div>
 
-            <h3 className="text-lg font-black text-white">
+            <h1 id="cancel-dialog-title" className="text-lg font-black text-white">
               آیا از لغو نوبت اطمینان دارید؟
-            </h3>
+            </h1>
 
             <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-xs text-neutral-300 space-y-1.5 text-right font-medium">
               <div className="flex justify-between">
-                <span className="text-neutral-500">سرویس:</span>
+                <span className="text-neutral-400">سرویس:</span>
                 <span className="font-bold text-white">{getServiceName(cancellingAppt.service)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-neutral-500">تاریخ:</span>
+                <span className="text-neutral-400">تاریخ:</span>
                 <span>{formatPersianDate(cancellingAppt.appointment_date)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-neutral-500">ساعت:</span>
+                <span className="text-neutral-400">ساعت:</span>
                 <span className="font-mono">{cancellingAppt.appointment_time}</span>
               </div>
             </div>
@@ -670,25 +755,26 @@ export default function CustomerPortalClient({
             <div className="flex items-center gap-2 pt-2">
               <button
                 type="button"
+                autoFocus
+                onClick={() => setCancellingAppt(null)}
+                disabled={isPending}
+                className="flex-1 rounded-xl border border-white/15 bg-white/5 py-2.5 text-xs font-semibold text-neutral-200 hover:bg-white/10 hover:text-white transition"
+              >
+                انصراف
+              </button>
+
+              <button
+                type="button"
                 onClick={handleCancelConfirm}
                 disabled={isPending}
                 className="flex-1 rounded-xl border border-rose-500/40 bg-rose-600 py-2.5 text-xs font-bold text-white shadow-lg shadow-rose-950 hover:bg-rose-500 transition active:scale-95 disabled:opacity-50"
               >
                 {isPending ? "در حال لغو..." : "بله، لغو شود"}
               </button>
-
-              <button
-                type="button"
-                onClick={() => setCancellingAppt(null)}
-                disabled={isPending}
-                className="flex-1 rounded-xl border border-white/15 bg-white/5 py-2.5 text-xs font-semibold text-neutral-300 hover:bg-white/10 hover:text-white transition"
-              >
-                انصراف
-              </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </ModalDialog>
     </div>
   );
 }

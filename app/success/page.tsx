@@ -1,9 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getSql } from "@/lib/db";
-import { SERVICES, formatPersianDate } from "@/lib/booking";
-import { getShopConfig } from "@/lib/shop";
+import {
+  formatPersianDate,
+  getAppointmentTimestampMs,
+  getServiceName,
+  isVipService,
+} from "@/lib/booking";
+import { getShopConfig, safeExternalHref } from "@/lib/shop";
 import BrandLogo from "../BrandLogo";
+import {
+  Calendar,
+  CalendarPlus,
+  CheckCircle2,
+  Clock,
+  MapPin,
+  Scissors,
+  XCircle,
+} from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +39,34 @@ type Appointment = {
 const UUID_PATTERN =
   /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 
+function formatGoogleCalendarDate(ms: number): string {
+  return new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+}
+
+function buildGoogleCalendarUrl(
+  appt: Appointment,
+  serviceTitle: string,
+  shopName: string,
+  address?: string
+): string {
+  const startMs = getAppointmentTimestampMs(
+    appt.appointment_date,
+    appt.appointment_time
+  );
+  const durationMinutes = isVipService(appt.service) ? 55 : 40;
+  const endMs = startMs + durationMinutes * 60 * 1000;
+
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: `نوبت ${shopName} — ${serviceTitle}`,
+    dates: `${formatGoogleCalendarDate(startMs)}/${formatGoogleCalendarDate(endMs)}`,
+    details: `نوبت رزرو شده در ${shopName} برای ${appt.customer_name}`,
+    ...(address ? { location: address } : {}),
+  });
+
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
 export default async function SuccessPage({
   searchParams,
 }: {
@@ -32,6 +74,7 @@ export default async function SuccessPage({
 }) {
   const { id, cancelled } = await searchParams;
   const shop = await getShopConfig();
+  const safeMapUrl = safeExternalHref(shop.mapUrl);
 
   let appointment: Appointment | null = null;
 
@@ -54,26 +97,38 @@ export default async function SuccessPage({
     }
   }
 
-  const serviceName = appointment
-    ? SERVICES.find((item) => item.id === appointment.service)?.name ??
-      (appointment.service === "combo" ? "پکیج کامل (مو + ریش)" : appointment.service)
-    : null;
+  const serviceName = appointment ? getServiceName(appointment.service) : null;
+  const calendarUrl =
+    appointment && serviceName
+      ? buildGoogleCalendarUrl(appointment, serviceName, shop.name, shop.address)
+      : null;
 
   return (
     <main
       dir="rtl"
-      className="flex min-h-screen items-center justify-center bg-neutral-950 px-5 text-white"
+      className="relative flex min-h-screen items-center justify-center bg-[#070707] px-5 py-10 text-white selection:bg-white selection:text-black"
     >
-      <div className="w-full max-w-md text-center">
+      <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute -top-32 left-1/2 -translate-x-1/2 h-[420px] w-[700px] rounded-full bg-white/[0.03] blur-3xl" />
+      </div>
+
+      <div className="relative w-full max-w-md text-center">
         <div className="mx-auto mb-5 flex justify-center">
           <BrandLogo size="md" />
         </div>
-        <div className="mb-5 text-4xl">{cancelled ? "✕" : "✓"}</div>
+
+        <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.04]">
+          {cancelled ? (
+            <XCircle className="h-7 w-7 text-rose-400" aria-hidden="true" />
+          ) : (
+            <CheckCircle2 className="h-7 w-7 text-emerald-400" aria-hidden="true" />
+          )}
+        </div>
 
         {cancelled ? (
           <>
             <h1 className="text-2xl font-bold">نوبتت لغو شد</h1>
-            <p className="mt-3 leading-7 text-neutral-400">
+            <p className="mt-3 leading-7 text-neutral-300">
               هر وقت خواستی دوباره رزرو کن.
             </p>
           </>
@@ -83,38 +138,67 @@ export default async function SuccessPage({
               {appointment.customer_name}، نوبتت ثبت شد!
             </h1>
 
-            <div className="mt-6 space-y-2 rounded-2xl border border-neutral-800 bg-neutral-900 p-5 text-sm">
-              <p>💈 {serviceName}</p>
-              <p>
-                📅 {formatPersianDate(appointment.appointment_date)} — ⏰{" "}
-                {appointment.appointment_time}
-              </p>
+            <div className="mt-6 space-y-3 rounded-3xl border border-white/15 bg-white/[0.03] p-5 text-sm backdrop-blur-xl">
+              <div className="flex items-center justify-center gap-2 font-bold text-white">
+                <Scissors className="h-4 w-4 text-neutral-300" aria-hidden="true" />
+                <span>{serviceName}</span>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-3 text-neutral-200">
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar className="h-4 w-4 text-neutral-400" aria-hidden="true" />
+                  {formatPersianDate(appointment.appointment_date)}
+                </span>
+                <span aria-hidden="true">•</span>
+                <span className="inline-flex items-center gap-1.5 font-mono font-bold text-white">
+                  <Clock className="h-4 w-4 text-neutral-400" aria-hidden="true" />
+                  ساعت {appointment.appointment_time}
+                </span>
+              </div>
+
               {shop.address && (
-                <div className="mt-3 pt-3 border-t border-neutral-800 text-xs text-neutral-400 space-y-1 text-center">
-                  <p>📍 {shop.address}</p>
-                  {shop.mapUrl && (
+                <div className="mt-3 pt-3 border-t border-white/10 text-xs text-neutral-300 space-y-1.5 text-center">
+                  <p className="flex items-center justify-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 text-neutral-400 shrink-0" aria-hidden="true" />
+                    <span>{shop.address}</span>
+                  </p>
+                  {safeMapUrl && (
                     <a
-                      href={shop.mapUrl}
+                      href={safeMapUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-white/80 hover:text-white underline underline-offset-4"
+                      className="inline-flex items-center gap-1 text-white/90 hover:text-white underline underline-offset-4"
                     >
-                      مسیریابی روی نقشه گوگل ←
+                      مسیریابی روی نقشه گوگل
                     </a>
                   )}
                 </div>
               )}
+
+              {calendarUrl && (
+                <div className="pt-2">
+                  <a
+                    href={calendarUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-neutral-200 hover:bg-white/10 hover:text-white transition"
+                  >
+                    <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>افزودن یادآور به تقویم گوگل</span>
+                  </a>
+                </div>
+              )}
             </div>
 
-            <p className="mt-5 leading-7 text-neutral-400">
-              می‌توانی نوبت‌هایت را در پنل خودت مشاهده و در صورت نیاز لغو کنی.
+            <p className="mt-5 text-sm leading-7 text-neutral-300">
+              پیامک تایید برای شما ارسال شد. همچنین می‌توانید نوبت‌های خود را در پنل کاربری مشاهده و در صورت نیاز لغو کنید.
             </p>
           </>
         ) : (
           <>
             <h1 className="text-2xl font-bold">نوبت شما ثبت شد</h1>
 
-            <p className="mt-3 leading-7 text-neutral-400">
+            <p className="mt-3 leading-7 text-neutral-300">
               می‌توانید نوبت‌های خود را در پنل کاربری مشاهده کرده و در صورت نیاز لغو کنید.
             </p>
           </>

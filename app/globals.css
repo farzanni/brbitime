@@ -1,7 +1,9 @@
 @import "tailwindcss";
 
-html {
-  scroll-behavior: smooth;
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 :root {
@@ -27,6 +29,71 @@ body {
 
 h1, h2, h3, h4, h5, h6 {
   text-wrap: balance;
+}
+
+/* Consistent accessible focus indicator across keyboard-navigable elements */
+:where(a[href], button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.9);
+  outline-offset: 2px;
+}
+
+/* Native top-layer modal dialogs: prevent background scroll chaining */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(8px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.modal-panel[open] {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    transition:
+      opacity 180ms ease-out,
+      transform 180ms ease-out,
+      overlay 180ms allow-discrete,
+      display 180ms allow-discrete;
+  }
+
+  @starting-style {
+    dialog.modal-panel[open] {
+      opacity: 0;
+      transform: scale(0.97) translateY(6px);
+    }
+  }
+
+  dialog.modal-panel::backdrop {
+    transition:
+      opacity 180ms ease-out,
+      overlay 180ms allow-discrete,
+      display 180ms allow-discrete;
+  }
+
+  @starting-style {
+    dialog.modal-panel[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  .animate-fadeIn {
+    animation: fadeInUp 200ms ease-out both;
+  }
+
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
 }
 
 /* ==========================================================================

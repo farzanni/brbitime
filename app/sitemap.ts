@@ -1,13 +1,8 @@
 import type { MetadataRoute } from "next";
+import { getBaseUrl } from "@/lib/shop";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const rawBase =
-    process.env.APP_URL ??
-    process.env.NEXT_PUBLIC_APP_URL ??
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://muucut.ir");
-  const baseUrl = /^https?:\/\//i.test(rawBase)
-    ? rawBase.replace(/\/$/, "")
-    : `https://${rawBase.replace(/\/$/, "")}`;
+  const baseUrl = getBaseUrl();
 
   return [
     {

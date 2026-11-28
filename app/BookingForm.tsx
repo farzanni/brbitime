@@ -1,24 +1,33 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
 import { bookAppointment } from "./actions";
 import {
   SERVICES,
   cleanIranPhone,
   normalizeDigits,
-  isHaircutService,
   getSlotsForService,
   getIranDateTime,
   formatPersianDate,
-  iranToday,
+  toPersianDigits,
   getRollingDays,
   type RollingDayInfo,
   type BookedAppointmentInfo,
   type UnavailableSlotInfo,
   type SlotOption,
+  type IranTimeInfo,
 } from "@/lib/booking";
 import {
   getSavedCustomerProfile,
+  getCustomerProfileServerSnapshot,
+  subscribeCustomerProfile,
   saveCustomerProfile,
   type CustomerProfile,
 } from "@/lib/customerCache";
@@ -40,6 +49,8 @@ import {
   Info,
   Check,
   Edit2,
+  AlertCircle,
+  RefreshCw,
 } from "lucide-react";
 import { checkBirthdayStatus } from "@/lib/birthday";
 import CustomerOnboardingModal from "./CustomerOnboardingModal";
@@ -48,47 +59,174 @@ import { trackClientEvent } from "@/lib/analytics-client";
 
 type Step = 1 | 2 | 3 | 4;
 
+interface AvailabilityEntry {
+  status: "ready" | "error";
+  appointments: BookedAppointmentInfo[];
+  unavailable: UnavailableSlotInfo[];
+  isAllDayUnavailable: boolean;
+  allDayNote: string | null;
+}
+
+function getCurrentMinuteKey(): string {
+  const info = getIranDateTime();
+  return `${info.date}_${info.hour}_${info.minute}`;
+}
+
+function parseMinuteKey(key: string | null, fallbackDate: string): IranTimeInfo {
+  if (!key) {
+    return { date: fallbackDate, hour: -1, minute: 0 };
+  }
+  const [date, hourStr, minuteStr] = key.split("_");
+  return {
+    date: date || fallbackDate,
+    hour: Number(hourStr ?? -1),
+    minute: Number(minuteStr ?? 0),
+  };
+}
+
+function subscribeMinuteTick(onChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  let lastKey = getCurrentMinuteKey();
+  const id = window.setInterval(() => {
+    const nextKey = getCurrentMinuteKey();
+    if (nextKey !== lastKey) {
+      lastKey = nextKey;
+      onChange();
+    }
+  }, 15_000);
+  return () => window.clearInterval(id);
+}
+
+function subscribeUrlSearch(onChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("popstate", onChange);
+  return () => window.removeEventListener("popstate", onChange);
+}
+
+function getUrlServiceSnapshot(): string | null {
+  if (typeof window === "undefined") return null;
+  const candidate = new URLSearchParams(window.location.search).get("service");
+  if (!candidate) return null;
+  return SERVICES.some((s) => s.id === candidate) ? candidate : null;
+}
+
+function isNextRedirectError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const digest = (error as { digest?: unknown }).digest;
+  return typeof digest === "string" && digest.startsWith("NEXT_REDIRECT");
+}
+
+function SlotGroup({
+  title,
+  slots,
+  activeSelectedTime,
+  disabledAll,
+  onSelect,
+}: {
+  title: string;
+  slots: SlotOption[];
+  activeSelectedTime: string;
+  disabledAll: boolean;
+  onSelect: (time: string) => void;
+}) {
+  if (slots.length === 0) return null;
+  const freeCount = slots.filter((s) => !s.isBooked && !s.isPassed && !s.isUnavailable).length;
+
+  return (
+    <div>
+      <div className="mb-2.5 flex items-center justify-between gap-2 text-xs font-bold text-neutral-300">
+        <span>{title}</span>
+        <span className="font-mono text-[11px] font-medium text-neutral-400">
+          {freeCount > 0 ? `${toPersianDigits(String(freeCount))} نوبت خالی` : "تکمیل"}
+        </span>
+      </div>
+      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+        {slots.map((slot) => {
+          const isSelected = activeSelectedTime === slot.time;
+          const isSlotDisabled =
+            slot.isBooked || slot.isPassed || slot.isUnavailable || disabledAll;
+
+          return (
+            <button
+              key={slot.hour}
+              type="button"
+              disabled={isSlotDisabled}
+              aria-pressed={isSelected}
+              onClick={() => onSelect(slot.time)}
+              className={`flex min-h-[48px] flex-col items-center justify-center rounded-xl border p-2 font-mono text-xs transition-all ${
+                isSelected
+                  ? "border-white bg-white font-bold text-black shadow-[0_0_15px_rgba(255,255,255,0.3)] scale-105"
+                  : slot.isUnavailable
+                  ? "border-red-500/20 bg-red-500/5 text-neutral-400 line-through cursor-not-allowed opacity-50"
+                  : slot.isBooked
+                  ? "border-white/10 bg-transparent text-neutral-500 line-through cursor-not-allowed opacity-45"
+                  : slot.isPassed
+                  ? "border-white/10 bg-transparent text-neutral-500 line-through cursor-not-allowed opacity-45"
+                  : "border-white/15 bg-white/[0.03] text-neutral-100 hover:border-white/35 hover:bg-white/[0.08] cursor-pointer"
+              }`}
+            >
+              <span>{slot.time}</span>
+              {slot.isUnavailable ? (
+                <span className="no-underline text-[9px] text-red-300 font-sans mt-0.5">
+                  عدم حضور
+                </span>
+              ) : slot.isBooked ? (
+                <span className="no-underline text-[9px] text-neutral-400 font-sans mt-0.5">
+                  رزرو شده
+                </span>
+              ) : slot.isPassed ? (
+                <span className="no-underline text-[9px] text-neutral-400 font-sans mt-0.5">
+                  گذشته
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function BookingForm({ minDate }: { minDate: string }) {
-  // Live clock for recognizing past times in Iran timezone
-  const [now, setNow] = useState<Date>(() => new Date());
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setNow((prev) => {
-        const next = new Date();
-        return next.getMinutes() !== prev.getMinutes() ? next : prev;
-      });
-    }, 15_000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const iranNowRaw = getIranDateTime(now);
-  const iranMinuteKey = `${iranNowRaw.date}_${iranNowRaw.hour}_${iranNowRaw.minute}`;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const iranNow = useMemo(() => iranNowRaw, [iranMinuteKey]);
-  const effectiveMinDate = minDate && minDate >= iranNow.date ? minDate : iranNow.date || iranToday();
+  const iranMinuteKey = useSyncExternalStore(
+    subscribeMinuteTick,
+    getCurrentMinuteKey,
+    () => null
+  );
+  const iranNow = useMemo(
+    () => parseMinuteKey(iranMinuteKey, minDate),
+    [iranMinuteKey, minDate]
+  );
+  const effectiveMinDate =
+    minDate && minDate >= iranNow.date ? minDate : iranNow.date;
 
   // Wizard Step: 1 = Date, 2 = Service, 3 = Time, 4 = Details
   const [step, setStep] = useState<Step>(1);
+  const stepHeadingRef = useRef<HTMLHeadingElement>(null);
 
   // Step 1: Rolling 7-day selection
   const [weekOffset, setWeekOffset] = useState(0);
-  const [date, setDate] = useState(() => effectiveMinDate);
+  const [date, setDate] = useState(() => minDate);
+  const activeDate = date >= effectiveMinDate ? date : effectiveMinDate;
 
-  // Step 2: Service selection
-  const [selectedService, setSelectedService] = useState("haircut");
+  // Step 2: Service selection (supports optional ?service= query preselection)
+  const urlService = useSyncExternalStore(
+    subscribeUrlSearch,
+    getUrlServiceSnapshot,
+    () => null
+  );
+  const [userSelectedService, setUserSelectedService] = useState<string | null>(null);
+  const selectedService = userSelectedService ?? urlService ?? "haircut";
 
   // Step 3: Time slot selection
   const [selectedTime, setSelectedTime] = useState("");
 
-  // Customer state & Hydration guard
-  const [isMounted, setIsMounted] = useState(false);
-  const [profile, setProfile] = useState<CustomerProfile>({
-    name: "",
-    phone: "",
-    birthday: "",
-    isSubscribed: false,
-  });
+  // Customer state (hydration-safe via useSyncExternalStore)
+  const profile = useSyncExternalStore(
+    subscribeCustomerProfile,
+    getSavedCustomerProfile,
+    getCustomerProfileServerSnapshot
+  );
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Guest inputs
@@ -99,106 +237,119 @@ export default function BookingForm({ minDate }: { minDate: string }) {
   const [formError, setFormError] = useState("");
   const [isPending, startTransition] = useTransition();
 
-  useEffect(() => {
-    setIsMounted(true);
-    const saved = getSavedCustomerProfile();
-    if (saved.phone || saved.name) {
-      setProfile(saved);
-    }
-  }, []);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const phoneInputRef = useRef<HTMLInputElement>(null);
 
-  const hasSavedProfile = isMounted && Boolean(profile.name && profile.phone);
+  const hasSavedProfile = Boolean(profile.name && profile.phone);
 
-  const handleProfileLoaded = (updated: CustomerProfile) => {
-    setProfile(updated);
+  const goToStep = (nextStep: Step) => {
+    setFormError("");
+    setStep(nextStep);
+    window.requestAnimationFrame(() => {
+      stepHeadingRef.current?.focus({ preventScroll: true });
+    });
   };
 
   // Availability cache & fetching
-  const [availability, setAvailability] = useState<{
-    date: string;
-    times: string[];
-    appointments: BookedAppointmentInfo[];
-    unavailable: UnavailableSlotInfo[];
-    isAllDayUnavailable: boolean;
-    allDayNote: string | null;
-  }>({
-    date: "",
-    times: [],
-    appointments: [],
-    unavailable: [],
-    isAllDayUnavailable: false,
-    allDayNote: null,
-  });
-
-  const availabilityCache = useRef<
-    Record<
-      string,
-      {
-        date: string;
-        times: string[];
-        appointments: BookedAppointmentInfo[];
-        unavailable: UnavailableSlotInfo[];
-        isAllDayUnavailable: boolean;
-        allDayNote: string | null;
-      }
-    >
+  const [availabilityByDate, setAvailabilityByDate] = useState<
+    Record<string, AvailabilityEntry>
   >({});
-  const inFlightPrefetch = useRef<Record<string, Promise<unknown> | undefined>>({});
-  const [loadingAvailability, setLoadingAvailability] = useState(false);
+  const inFlightPrefetch = useRef<Record<string, Promise<AvailabilityEntry | null> | undefined>>({});
 
-  // Fetch availability when date changes
-  useEffect(() => {
-    if (!date) return;
-
-    if (availabilityCache.current[date]) {
-      setAvailability(availabilityCache.current[date]);
-      return;
+  const fetchAvailabilityEntry = async (
+    targetDate: string,
+    signal?: AbortSignal
+  ): Promise<AvailabilityEntry | null> => {
+    const existingInFlight = inFlightPrefetch.current[targetDate];
+    if (existingInFlight) {
+      return existingInFlight;
     }
 
-    const controller = new AbortController();
-
-    async function loadAvailability() {
-      setLoadingAvailability(true);
-
+    const task = (async (): Promise<AvailabilityEntry | null> => {
       try {
-        const pendingPrefetch = inFlightPrefetch.current[date];
-        if (pendingPrefetch) {
-          await pendingPrefetch;
-          if (availabilityCache.current[date]) {
-            setAvailability(availabilityCache.current[date]);
-            return;
-          }
-        }
-
         const response = await fetch(
-          `/api/availability?date=${encodeURIComponent(date)}`,
-          { signal: controller.signal }
+          `/api/availability?date=${encodeURIComponent(targetDate)}`,
+          { signal }
         );
-
-        if (!response.ok) return;
-
+        if (!response.ok) {
+          return {
+            status: "error",
+            appointments: [],
+            unavailable: [],
+            isAllDayUnavailable: false,
+            allDayNote: null,
+          };
+        }
         const data = await response.json();
-        const nextData = {
-          date,
-          times: data.bookedTimes || [],
+        return {
+          status: "ready",
           appointments: data.appointments || [],
           unavailable: data.unavailable || [],
           isAllDayUnavailable: Boolean(data.isAllDayUnavailable),
           allDayNote: data.allDayNote || null,
         };
-        availabilityCache.current[date] = nextData;
-        setAvailability(nextData);
       } catch (error) {
-        if ((error as Error).name === "AbortError") return;
+        if ((error as Error).name === "AbortError") return null;
+        return {
+          status: "error",
+          appointments: [],
+          unavailable: [],
+          isAllDayUnavailable: false,
+          allDayNote: null,
+        };
       } finally {
-        setLoadingAvailability(false);
+        delete inFlightPrefetch.current[targetDate];
       }
+    })();
+
+    inFlightPrefetch.current[targetDate] = task;
+    return task;
+  };
+
+  const prefetchAvailability = (targetDate: string) => {
+    if (!targetDate || availabilityByDate[targetDate] || inFlightPrefetch.current[targetDate]) {
+      return;
     }
+    void fetchAvailabilityEntry(targetDate).then((entry) => {
+      if (!entry || entry.status === "error") return;
+      setAvailabilityByDate((prev) =>
+        prev[targetDate] ? prev : { ...prev, [targetDate]: entry }
+      );
+    });
+  };
 
-    loadAvailability();
+  const currentAvailability = availabilityByDate[activeDate];
+  const isLoadingAvailability = !currentAvailability;
+  const hasAvailabilityError = currentAvailability?.status === "error";
 
-    return () => controller.abort();
-  }, [date]);
+  // Fetch availability when activeDate changes and is not yet cached
+  useEffect(() => {
+    if (!activeDate || currentAvailability) return;
+
+    const controller = new AbortController();
+    let active = true;
+
+    void fetchAvailabilityEntry(activeDate, controller.signal).then((entry) => {
+      if (!active || !entry) return;
+      setAvailabilityByDate((prev) => ({
+        ...prev,
+        [activeDate]: entry,
+      }));
+    });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [activeDate, currentAvailability]);
+
+  const handleRetryAvailability = () => {
+    setAvailabilityByDate((prev) => {
+      const next = { ...prev };
+      delete next[activeDate];
+      return next;
+    });
+  };
 
   // Rolling days for current weekOffset
   const rollingDays: RollingDayInfo[] = useMemo(() => {
@@ -207,8 +358,8 @@ export default function BookingForm({ minDate }: { minDate: string }) {
 
   // Selected day info
   const selectedDayInfo = useMemo(() => {
-    return rollingDays.find((d) => d.isoDate === date) || null;
-  }, [rollingDays, date]);
+    return rollingDays.find((d) => d.isoDate === activeDate) || null;
+  }, [rollingDays, activeDate]);
 
   // Selected service object
   const currentServiceObj = useMemo(() => {
@@ -217,24 +368,26 @@ export default function BookingForm({ minDate }: { minDate: string }) {
 
   // Available slots for selected service & date
   const slots: SlotOption[] = useMemo(() => {
-    const currentAppointments =
-      availability.date === date ? availability.appointments : [];
-    const currentUnavailable =
-      availability.date === date ? availability.unavailable : [];
+    const entry = currentAvailability;
+    const currentAppointments = entry?.status === "ready" ? entry.appointments : [];
+    const currentUnavailable = entry?.status === "ready" ? entry.unavailable : [];
     return getSlotsForService(
       selectedService,
       currentAppointments,
       currentUnavailable,
-      date,
+      activeDate,
       iranNow
     );
-  }, [selectedService, availability, date, iranNow]);
+  }, [selectedService, currentAvailability, activeDate, iranNow]);
 
-  const activeSelectedTime = slots.some(
-    (s) => s.time === selectedTime && !s.isBooked && !s.isPassed && !s.isUnavailable
-  )
-    ? selectedTime
-    : "";
+  const activeSelectedTime =
+    currentAvailability?.status === "ready" &&
+    slots.some(
+      (s) =>
+        s.time === selectedTime && !s.isBooked && !s.isPassed && !s.isUnavailable
+    )
+      ? selectedTime
+      : "";
 
   // Group slots into Morning and Evening
   const morningSlots = useMemo(() => {
@@ -252,7 +405,9 @@ export default function BookingForm({ minDate }: { minDate: string }) {
   }, [slots]);
 
   const activeBirthday = hasSavedProfile ? profile.birthday : inputBirthday;
-  const birthdayStatus = activeBirthday ? checkBirthdayStatus(activeBirthday, date || undefined) : null;
+  const birthdayStatus = activeBirthday
+    ? checkBirthdayStatus(activeBirthday, activeDate || undefined)
+    : null;
 
   const handleSelectDate = (isoDate: string) => {
     setDate(isoDate);
@@ -262,7 +417,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
   };
 
   const handleSelectService = (serviceId: string) => {
-    setSelectedService(serviceId);
+    setUserSelectedService(serviceId);
     setSelectedTime("");
     setFormError("");
     trackClientEvent("service_select", { serviceId });
@@ -273,9 +428,17 @@ export default function BookingForm({ minDate }: { minDate: string }) {
     setFormError("");
     trackClientEvent("slot_select", {
       service: selectedService,
-      date,
+      date: activeDate,
       time,
     });
+  };
+
+  const handleSelectTomorrow = () => {
+    const tomorrow = rollingDays[1]?.isoDate ?? getRollingDays(0, effectiveMinDate)[1]?.isoDate;
+    if (tomorrow) {
+      setWeekOffset(0);
+      handleSelectDate(tomorrow);
+    }
   };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -283,30 +446,37 @@ export default function BookingForm({ minDate }: { minDate: string }) {
     setFormError("");
 
     const nameToUse = hasSavedProfile ? profile.name : inputName.trim();
-    const phoneToUse = cleanIranPhone(hasSavedProfile ? profile.phone : inputPhone.trim());
-    const birthdayToUse = (hasSavedProfile ? profile.birthday : inputBirthday.trim()) || "";
+    const phoneToUse = cleanIranPhone(
+      hasSavedProfile ? profile.phone : inputPhone.trim()
+    );
+    const birthdayToUse =
+      (hasSavedProfile ? profile.birthday : inputBirthday.trim()) || "";
 
-    if (!date) {
+    if (!activeDate) {
       setFormError("لطفاً یک روز را انتخاب کنید.");
-      setStep(1);
+      goToStep(1);
       return;
     }
     if (!selectedService) {
       setFormError("لطفاً یک خدمت را انتخاب کنید.");
-      setStep(2);
+      goToStep(2);
       return;
     }
     if (!activeSelectedTime) {
       setFormError("لطفاً ساعت نوبت را انتخاب کنید.");
-      setStep(3);
+      goToStep(3);
       return;
     }
     if (nameToUse.length < 2) {
-      setFormError("لطفاً نام و نام خانوادگی را وارد کنید.");
+      setFormError("لطفاً نام و نام خانوادگی (حداقل ۲ حرف) را وارد کنید.");
+      nameInputRef.current?.focus();
       return;
     }
     if (!/^09\d{9}$/.test(phoneToUse)) {
-      setFormError("لطفاً شماره موبایل ۱۱ رقمی معتبر (مثل ۰۹۱۲۳۴۵۶۷۸۹) وارد کنید.");
+      setFormError(
+        "لطفاً شماره موبایل ۱۱ رقمی معتبر (مثل ۰۹۱۲۳۴۵۶۷۸۹) وارد کنید."
+      );
+      phoneInputRef.current?.focus();
       return;
     }
 
@@ -318,11 +488,10 @@ export default function BookingForm({ minDate }: { minDate: string }) {
       isSubscribed: true,
     };
     saveCustomerProfile(updatedProfile);
-    setProfile(updatedProfile);
 
     const formData = new FormData();
     formData.set("service", selectedService);
-    formData.set("date", date);
+    formData.set("date", activeDate);
     formData.set("time", activeSelectedTime);
     formData.set("name", nameToUse);
     formData.set("phone", phoneToUse);
@@ -330,61 +499,77 @@ export default function BookingForm({ minDate }: { minDate: string }) {
 
     trackClientEvent("booking_attempt", {
       service: selectedService,
-      date,
+      date: activeDate,
       time: activeSelectedTime,
     });
 
     startTransition(async () => {
-      await bookAppointment(formData);
+      try {
+        await bookAppointment(formData);
+      } catch (error) {
+        if (isNextRedirectError(error)) {
+          throw error;
+        }
+        setFormError(
+          "خطا در برقراری ارتباط با سرور برای ثبت نوبت. لطفاً اتصال اینترنت را بررسی کرده و دوباره تلاش کنید."
+        );
+      }
     });
   };
 
   const stepsMeta = [
-    { num: 1, label: "انتخاب روز", icon: Calendar },
-    { num: 2, label: "انتخاب خدمت", icon: Scissors },
-    { num: 3, label: "انتخاب ساعت", icon: Clock },
-    { num: 4, label: "مشخصات و ثبت", icon: User },
+    { num: 1 as Step, label: "انتخاب روز" },
+    { num: 2 as Step, label: "انتخاب خدمت" },
+    { num: 3 as Step, label: "انتخاب ساعت" },
+    { num: 4 as Step, label: "مشخصات و ثبت" },
   ];
+
+  const isAllDayUnavailable =
+    currentAvailability?.status === "ready" &&
+    currentAvailability.isAllDayUnavailable;
 
   return (
     <>
       <CustomerOnboardingModal
-        onProfileLoaded={handleProfileLoaded}
         isOpenExternal={isModalOpen}
         onCloseExternal={() => setIsModalOpen(false)}
       />
 
       <form
         onSubmit={handleSubmit}
+        noValidate
         className="rounded-3xl border border-white/10 bg-[#0c0c0c]/90 p-4 sm:p-7 shadow-2xl backdrop-blur-2xl"
       >
         {/* Wizard Header & Breadcrumbs */}
         <div className="mb-6 border-b border-white/10 pb-5">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2">
-              <span className="flex h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
+              <span
+                className="flex h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"
+                aria-hidden="true"
+              />
               <h2 className="text-sm sm:text-base font-bold text-white tracking-wide">
                 رزرو وقت آنلاین
               </h2>
             </div>
-            <span className="text-xs text-neutral-400 font-mono">
-              مرحله {step} از ۴
+            <span className="text-xs text-neutral-300 font-mono">
+              مرحله {toPersianDigits(String(step))} از ۴
             </span>
           </div>
 
           {/* Stepper Progress Bar */}
-          <div className="grid grid-cols-4 gap-2">
+          <nav aria-label="مراحل رزرو نوبت" className="grid grid-cols-4 gap-2">
             {stepsMeta.map((s) => {
               const isCurrent = step === s.num;
               const isCompleted = step > s.num;
-              const Icon = s.icon;
 
               return (
                 <button
                   key={s.num}
                   type="button"
+                  aria-current={isCurrent ? "step" : undefined}
                   onClick={() => {
-                    if (s.num < step) setStep(s.num as Step);
+                    if (s.num < step) goToStep(s.num);
                   }}
                   disabled={s.num > step}
                   className={`group relative flex items-center justify-center sm:justify-start gap-2 rounded-xl px-2 sm:px-3 py-2 text-xs transition-all ${
@@ -392,7 +577,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                       ? "bg-white text-black font-bold shadow-[0_0_15px_rgba(255,255,255,0.25)]"
                       : isCompleted
                       ? "bg-white/10 text-white hover:bg-white/15 cursor-pointer"
-                      : "bg-white/[0.02] text-neutral-500 cursor-not-allowed opacity-60"
+                      : "bg-white/[0.02] text-neutral-400 cursor-not-allowed opacity-60"
                   }`}
                 >
                   <div
@@ -401,16 +586,21 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                         ? "bg-black text-white font-bold"
                         : isCompleted
                         ? "bg-white/20 text-white"
-                        : "bg-white/5 text-neutral-500"
+                        : "bg-white/5 text-neutral-400"
                     }`}
                   >
-                    {isCompleted ? <Check className="h-2.5 w-2.5" /> : s.num}
+                    {isCompleted ? (
+                      <Check className="h-2.5 w-2.5" aria-hidden="true" />
+                    ) : (
+                      toPersianDigits(String(s.num))
+                    )}
                   </div>
                   <span className="hidden sm:inline truncate">{s.label}</span>
+                  <span className="sr-only sm:hidden">{s.label}</span>
                 </button>
               );
             })}
-          </div>
+          </nav>
         </div>
 
         {/* ========================================================================= */}
@@ -420,37 +610,54 @@ export default function BookingForm({ minDate }: { minDate: string }) {
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <Calendar className="h-4 w-4 text-white" />
+                <h3
+                  ref={stepHeadingRef}
+                  tabIndex={-1}
+                  className="text-sm font-bold text-white flex items-center gap-2 outline-none"
+                >
+                  <Calendar className="h-4 w-4 text-white" aria-hidden="true" />
                   <span>روز مورد نظر خود را انتخاب کنید</span>
                 </h3>
                 <p className="text-[11px] text-neutral-400 mt-1">
-                  نوبت‌دهی برای ۷ روز آینده (از شنبه تا جمعه)
+                  بازه {rollingDays[0]?.dayMonth} تا {rollingDays[6]?.dayMonth}
                 </p>
               </div>
 
               {/* Week switcher */}
               <div className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.02] p-1">
+                {weekOffset > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWeekOffset(0);
+                        handleSelectDate(effectiveMinDate);
+                      }}
+                      className="rounded-lg px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-white/5 transition"
+                    >
+                      امروز
+                    </button>
+                    <div className="h-3 w-[1px] bg-white/10" aria-hidden="true" />
+                  </>
+                )}
                 <button
                   type="button"
                   onClick={() => setWeekOffset((w) => Math.max(0, w - 1))}
                   disabled={weekOffset === 0}
                   className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-neutral-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition"
-                  title="هفته قبل"
                 >
-                  <ChevronRight className="h-3.5 w-3.5" />
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>هفته قبل</span>
                 </button>
-                <div className="h-3 w-[1px] bg-white/10" />
+                <div className="h-3 w-[1px] bg-white/10" aria-hidden="true" />
                 <button
                   type="button"
                   onClick={() => setWeekOffset((w) => Math.min(4, w + 1))}
                   disabled={weekOffset >= 4}
                   className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-neutral-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition"
-                  title="هفته بعد"
                 >
                   <span>هفته بعد</span>
-                  <ChevronLeft className="h-3.5 w-3.5" />
+                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -458,12 +665,19 @@ export default function BookingForm({ minDate }: { minDate: string }) {
             {/* 7-Day Rolling Strip */}
             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2.5">
               {rollingDays.map((d) => {
-                const isSelected = date === d.isoDate;
+                const isSelected = activeDate === d.isoDate;
+                const isBirthdayOnDay =
+                  hasSavedProfile &&
+                  profile.birthday &&
+                  checkBirthdayStatus(profile.birthday, d.isoDate).discountEligible;
 
                 return (
                   <button
                     key={d.isoDate}
                     type="button"
+                    aria-pressed={isSelected}
+                    onMouseEnter={() => prefetchAvailability(d.isoDate)}
+                    onFocus={() => prefetchAvailability(d.isoDate)}
                     onClick={() => handleSelectDate(d.isoDate)}
                     className={`relative flex flex-col items-center justify-center rounded-2xl border p-3.5 text-center transition-all ${
                       isSelected
@@ -471,7 +685,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                         : "border-white/10 bg-white/[0.03] text-neutral-300 hover:border-white/30 hover:bg-white/[0.06]"
                     }`}
                   >
-                    {/* Badge for Today / Tomorrow */}
+                    {/* Badge for Today / Tomorrow / Birthday */}
                     {d.isToday && (
                       <span
                         className={`mb-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
@@ -494,10 +708,21 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                         فردا
                       </span>
                     )}
+                    {!d.isToday && !d.isTomorrow && isBirthdayOnDay && (
+                      <span
+                        className={`mb-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          isSelected
+                            ? "bg-purple-700 text-white"
+                            : "bg-purple-500/20 text-purple-300 border border-purple-500/30"
+                        }`}
+                      >
+                        ۵۰٪ تولد
+                      </span>
+                    )}
 
                     <span
                       className={`text-xs ${
-                        isSelected ? "font-bold text-black" : "text-neutral-400"
+                        isSelected ? "font-bold text-black" : "text-neutral-300"
                       }`}
                     >
                       {d.weekday}
@@ -512,7 +737,10 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                     </span>
 
                     {isSelected && (
-                      <div className="absolute top-2 left-2 flex h-4 w-4 items-center justify-center rounded-full bg-black text-white">
+                      <div
+                        className="absolute top-2 left-2 flex h-4 w-4 items-center justify-center rounded-full bg-black text-white"
+                        aria-hidden="true"
+                      >
                         <Check className="h-2.5 w-2.5" />
                       </div>
                     )}
@@ -526,18 +754,18 @@ export default function BookingForm({ minDate }: { minDate: string }) {
               <div className="text-xs text-neutral-300">
                 روز انتخاب شده:{" "}
                 <span className="font-bold text-white">
-                  {selectedDayInfo?.fullPersian || formatPersianDate(date)}
+                  {selectedDayInfo?.fullPersian || formatPersianDate(activeDate)}
                 </span>
               </div>
 
               <button
                 type="button"
-                onClick={() => setStep(2)}
-                disabled={!date}
+                onClick={() => goToStep(2)}
+                disabled={!activeDate}
                 className="flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 text-xs font-bold text-black shadow-lg hover:bg-neutral-200 transition active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 <span>مرحله بعد: انتخاب خدمت</span>
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -550,88 +778,103 @@ export default function BookingForm({ minDate }: { minDate: string }) {
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <Scissors className="h-4 w-4 text-white" />
+                <h3
+                  ref={stepHeadingRef}
+                  tabIndex={-1}
+                  className="text-sm font-bold text-white flex items-center gap-2 outline-none"
+                >
+                  <Scissors className="h-4 w-4 text-white" aria-hidden="true" />
                   <span>انتخاب نوع خدمت</span>
                 </h3>
                 <p className="text-[11px] text-neutral-400 mt-1">
                   نوبت برای:{" "}
                   <span className="text-white font-medium">
-                    {selectedDayInfo?.fullPersian || formatPersianDate(date)}
+                    {selectedDayInfo?.fullPersian || formatPersianDate(activeDate)}
                   </span>
                 </p>
               </div>
 
               <button
                 type="button"
-                onClick={() => setStep(1)}
-                className="flex items-center gap-1.5 text-xs text-neutral-400 hover:text-white transition"
+                onClick={() => goToStep(1)}
+                className="flex items-center gap-1.5 text-xs text-neutral-300 hover:text-white transition"
               >
-                <Calendar className="h-3.5 w-3.5" />
+                <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>تغییر تاریخ</span>
               </button>
             </div>
 
-            {/* Services List */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {SERVICES.map((service) => {
-                const isSelected = selectedService === service.id;
-                return (
-                  <label
-                    key={service.id}
-                    onClick={() => handleSelectService(service.id)}
-                    className={`group relative flex cursor-pointer items-center justify-between rounded-2xl border p-4 transition-all duration-200 ${
-                      isSelected
-                        ? "border-white bg-white/[0.08] shadow-[0_0_20px_rgba(255,255,255,0.06)]"
-                        : "border-white/10 bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.04]"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition ${
-                          isSelected ? "border-white" : "border-neutral-600"
-                        }`}
-                      >
-                        {isSelected && (
-                          <div className="h-2 w-2 rounded-full bg-white" />
-                        )}
+            {/* Services Radio Group */}
+            <fieldset>
+              <legend className="sr-only">انتخاب نوع خدمت پیرایش</legend>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {SERVICES.map((service) => {
+                  const isSelected = selectedService === service.id;
+                  return (
+                    <label
+                      key={service.id}
+                      className={`group relative flex cursor-pointer items-center justify-between rounded-2xl border p-4 transition-all duration-200 focus-within:ring-2 focus-within:ring-white ${
+                        isSelected
+                          ? "border-white bg-white/[0.08] shadow-[0_0_20px_rgba(255,255,255,0.06)]"
+                          : "border-white/10 bg-white/[0.02] hover:border-white/25 hover:bg-white/[0.04]"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="service"
+                        value={service.id}
+                        checked={isSelected}
+                        onChange={() => handleSelectService(service.id)}
+                        className="sr-only"
+                      />
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition ${
+                            isSelected ? "border-white" : "border-neutral-500"
+                          }`}
+                          aria-hidden="true"
+                        >
+                          {isSelected && (
+                            <div className="h-2 w-2 rounded-full bg-white" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-white">{service.name}</p>
+                          {service.duration ? (
+                            <p className="mt-0.5 text-[11px] text-neutral-400">
+                              مدت زمان: {service.duration}
+                            </p>
+                          ) : null}
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-white">{service.name}</p>
-                        {service.duration ? (
-                          <p className="mt-0.5 text-[11px] text-neutral-400">
-                            {service.duration}
-                          </p>
-                        ) : null}
-                      </div>
-                    </div>
 
-                    <span className="font-mono text-xs font-bold text-white shrink-0 text-left mr-2">
-                      {service.price}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
+                      <span className="font-mono text-xs font-bold text-white shrink-0 text-left mr-2">
+                        {service.price}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
 
             {/* Navigation buttons */}
             <div className="flex items-center justify-between gap-3 pt-3 border-t border-white/10">
               <button
                 type="button"
-                onClick={() => setStep(1)}
-                className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-xs font-medium text-neutral-300 hover:text-white hover:bg-white/[0.06] transition"
+                onClick={() => goToStep(1)}
+                className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.03] px-4 py-2.5 text-xs font-medium text-neutral-300 hover:text-white hover:bg-white/[0.06] transition"
               >
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>مرحله قبل</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => setStep(3)}
+                onClick={() => goToStep(3)}
                 className="flex items-center gap-2 rounded-xl bg-white px-6 py-2.5 text-xs font-bold text-black shadow-lg hover:bg-neutral-200 transition active:scale-95"
               >
                 <span>مرحله بعد: انتخاب ساعت</span>
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -644,49 +887,91 @@ export default function BookingForm({ minDate }: { minDate: string }) {
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-white" />
+                <h3
+                  ref={stepHeadingRef}
+                  tabIndex={-1}
+                  className="text-sm font-bold text-white flex items-center gap-2 outline-none"
+                >
+                  <Clock className="h-4 w-4 text-white" aria-hidden="true" />
                   <span>انتخاب ساعت نوبت</span>
                 </h3>
                 <div className="flex items-center gap-2 mt-1 text-[11px] text-neutral-400">
-                  <span>{selectedDayInfo?.fullPersian || formatPersianDate(date)}</span>
-                  <span>•</span>
+                  <span>{selectedDayInfo?.fullPersian || formatPersianDate(activeDate)}</span>
+                  <span aria-hidden="true">•</span>
                   <span>{currentServiceObj.name}</span>
                 </div>
               </div>
 
-              {loadingAvailability && (
-                <span className="text-xs text-neutral-400 font-mono animate-pulse">
+              {isLoadingAvailability && (
+                <span
+                  role="status"
+                  className="text-xs text-neutral-300 font-mono motion-safe:animate-pulse"
+                >
                   در حال بررسی نوبت‌ها...
                 </span>
               )}
             </div>
 
-            {/* Barber all-day unavailable */}
-            {availability.isAllDayUnavailable ? (
+            {isLoadingAvailability ? (
+              <div
+                role="status"
+                aria-label="در حال بارگذاری ساعت‌های خالی"
+                className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2"
+              >
+                {Array.from({ length: 10 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="h-12 rounded-xl border border-white/10 bg-white/[0.04] motion-safe:animate-pulse"
+                  />
+                ))}
+              </div>
+            ) : hasAvailabilityError ? (
+              <div
+                role="alert"
+                className="flex flex-col items-center justify-center rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-center space-y-3"
+              >
+                <AlertCircle className="h-6 w-6 text-rose-300" aria-hidden="true" />
+                <div className="space-y-1">
+                  <p className="text-sm font-bold text-rose-200">
+                    دریافت لیست ساعت‌های خالی ناموفق بود
+                  </p>
+                  <p className="text-xs text-neutral-300">
+                    لطفاً اتصال اینترنت را بررسی کرده و دوباره تلاش کنید.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRetryAvailability}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-black hover:bg-neutral-200 transition"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>تلاش مجدد</span>
+                </button>
+              </div>
+            ) : isAllDayUnavailable ? (
               <div className="flex flex-col items-center justify-center rounded-2xl border border-red-500/20 bg-red-500/5 p-6 text-center space-y-3">
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-500/10 text-red-400">
-                  <Ban className="h-6 w-6" />
+                  <Ban className="h-6 w-6" aria-hidden="true" />
                 </div>
                 <div>
                   <h4 className="font-bold text-sm text-red-300">
                     آرایشگر در این تاریخ در سالن حضور ندارد
                   </h4>
-                  <p className="mt-1 text-xs text-neutral-400">
+                  <p className="mt-1 text-xs text-neutral-300">
                     امکان رزرو نوبت برای این تاریخ وجود ندارد. لطفاً روز دیگری را انتخاب نمایید.
                   </p>
                 </div>
-                {availability.allDayNote && (
+                {currentAvailability?.allDayNote && (
                   <div className="w-full max-w-md rounded-xl border border-white/10 bg-black/60 p-3 text-xs text-neutral-200">
                     <span className="font-bold text-amber-400 block mb-1">
                       پیام آرایشگر:
                     </span>
-                    <span>{availability.allDayNote}</span>
+                    <span>{currentAvailability.allDayNote}</span>
                   </div>
                 )}
                 <button
                   type="button"
-                  onClick={() => setStep(1)}
+                  onClick={() => goToStep(1)}
                   className="rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white hover:bg-white/20 transition"
                 >
                   بازگشت به تقویم و انتخاب روز دیگر
@@ -695,121 +980,44 @@ export default function BookingForm({ minDate }: { minDate: string }) {
             ) : (
               <div className="space-y-5">
                 {/* Notice if all today slots have passed */}
-                {date === iranNow.date &&
+                {activeDate === iranNow.date &&
                   slots.length > 0 &&
                   slots.every((s) => s.isBooked || s.isPassed || s.isUnavailable) && (
-                    <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-center text-xs text-amber-300">
-                      تمامی نوبت‌های امروز به پایان رسیده یا رزرو شده‌اند. لطفاً روز دیگری را از تقویم انتخاب فرمایید.
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3.5 text-center sm:text-right text-xs text-amber-200">
+                      <span>
+                        تمامی نوبت‌های امروز به پایان رسیده یا رزرو شده‌اند.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleSelectTomorrow}
+                        className="shrink-0 rounded-lg bg-amber-400 px-3 py-1.5 text-[11px] font-bold text-black hover:bg-amber-300 transition"
+                      >
+                        انتخاب فردا
+                      </button>
                     </div>
                   )}
 
-                {/* Morning Slots */}
-                {morningSlots.length > 0 && (
-                  <div>
-                    <div className="mb-2.5 flex items-center gap-1.5 text-xs font-bold text-neutral-400">
-                      <span>نوبت‌های صبح (۰۹:۰۰ الی ۱۳:۰۰)</span>
-                    </div>
-                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
-                      {morningSlots.map((slot) => {
-                        const isSelected = activeSelectedTime === slot.time;
-                        const isSlotDisabled =
-                          slot.isBooked || slot.isPassed || slot.isUnavailable || loadingAvailability;
+                <SlotGroup
+                  title="نوبت‌های صبح (۰۹:۰۰ الی ۱۳:۰۰)"
+                  slots={morningSlots}
+                  activeSelectedTime={activeSelectedTime}
+                  disabledAll={isLoadingAvailability}
+                  onSelect={handleSelectTime}
+                />
 
-                        return (
-                          <button
-                            key={slot.hour}
-                            type="button"
-                            disabled={isSlotDisabled}
-                            onClick={() => handleSelectTime(slot.time)}
-                            className={`flex min-h-[46px] flex-col items-center justify-center rounded-xl border p-2 font-mono text-xs transition-all ${
-                              isSelected
-                                ? "border-white bg-white font-bold text-black shadow-[0_0_15px_rgba(255,255,255,0.3)] scale-105"
-                                : slot.isUnavailable
-                                ? "border-red-500/20 bg-red-500/5 text-neutral-500 line-through cursor-not-allowed opacity-40"
-                                : slot.isBooked
-                                ? "border-white/5 bg-transparent text-neutral-600 line-through cursor-not-allowed opacity-40"
-                                : slot.isPassed
-                                ? "border-white/5 bg-transparent text-neutral-600 line-through cursor-not-allowed opacity-40"
-                                : "border-white/10 bg-white/[0.03] text-neutral-200 hover:border-white/30 hover:bg-white/[0.06] cursor-pointer"
-                            }`}
-                          >
-                            <span>{slot.time}</span>
-                            {slot.isUnavailable ? (
-                              <span className="no-underline text-[9px] text-red-400/90 font-sans mt-0.5">
-                                عدم حضور
-                              </span>
-                            ) : slot.isBooked ? (
-                              <span className="no-underline text-[9px] text-neutral-500 font-sans mt-0.5">
-                                رزرو شده
-                              </span>
-                            ) : slot.isPassed ? (
-                              <span className="no-underline text-[9px] text-neutral-500 font-sans mt-0.5">
-                                گذشته
-                              </span>
-                            ) : null}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* Evening Slots */}
-                {eveningSlots.length > 0 && (
-                  <div>
-                    <div className="mb-2.5 flex items-center gap-1.5 text-xs font-bold text-neutral-400">
-                      <span>نوبت‌های عصر و شب (۱۶:۰۰ الی ۲۱:۰۰)</span>
-                    </div>
-                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
-                      {eveningSlots.map((slot) => {
-                        const isSelected = activeSelectedTime === slot.time;
-                        const isSlotDisabled =
-                          slot.isBooked || slot.isPassed || slot.isUnavailable || loadingAvailability;
-
-                        return (
-                          <button
-                            key={slot.hour}
-                            type="button"
-                            disabled={isSlotDisabled}
-                            onClick={() => handleSelectTime(slot.time)}
-                            className={`flex min-h-[46px] flex-col items-center justify-center rounded-xl border p-2 font-mono text-xs transition-all ${
-                              isSelected
-                                ? "border-white bg-white font-bold text-black shadow-[0_0_15px_rgba(255,255,255,0.3)] scale-105"
-                                : slot.isUnavailable
-                                ? "border-red-500/20 bg-red-500/5 text-neutral-500 line-through cursor-not-allowed opacity-40"
-                                : slot.isBooked
-                                ? "border-white/5 bg-transparent text-neutral-600 line-through cursor-not-allowed opacity-40"
-                                : slot.isPassed
-                                ? "border-white/5 bg-transparent text-neutral-600 line-through cursor-not-allowed opacity-40"
-                                : "border-white/10 bg-white/[0.03] text-neutral-200 hover:border-white/30 hover:bg-white/[0.06] cursor-pointer"
-                            }`}
-                          >
-                            <span>{slot.time}</span>
-                            {slot.isUnavailable ? (
-                              <span className="no-underline text-[9px] text-red-400/90 font-sans mt-0.5">
-                                عدم حضور
-                              </span>
-                            ) : slot.isBooked ? (
-                              <span className="no-underline text-[9px] text-neutral-500 font-sans mt-0.5">
-                                رزرو شده
-                              </span>
-                            ) : slot.isPassed ? (
-                              <span className="no-underline text-[9px] text-neutral-500 font-sans mt-0.5">
-                                گذشته
-                              </span>
-                            ) : null}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
+                <SlotGroup
+                  title="نوبت‌های عصر و شب (۱۶:۰۰ الی ۲۱:۰۰)"
+                  slots={eveningSlots}
+                  activeSelectedTime={activeSelectedTime}
+                  disabledAll={isLoadingAvailability}
+                  onSelect={handleSelectTime}
+                />
 
                 {/* Notes for specific blocked hours */}
                 {slots.some((s) => s.isUnavailable && s.unavailableNote) && (
                   <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 text-xs space-y-2">
                     <div className="flex items-center gap-1.5 font-bold text-amber-400">
-                      <Info className="h-3.5 w-3.5" />
+                      <Info className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>یادداشت آرایشگر برای ساعات این روز:</span>
                     </div>
                     <div className="space-y-1">
@@ -831,21 +1039,21 @@ export default function BookingForm({ minDate }: { minDate: string }) {
             <div className="flex items-center justify-between gap-3 pt-3 border-t border-white/10">
               <button
                 type="button"
-                onClick={() => setStep(2)}
-                className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-xs font-medium text-neutral-300 hover:text-white hover:bg-white/[0.06] transition"
+                onClick={() => goToStep(2)}
+                className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.03] px-4 py-2.5 text-xs font-medium text-neutral-300 hover:text-white hover:bg-white/[0.06] transition"
               >
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>مرحله قبل</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => setStep(4)}
+                onClick={() => goToStep(4)}
                 disabled={!activeSelectedTime}
                 className="flex items-center gap-2 rounded-xl bg-white px-6 py-2.5 text-xs font-bold text-black shadow-lg hover:bg-neutral-200 transition active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 <span>مرحله بعد: مشخصات و ثبت</span>
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -857,8 +1065,12 @@ export default function BookingForm({ minDate }: { minDate: string }) {
         {step === 4 && (
           <div className="space-y-6">
             <div>
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <User className="h-4 w-4 text-white" />
+              <h3
+                ref={stepHeadingRef}
+                tabIndex={-1}
+                className="text-sm font-bold text-white flex items-center gap-2 outline-none"
+              >
+                <User className="h-4 w-4 text-white" aria-hidden="true" />
                 <span>مشخصات و ثبت نهایی نوبت</span>
               </h3>
               <p className="text-[11px] text-neutral-400 mt-1">
@@ -883,11 +1095,12 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                     <span className="font-bold text-white">{currentServiceObj.name}</span>
                     <button
                       type="button"
-                      onClick={() => setStep(2)}
-                      className="text-neutral-400 hover:text-white"
+                      onClick={() => goToStep(2)}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-300 hover:bg-white/10 hover:text-white transition"
+                      aria-label="ویرایش خدمت"
                       title="ویرایش خدمت"
                     >
-                      <Edit2 className="h-3 w-3" />
+                      <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -897,15 +1110,16 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                   <span className="text-neutral-400 text-[11px]">تاریخ نوبت:</span>
                   <div className="flex items-center gap-2 mt-1">
                     <span className="font-bold text-white">
-                      {selectedDayInfo?.fullPersian || formatPersianDate(date)}
+                      {selectedDayInfo?.fullPersian || formatPersianDate(activeDate)}
                     </span>
                     <button
                       type="button"
-                      onClick={() => setStep(1)}
-                      className="text-neutral-400 hover:text-white"
+                      onClick={() => goToStep(1)}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-300 hover:bg-white/10 hover:text-white transition"
+                      aria-label="ویرایش تاریخ"
                       title="ویرایش تاریخ"
                     >
-                      <Edit2 className="h-3 w-3" />
+                      <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -919,11 +1133,12 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                     </span>
                     <button
                       type="button"
-                      onClick={() => setStep(3)}
-                      className="text-neutral-400 hover:text-white"
+                      onClick={() => goToStep(3)}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-300 hover:bg-white/10 hover:text-white transition"
+                      aria-label="ویرایش ساعت"
                       title="ویرایش ساعت"
                     >
-                      <Edit2 className="h-3 w-3" />
+                      <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -935,16 +1150,16 @@ export default function BookingForm({ minDate }: { minDate: string }) {
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                    <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
                     <span className="text-sm font-bold text-white">{profile.name}</span>
-                    <span className="font-mono text-xs text-neutral-400" dir="ltr">
+                    <span className="font-mono text-xs text-neutral-300" dir="ltr">
                       ({profile.phone})
                     </span>
                   </div>
 
                   {birthdayStatus?.discountEligible && (
                     <div className="mt-1 flex items-center gap-1.5 text-xs font-bold text-purple-300">
-                      <Sparkles className="h-3.5 w-3.5 text-purple-400 animate-pulse" />
+                      <Sparkles className="h-3.5 w-3.5 text-purple-400 motion-safe:animate-pulse" aria-hidden="true" />
                       <span>۵۰٪ تخفیف هفته تولد برای این نوبت فعال است!</span>
                     </div>
                   )}
@@ -964,39 +1179,59 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                   <div>
                     <label
                       htmlFor="customer-name"
-                      className="block text-xs font-medium text-neutral-300 mb-1"
+                      className="block text-xs font-medium text-neutral-200 mb-1"
                     >
                       نام و نام خانوادگی
                     </label>
                     <input
+                      ref={nameInputRef}
                       id="customer-name"
                       required
                       type="text"
                       maxLength={80}
+                      autoComplete="name"
+                      enterKeyHint="next"
+                      aria-invalid={Boolean(formError && inputName.trim().length < 2)}
                       value={inputName}
-                      onChange={(e) => setInputName(e.target.value)}
+                      onChange={(e) => {
+                        setInputName(e.target.value);
+                        if (formError) setFormError("");
+                      }}
                       placeholder="مثال: علی رضایی"
-                      className="w-full rounded-xl border border-white/10 bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder-neutral-600 outline-none focus:border-white focus:ring-1 focus:ring-white transition"
+                      className="w-full rounded-xl border border-white/15 bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder-neutral-500 outline-none focus:border-white focus:ring-1 focus:ring-white transition"
                     />
                   </div>
 
                   <div>
-                    <label
-                      htmlFor="customer-phone"
-                      className="block text-xs font-medium text-neutral-300 mb-1"
-                    >
-                      شماره موبایل
-                    </label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label
+                        htmlFor="customer-phone"
+                        className="block text-xs font-medium text-neutral-200"
+                      >
+                        شماره موبایل
+                      </label>
+                      <span id="customer-phone-hint" className="text-[10px] font-mono text-neutral-400" dir="ltr">
+                        09123456789
+                      </span>
+                    </div>
                     <input
+                      ref={phoneInputRef}
                       id="customer-phone"
                       required
                       type="tel"
                       dir="ltr"
                       inputMode="numeric"
+                      autoComplete="tel"
+                      enterKeyHint="done"
+                      aria-describedby="customer-phone-hint"
+                      aria-invalid={Boolean(formError && !/^09\d{9}$/.test(cleanIranPhone(inputPhone)))}
                       value={inputPhone}
-                      onChange={(e) => setInputPhone(e.target.value)}
+                      onChange={(e) => {
+                        setInputPhone(e.target.value);
+                        if (formError) setFormError("");
+                      }}
                       placeholder="09123456789"
-                      className="w-full rounded-xl border border-white/10 bg-black/60 px-3.5 py-2.5 text-left font-mono text-sm text-white placeholder-neutral-600 outline-none focus:border-white focus:ring-1 focus:ring-white transition"
+                      className="w-full rounded-xl border border-white/15 bg-black/60 px-3.5 py-2.5 text-left font-mono text-sm text-white placeholder-neutral-500 outline-none focus:border-white focus:ring-1 focus:ring-white transition"
                     />
                   </div>
                 </div>
@@ -1007,26 +1242,26 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                     <button
                       type="button"
                       onClick={() => setShowBirthdayPicker(true)}
-                      className="flex items-center gap-1.5 text-xs text-neutral-400 hover:text-white transition"
+                      className="flex items-center gap-1.5 text-xs text-neutral-300 hover:text-white transition"
                     >
-                      <Gift className="h-3.5 w-3.5 text-purple-400" />
+                      <Gift className="h-3.5 w-3.5 text-purple-400" aria-hidden="true" />
                       <span>افزودن تاریخ تولد (۵۰٪ تخفیف هفته تولد)</span>
-                      <ChevronDown className="h-3 w-3" />
+                      <ChevronDown className="h-3 w-3" aria-hidden="true" />
                     </button>
                   ) : (
                     <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-medium text-white flex items-center gap-1.5">
-                          <Gift className="h-3.5 w-3.5 text-purple-400" />
+                          <Gift className="h-3.5 w-3.5 text-purple-400" aria-hidden="true" />
                           تاریخ تولد (اختیاری)
                         </span>
                         <button
                           type="button"
                           onClick={() => setShowBirthdayPicker(false)}
-                          className="text-[11px] text-neutral-400 hover:text-white flex items-center gap-1"
+                          className="text-[11px] text-neutral-300 hover:text-white flex items-center gap-1"
                         >
                           <span>بستن</span>
-                          <ChevronUp className="h-3 w-3" />
+                          <ChevronUp className="h-3 w-3" aria-hidden="true" />
                         </button>
                       </div>
                       <BirthdayPicker
@@ -1041,25 +1276,33 @@ export default function BookingForm({ minDate }: { minDate: string }) {
 
             {/* Error Message */}
             {formError && (
-              <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
-                {formError}
+              <div
+                role="alert"
+                className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-200"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0 text-red-400" aria-hidden="true" />
+                <span>{formError}</span>
               </div>
             )}
+
+            <p className="text-[11px] text-neutral-400 text-center sm:text-right">
+              تاییدیه نوبت و یادآوری ۳۰ دقیقه قبل به شماره موبایل شما پیامک می‌شود.
+            </p>
 
             {/* Navigation & Submit CTA */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-white/10">
               <button
                 type="button"
-                onClick={() => setStep(3)}
-                className="flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs font-medium text-neutral-300 hover:text-white hover:bg-white/[0.06] transition"
+                onClick={() => goToStep(3)}
+                className="flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.03] px-4 py-3 text-xs font-medium text-neutral-300 hover:text-white hover:bg-white/[0.06] transition"
               >
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>مرحله قبل</span>
               </button>
 
               <button
                 type="submit"
-                disabled={isPending || !activeSelectedTime || !date}
+                disabled={isPending || !activeSelectedTime || !activeDate}
                 className="flex w-full sm:flex-1 items-center justify-center rounded-2xl bg-white py-3.5 text-sm font-bold text-black shadow-[0_0_25px_rgba(255,255,255,0.2)] hover:bg-neutral-200 active:scale-[0.99] disabled:opacity-30 disabled:cursor-not-allowed transition"
               >
                 <span>

@@ -31,11 +31,11 @@ export default function GlassyHeader({
   return (
     <header
       dir="rtl"
-      aria-hidden={!isScrolled}
+      inert={!isScrolled}
       className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
         isScrolled
-          ? "opacity-100 translate-y-0 backdrop-blur-xl bg-black/85 border-b border-white/10"
-          : "opacity-0 -translate-y-4 pointer-events-none"
+          ? "opacity-100 translate-y-0 visible backdrop-blur-xl bg-black/85 border-b border-white/10"
+          : "opacity-0 -translate-y-4 invisible pointer-events-none"
       }`}
     >
       <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-4 sm:px-6">
@@ -48,40 +48,43 @@ export default function GlassyHeader({
         </a>
 
         {/* Left side: Quick actions */}
-        <div className="flex items-center gap-2">
+        <nav aria-label="ناوبری سریع" className="flex items-center gap-2">
           <Link
             href="/gallery"
             className="flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-neutral-300 hover:border-white/30 hover:text-white transition"
           >
-            <Camera className="h-3.5 w-3.5" />
+            <Camera className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">گالری مدل مو</span>
+            <span className="sr-only sm:hidden">گالری مدل مو</span>
           </Link>
 
           <Link
             href="/my"
             className="flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-neutral-300 hover:border-white/30 hover:text-white transition"
           >
-            <User className="h-3.5 w-3.5" />
+            <User className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">نوبت‌های من</span>
+            <span className="sr-only sm:hidden">نوبت‌های من</span>
           </Link>
 
           <a
             href={`tel:${phone}`}
             onClick={() => trackClientEvent("contact_click", { channel: "phone", location: "header" })}
             className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-neutral-300 hover:border-white/30 hover:text-white transition"
+            aria-label="تماس مستقیم با سالن"
             title="تماس مستقیم"
           >
-            <Phone className="h-3.5 w-3.5" />
+            <Phone className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
 
           <a
             href="#booking"
             className="flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-black hover:bg-neutral-200 active:scale-[0.98] transition"
           >
-            <CalendarCheck className="h-3.5 w-3.5" />
+            <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" />
             <span>رزرو نوبت</span>
           </a>
-        </div>
+        </nav>
       </div>
     </header>
   );

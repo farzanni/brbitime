@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import BrandLogo from "../BrandLogo";
-import { type GalleryItem } from "@/lib/shop";
+import ModalDialog from "../components/ModalDialog";
+import { type GalleryItem, sanitizeInstagramHandle } from "@/lib/shop";
+import { toPersianDigits } from "@/lib/booking";
 import {
   ArrowRight,
   Scissors,
@@ -12,8 +14,8 @@ import {
   Sparkles,
   Phone,
   Camera,
-  MapPin,
   CheckCircle2,
+  User,
 } from "lucide-react";
 
 export interface HaircutStyle {
@@ -161,6 +163,15 @@ export default function GalleryClient({
 }) {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [activeModalItem, setActiveModalItem] = useState<HaircutStyle | null>(null);
+  const instagramHandle = sanitizeInstagramHandle(shopInstagram);
+
+  const getBookingHref = (category: HaircutStyle["category"]) => {
+    if (category === "beard") return "/?service=beard#booking";
+    if (category === "fade" || category === "classic" || category === "crop") {
+      return "/?service=haircut#booking";
+    }
+    return "/#booking";
+  };
 
   // Merge custom gallery items from shop config
   const allStyles: HaircutStyle[] = useMemo(() => {
@@ -188,23 +199,8 @@ export default function GalleryClient({
     return allStyles.filter((s) => s.category === selectedCategory);
   }, [allStyles, selectedCategory]);
 
-  // Keyboard accessibility: close modal on Escape
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setActiveModalItem(null);
-    };
-    if (activeModalItem) {
-      window.addEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "hidden";
-    }
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "unset";
-    };
-  }, [activeModalItem]);
-
   return (
-    <div dir="rtl" className="min-h-screen bg-[#070707] text-white selection:bg-white selection:text-black">
+    <div dir="rtl" className="min-h-screen flex flex-col bg-[#070707] text-white selection:bg-white selection:text-black">
       {/* Top Header */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-black/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
@@ -212,7 +208,7 @@ export default function GalleryClient({
             href="/"
             className="flex items-center gap-2 text-xs sm:text-sm font-medium text-neutral-300 hover:text-white transition group"
           >
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
             <span>بازگشت به صفحه اصلی</span>
           </Link>
 
@@ -223,22 +219,31 @@ export default function GalleryClient({
             </span>
           </Link>
 
-          <Link
-            href="/#booking"
-            className="flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-black shadow-sm hover:bg-neutral-200 active:scale-95 transition"
-          >
-            <Scissors className="h-3.5 w-3.5" />
-            <span>رزرو نوبت</span>
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/my"
+              className="hidden sm:flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-neutral-200 hover:border-white/30 hover:text-white transition"
+            >
+              <User className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>نوبت‌های من</span>
+            </Link>
+            <Link
+              href="/#booking"
+              className="flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-black shadow-sm hover:bg-neutral-200 active:scale-95 transition"
+            >
+              <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>رزرو نوبت</span>
+            </Link>
+          </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-10">
+      <main className="flex-1 mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 space-y-10">
         {/* Hero Section of Gallery */}
         <div className="text-center space-y-3.5 max-w-2xl mx-auto pt-4">
           <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-neutral-300 backdrop-blur-md">
-            <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+            <Sparkles className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
             <span>ژورنال تخصصی مدل مو و نمونه کارها</span>
           </div>
 
@@ -246,13 +251,13 @@ export default function GalleryClient({
             گالری مدل موی {shopName}
           </h1>
 
-          <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed">
+          <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
             مجموعه‌ای از برترین مدل‌های اصلاح موی مردانه، فیدهای میلی‌متری، کراپ، استایل کلاسیک و فرم‌دهی ریش. مدل مورد علاقه خود را انتخاب کرده و مستقیم رزرو نمایید.
           </p>
         </div>
 
         {/* Category Filters */}
-        <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+        <div role="group" aria-label="فیلتر دسته‌بندی مدل مو" className="flex flex-wrap items-center justify-center gap-2 pt-2">
           {CATEGORIES.map((cat) => {
             const count =
               cat.id === "all"
@@ -263,20 +268,22 @@ export default function GalleryClient({
             return (
               <button
                 key={cat.id}
+                type="button"
+                aria-pressed={isActive}
                 onClick={() => setSelectedCategory(cat.id)}
                 className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition active:scale-95 ${
                   isActive
                     ? "bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.2)]"
-                    : "border border-white/10 bg-white/[0.03] text-neutral-400 hover:border-white/20 hover:text-white"
+                    : "border border-white/10 bg-white/[0.03] text-neutral-300 hover:border-white/25 hover:text-white"
                 }`}
               >
                 <span>{cat.label}</span>
                 <span
-                  className={`rounded-full px-1.5 py-0.2 text-[10px] font-mono ${
-                    isActive ? "bg-black/10 text-black" : "bg-white/10 text-neutral-400"
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-mono ${
+                    isActive ? "bg-black/10 text-black" : "bg-white/10 text-neutral-300"
                   }`}
                 >
-                  {count}
+                  {toPersianDigits(String(count))}
                 </span>
               </button>
             );
@@ -286,19 +293,23 @@ export default function GalleryClient({
         {/* Gallery Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
           {filteredStyles.map((item) => (
-            <div
+            <article
               key={item.id}
-              onClick={() => setActiveModalItem(item)}
-              className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.01] cursor-pointer transition-all duration-300 hover:border-white/30 hover:shadow-[0_12px_40px_rgba(0,0,0,0.8)]"
+              className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.01] transition-all duration-300 hover:border-white/30 hover:shadow-[0_12px_40px_rgba(0,0,0,0.8)]"
             >
               {/* Image Container with 4:5 aspect ratio */}
-              <div className="relative aspect-[4/5] w-full overflow-hidden bg-neutral-900">
+              <button
+                type="button"
+                onClick={() => setActiveModalItem(item)}
+                aria-label={`مشاهده جزئیات ${item.title}`}
+                className="relative aspect-[4/5] w-full overflow-hidden bg-neutral-900 text-right cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
                 <Image
                   src={item.imageUrl}
                   alt={item.title}
                   fill
                   sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                  className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-108"
+                  className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                 />
 
                 {/* Subtle gradient vignette */}
@@ -318,37 +329,40 @@ export default function GalleryClient({
 
                 {/* Bottom Overlay Info */}
                 <div className="absolute bottom-3 inset-x-3 space-y-1">
-                  <h3 className="text-sm font-bold text-white leading-snug drop-shadow-md group-hover:text-amber-200 transition">
+                  <h2 className="text-sm font-bold text-white leading-snug drop-shadow-md group-hover:text-amber-200 transition">
                     {item.title}
-                  </h3>
+                  </h2>
                   <p className="text-[11px] text-neutral-300/90 line-clamp-2 leading-relaxed">
                     {item.description}
                   </p>
                 </div>
-              </div>
+              </button>
 
               {/* Card Footer Action */}
               <div className="p-3 bg-white/[0.02] border-t border-white/5 flex items-center justify-between">
-                <span className="text-[11px] text-neutral-400 group-hover:text-white transition">
+                <button
+                  type="button"
+                  onClick={() => setActiveModalItem(item)}
+                  className="text-[11px] text-neutral-300 hover:text-white transition"
+                >
                   مشاهده جزئیات
-                </span>
+                </button>
                 <Link
-                  href="/#booking"
-                  onClick={(e) => e.stopPropagation()}
+                  href={getBookingHref(item.category)}
                   className="flex items-center gap-1 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-white hover:text-black transition"
                 >
-                  <Scissors className="h-3 w-3" />
+                  <Scissors className="h-3 w-3" aria-hidden="true" />
                   <span>رزرو این مدل</span>
                 </Link>
               </div>
-            </div>
+            </article>
           ))}
         </div>
 
         {/* Bottom CTA Banner */}
         <div className="relative overflow-hidden rounded-3xl border border-white/15 bg-gradient-to-r from-neutral-900 via-black to-neutral-900 p-8 sm:p-10 text-center shadow-2xl">
           <div className="mx-auto max-w-lg space-y-4">
-            <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-white/5 text-white mb-2 shadow-inner">
+            <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-white/5 text-white mb-2 shadow-inner" aria-hidden="true">
               <Scissors className="h-6 w-6 text-white" />
             </div>
 
@@ -356,7 +370,7 @@ export default function GalleryClient({
               مدل موی مورد نظرتان را پیدا کردید؟
             </h2>
 
-            <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed">
+            <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
               همین حالا به صورت آنلاین و در کمتر از ۲ دقیقه نوبت خود را ثبت کنید تا در روز و ساعت دلخواه، پیرایش شما انجام شود.
             </p>
 
@@ -365,7 +379,7 @@ export default function GalleryClient({
                 href="/#booking"
                 className="inline-flex items-center gap-2 rounded-2xl bg-white px-7 py-3 text-sm font-bold text-black shadow-[0_0_30px_rgba(255,255,255,0.25)] hover:bg-neutral-200 active:scale-95 transition"
               >
-                <Scissors className="h-4 w-4" />
+                <Scissors className="h-4 w-4" aria-hidden="true" />
                 <span>رزرو آنلاین وقت در سالن</span>
               </Link>
             </div>
@@ -374,24 +388,26 @@ export default function GalleryClient({
       </main>
 
       {/* Lightbox / Detail Modal */}
-      {activeModalItem && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setActiveModalItem(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md animate-in fade-in duration-200"
-        >
+      <ModalDialog
+        open={Boolean(activeModalItem)}
+        onClose={() => setActiveModalItem(null)}
+        labelledBy="gallery-modal-title"
+        maxWidthClass="max-w-lg"
+      >
+        {activeModalItem && (
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-white/15 bg-[#0c0c0c] shadow-2xl animate-in zoom-in-95 duration-200"
+            dir="rtl"
+            className="relative w-full overflow-hidden rounded-3xl border border-white/15 bg-[#0c0c0c] shadow-2xl"
           >
             {/* Close Button */}
             <button
+              type="button"
+              autoFocus
               onClick={() => setActiveModalItem(null)}
-              className="absolute top-4 left-4 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white border border-white/20 hover:bg-white hover:text-black transition"
+              className="absolute top-4 left-4 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-black/70 text-white border border-white/20 hover:bg-white hover:text-black transition"
               aria-label="بستن"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
 
             {/* Modal Image */}
@@ -419,17 +435,17 @@ export default function GalleryClient({
                 )}
               </div>
 
-              <h3 className="text-lg font-black text-white">
+              <h1 id="gallery-modal-title" className="text-lg font-black text-white">
                 {activeModalItem.title}
-              </h3>
+              </h1>
 
               <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
                 {activeModalItem.description}
               </p>
 
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-xs text-neutral-400 space-y-1">
-                <div className="flex items-center gap-1.5 text-neutral-200 font-medium">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-xs text-neutral-300 space-y-1">
+                <div className="flex items-center gap-1.5 text-neutral-100 font-medium">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
                   <span>اجرا توسط آرایشگر متخصص در سالن {shopName}</span>
                 </div>
                 <p className="text-[11px] text-neutral-400 pr-5">
@@ -439,11 +455,11 @@ export default function GalleryClient({
 
               <div className="pt-2 flex items-center gap-3">
                 <Link
-                  href="/#booking"
+                  href={getBookingHref(activeModalItem.category)}
                   onClick={() => setActiveModalItem(null)}
                   className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-white py-3 text-xs sm:text-sm font-bold text-black hover:bg-neutral-200 transition active:scale-95 shadow-md"
                 >
-                  <Scissors className="h-4 w-4" />
+                  <Scissors className="h-4 w-4" aria-hidden="true" />
                   <span>رزرو وقت برای این مدل</span>
                 </Link>
 
@@ -457,48 +473,48 @@ export default function GalleryClient({
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </ModalDialog>
 
       {/* Footer */}
       <footer className="border-t border-white/10 mt-16 py-8">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4 text-xs text-neutral-500">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4 text-xs text-neutral-400">
           <p className="font-mono">
             © {new Date().getFullYear()} {shopName}
           </p>
 
-          <div className="flex items-center gap-5">
-            <Link href="/" className="text-neutral-400 hover:text-white transition">
+          <nav aria-label="لینک‌های فوتر گالری" className="flex flex-wrap items-center gap-5">
+            <Link href="/" className="text-neutral-300 hover:text-white transition">
               صفحه اصلی
             </Link>
 
-            <Link href="/my" className="text-neutral-400 hover:text-white transition">
+            <Link href="/my" className="text-neutral-300 hover:text-white transition">
               نوبت‌های من
             </Link>
 
-            <a href={`tel:${shopPhone}`} className="flex items-center gap-1 text-neutral-400 hover:text-white transition font-mono">
-              <Phone className="h-3.5 w-3.5" />
-              <span>{shopPhone}</span>
+            <a href={`tel:${shopPhone}`} className="flex items-center gap-1 text-neutral-300 hover:text-white transition font-mono">
+              <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+              <span dir="ltr">{shopPhone}</span>
             </a>
 
-            {shopInstagram && (
+            {instagramHandle && (
               <a
-                href={`https://instagram.com/${shopInstagram}`}
+                href={`https://instagram.com/${instagramHandle}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1 text-neutral-400 hover:text-white transition font-mono"
+                className="flex items-center gap-1 text-neutral-300 hover:text-white transition font-mono"
               >
-                <Camera className="h-3.5 w-3.5" />
-                <span>@{shopInstagram}</span>
+                <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                <span dir="ltr">@{instagramHandle}</span>
               </a>
             )}
 
             {shopAddress && (
-              <span className="hidden md:inline text-neutral-500">
+              <span className="hidden md:inline text-neutral-400">
                 {shopAddress}
               </span>
             )}
-          </div>
+          </nav>
         </div>
       </footer>
     </div>

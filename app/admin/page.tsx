@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getSql } from "@/lib/db";
-import { SERVICES, iranToday, formatPersianDate } from "@/lib/booking";
+import { iranToday, formatPersianDate, getServiceName, toPersianDigits } from "@/lib/booking";
 import { isAdmin } from "@/lib/admin";
 import { getShopConfig } from "@/lib/shop";
 import { checkBirthdayStatus } from "@/lib/birthday";
@@ -132,17 +133,21 @@ export default async function AdminPage({
           </div>
 
           {error === "login" && (
-            <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-center text-xs text-red-400">
+            <div role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-center text-xs text-red-400">
               رمز عبور اشتباه است.
             </div>
           )}
 
           <div>
-            <label className="mb-1 block text-xs text-neutral-400">رمز عبور مدیریت</label>
+            <label htmlFor="admin-password" className="mb-1 block text-xs text-neutral-300">
+              رمز عبور مدیریت
+            </label>
             <input
+              id="admin-password"
               required
               type="password"
               name="password"
+              autoComplete="current-password"
               placeholder="••••••••"
               className="w-full rounded-2xl border border-neutral-800 bg-neutral-950 p-4 text-center font-mono text-sm tracking-widest outline-none transition focus:border-amber-400 focus:ring-1 focus:ring-amber-400"
             />
@@ -188,16 +193,17 @@ export default async function AdminPage({
           </div>
 
           <div className="flex items-center gap-3">
-            <a
+            <Link
               href="/"
               target="_blank"
+              rel="noopener noreferrer"
               className="rounded-xl border border-neutral-800 bg-neutral-900 px-3.5 py-2 text-xs text-neutral-300 hover:border-neutral-700 transition"
             >
               مشاهده سایت
-            </a>
+            </Link>
             <form action={logoutAdmin}>
               <button className="flex items-center gap-1 rounded-xl border border-red-500/20 bg-red-500/10 px-3.5 py-2 text-xs text-red-400 hover:bg-red-500/20 transition">
-                <LogOut className="h-3.5 w-3.5" />
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 خروج
               </button>
             </form>
@@ -205,79 +211,85 @@ export default async function AdminPage({
         </div>
 
         {/* Tab Navigation */}
-        <div className="mb-8 flex flex-wrap gap-2 border-b border-neutral-800 pb-3">
-          <a
+        <nav aria-label="بخش‌های پنل مدیریت" className="mb-8 flex flex-wrap gap-2 border-b border-neutral-800 pb-3">
+          <Link
             href="/admin?tab=appointments"
+            aria-current={tab === "appointments" ? "page" : undefined}
             className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
               tab === "appointments"
                 ? "bg-amber-400 text-neutral-950"
-                : "text-neutral-400 hover:bg-neutral-900 hover:text-white"
+                : "text-neutral-300 hover:bg-neutral-900 hover:text-white"
             }`}
           >
-            <Calendar className="h-4 w-4" />
-            نوبت‌ها و رزروها ({appointments.length})
-          </a>
+            <Calendar className="h-4 w-4" aria-hidden="true" />
+            نوبت‌ها و رزروها ({toPersianDigits(String(appointments.length))})
+          </Link>
 
-          <a
+          <Link
             href="/admin?tab=customers"
+            aria-current={tab === "customers" ? "page" : undefined}
             className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
               tab === "customers"
                 ? "bg-amber-400 text-neutral-950"
-                : "text-neutral-400 hover:bg-neutral-900 hover:text-white"
+                : "text-neutral-300 hover:bg-neutral-900 hover:text-white"
             }`}
           >
-            <Users className="h-4 w-4" />
-            بانک مشتریان ({customers.length})
-          </a>
+            <Users className="h-4 w-4" aria-hidden="true" />
+            بانک مشتریان ({toPersianDigits(String(customers.length))})
+          </Link>
 
-          <a
+          <Link
             href="/admin?tab=sms"
+            aria-current={tab === "sms" ? "page" : undefined}
             className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
               tab === "sms"
                 ? "bg-amber-400 text-neutral-950"
-                : "text-neutral-400 hover:bg-neutral-900 hover:text-white"
+                : "text-neutral-300 hover:bg-neutral-900 hover:text-white"
             }`}
           >
-            <MessageSquare className="h-4 w-4" />
-            ارسال پیامک ({customers.length})
-          </a>
+            <MessageSquare className="h-4 w-4" aria-hidden="true" />
+            ارسال پیامک ({toPersianDigits(String(customers.length))})
+          </Link>
 
-          <a
+          <Link
             href="/admin?tab=content"
+            aria-current={tab === "content" ? "page" : undefined}
             className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
               tab === "content"
                 ? "bg-amber-400 text-neutral-950"
-                : "text-neutral-400 hover:bg-neutral-900 hover:text-white"
+                : "text-neutral-300 hover:bg-neutral-900 hover:text-white"
             }`}
           >
-            <Settings className="h-4 w-4" />
+            <Settings className="h-4 w-4" aria-hidden="true" />
             مدیریت محتوا و محصولات
-          </a>
+          </Link>
 
-          <a
+          <Link
             href="/admin?tab=schedule"
+            aria-current={tab === "schedule" ? "page" : undefined}
             className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
               tab === "schedule"
                 ? "bg-amber-400 text-neutral-950"
-                : "text-neutral-400 hover:bg-neutral-900 hover:text-white"
+                : "text-neutral-300 hover:bg-neutral-900 hover:text-white"
             }`}
           >
-            <CalendarOff className="h-4 w-4" />
-            ساعت‌های عدم حضور ({unavailableTimes.length})
-          </a>
+            <CalendarOff className="h-4 w-4" aria-hidden="true" />
+            ساعت‌های عدم حضور ({toPersianDigits(String(unavailableTimes.length))})
+          </Link>
 
-          <a
+          <Link
             href={`/admin?tab=analytics&range=${validRange}`}
+            aria-current={tab === "analytics" ? "page" : undefined}
             className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
               tab === "analytics"
                 ? "bg-amber-400 text-neutral-950"
-                : "text-neutral-400 hover:bg-neutral-900 hover:text-white"
+                : "text-neutral-300 hover:bg-neutral-900 hover:text-white"
             }`}
           >
-            <BarChart3 className="h-4 w-4" />
+            <BarChart3 className="h-4 w-4" aria-hidden="true" />
             تحلیل و آمار کسب‌وکار
-          </a>
-        </div>
+          </Link>
+        </nav>
 
         {saved === "1" && (
           <div className="mb-6 flex items-center gap-2 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-xs text-emerald-300">
@@ -337,9 +349,7 @@ export default async function AdminPage({
             ) : (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {appointments.map((appointment) => {
-                  const service =
-                    SERVICES.find((item) => item.id === appointment.service)?.name ??
-                    (appointment.service === "combo" ? "پکیج کامل (مو + ریش)" : appointment.service);
+                  const service = getServiceName(appointment.service);
 
                   return (
                     <article
@@ -394,9 +404,9 @@ export default async function AdminPage({
                             }
 
                             return (
-                              <div className="flex items-center gap-2 rounded-xl bg-neutral-850 border border-neutral-800 px-2.5 py-1 text-xs text-neutral-300">
-                                <Gift className="h-3.5 w-3.5 text-purple-400" />
-                                <span>تولد مشتری: {bStatus.formattedDate}</span>
+                              <div className="flex items-center gap-2 rounded-xl bg-neutral-800/60 border border-neutral-800 px-2.5 py-1 text-xs text-neutral-300">
+                                <Gift className="h-3.5 w-3.5 text-purple-400" aria-hidden="true" />
+                                <span>تولد مشتری: {toPersianDigits(bStatus.formattedDate)}</span>
                               </div>
                             );
                           })()}
@@ -404,12 +414,12 @@ export default async function AdminPage({
                           <div className="flex items-center gap-2 pt-0.5">
                             {appointment.reminder_sent_at ? (
                               <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300">
-                                <CheckCircle className="h-3 w-3 text-emerald-400" />
+                                <CheckCircle className="h-3 w-3 text-emerald-400" aria-hidden="true" />
                                 پیامک یادآوری ارسال شد
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-800 bg-neutral-850 px-2.5 py-1 text-[11px] text-neutral-400">
-                                <Bell className="h-3 w-3 text-amber-400/80" />
+                              <span className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-800 bg-neutral-800/60 px-2.5 py-1 text-[11px] text-neutral-300">
+                                <Bell className="h-3 w-3 text-amber-400/80" aria-hidden="true" />
                                 ارسال پیامک ۳۰ دقیقه قبل
                               </span>
                             )}
@@ -514,9 +524,9 @@ export default async function AdminPage({
                       }
 
                       return (
-                        <div className="flex items-center gap-2 rounded-xl bg-neutral-850 border border-neutral-800 px-3 py-1.5 text-xs text-neutral-300">
-                          <Gift className="h-3.5 w-3.5 text-neutral-400" />
-                          <span>تاریخ تولد: {bStatus.formattedDate}</span>
+                        <div className="flex items-center gap-2 rounded-xl bg-neutral-800/60 border border-neutral-800 px-3 py-1.5 text-xs text-neutral-300">
+                          <Gift className="h-3.5 w-3.5 text-neutral-400" aria-hidden="true" />
+                          <span>تاریخ تولد: {toPersianDigits(bStatus.formattedDate)}</span>
                         </div>
                       );
                     })()}
@@ -524,16 +534,17 @@ export default async function AdminPage({
                     {/* Barber Notes Form */}
                     <form action={updateCustomerNote} className="space-y-2 border-t border-neutral-800/80 pt-3">
                       <input type="hidden" name="phone" value={c.phone} />
-                      <label className="flex items-center gap-1.5 text-xs text-neutral-400">
-                        <FileText className="h-3.5 w-3.5 text-neutral-500" />
+                      <label htmlFor={`customer-note-${c.id}`} className="flex items-center gap-1.5 text-xs text-neutral-300">
+                        <FileText className="h-3.5 w-3.5 text-neutral-400" aria-hidden="true" />
                         یادداشت آرایشگر (مدل موی دلخواه، حساسیت و...):
                       </label>
                       <div className="flex gap-2">
                         <input
+                          id={`customer-note-${c.id}`}
                           name="notes"
                           defaultValue={c.notes ?? ""}
                           placeholder="مثلاً: فید متوسط شماره ۱، ریش خط‌ریش تیز..."
-                          className="flex-1 rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-xs text-white placeholder-neutral-600 outline-none focus:border-amber-400"
+                          className="flex-1 rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-xs text-white placeholder-neutral-500 outline-none focus:border-amber-400"
                         />
                         <button
                           type="submit"
@@ -573,8 +584,9 @@ export default async function AdminPage({
               <form action={updateShopSettings} className="space-y-4">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs text-neutral-400">نام سالن / آرایشگاه</label>
+                    <label htmlFor="shop-name" className="mb-1 block text-xs text-neutral-300">نام سالن / آرایشگاه</label>
                     <input
+                      id="shop-name"
                       name="name"
                       defaultValue={shop.name}
                       required
@@ -583,8 +595,9 @@ export default async function AdminPage({
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs text-neutral-400">شماره تماس سالن</label>
+                    <label htmlFor="shop-phone" className="mb-1 block text-xs text-neutral-300">شماره تماس سالن</label>
                     <input
+                      id="shop-phone"
                       name="phone"
                       defaultValue={shop.phone}
                       required
@@ -594,8 +607,9 @@ export default async function AdminPage({
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs text-neutral-400">آیدی اینستاگرام (بدون @)</label>
+                    <label htmlFor="shop-instagram" className="mb-1 block text-xs text-neutral-300">آیدی اینستاگرام (بدون @)</label>
                     <input
+                      id="shop-instagram"
                       name="instagram"
                       defaultValue={shop.instagram}
                       dir="ltr"
@@ -604,8 +618,9 @@ export default async function AdminPage({
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs text-neutral-400">آدرس سالن</label>
+                    <label htmlFor="shop-address" className="mb-1 block text-xs text-neutral-300">آدرس سالن</label>
                     <input
+                      id="shop-address"
                       name="address"
                       defaultValue={shop.address}
                       className="w-full rounded-2xl border border-neutral-800 bg-neutral-950 p-3 text-sm text-white outline-none focus:border-amber-400"
@@ -613,9 +628,11 @@ export default async function AdminPage({
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs text-neutral-400">لینک گوگل مپس / نقشه سالن</label>
+                    <label htmlFor="shop-mapUrl" className="mb-1 block text-xs text-neutral-300">لینک گوگل مپس / نقشه سالن</label>
                     <input
+                      id="shop-mapUrl"
                       name="mapUrl"
+                      type="url"
                       defaultValue={shop.mapUrl}
                       dir="ltr"
                       placeholder="https://maps.app.goo.gl/..."
@@ -625,8 +642,9 @@ export default async function AdminPage({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs text-neutral-400">متن پیام تبلیغاتی هدیه تولد</label>
+                  <label htmlFor="shop-birthdayPromoText" className="mb-1 block text-xs text-neutral-300">متن پیام تبلیغاتی هدیه تولد</label>
                   <input
+                    id="shop-birthdayPromoText"
                     name="birthdayPromoText"
                     defaultValue={shop.birthdayPromoText}
                     className="w-full rounded-2xl border border-neutral-800 bg-neutral-950 p-3 text-sm text-white outline-none focus:border-amber-400"
@@ -646,8 +664,8 @@ export default async function AdminPage({
             <section className="rounded-3xl border border-neutral-800 bg-neutral-900/70 p-6">
               <div className="mb-6 flex items-center justify-between border-b border-neutral-800 pb-4">
                 <div className="flex items-center gap-2">
-                  <ShoppingBag className="h-5 w-5 text-amber-400" />
-                  <h2 className="text-base font-bold text-white">مدیریت محصولات سالن (نمایش در سمت راست)</h2>
+                  <ShoppingBag className="h-5 w-5 text-amber-400" aria-hidden="true" />
+                  <h2 className="text-base font-bold text-white">مدیریت محصولات سالن</h2>
                 </div>
               </div>
 
@@ -656,31 +674,77 @@ export default async function AdminPage({
                 {shop.products.map((product) => (
                   <div
                     key={product.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-800 bg-neutral-950 p-4"
+                    className="rounded-2xl border border-neutral-800 bg-neutral-950 p-4 space-y-3"
                   >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-white">{product.title}</span>
-                        {product.tag && (
-                          <span className="rounded-md bg-neutral-800 px-2 py-0.5 text-[11px] text-amber-300">
-                            {product.tag}
-                          </span>
-                        )}
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-white">{product.title}</span>
+                          {product.tag && (
+                            <span className="rounded-md bg-neutral-800 px-2 py-0.5 text-[11px] text-amber-300">
+                              {product.tag}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs text-neutral-400">{product.description}</p>
+                        <p className="mt-1 font-mono text-xs font-bold text-amber-400">{product.price}</p>
                       </div>
-                      <p className="mt-1 text-xs text-neutral-400">{product.description}</p>
-                      <p className="mt-1 font-mono text-xs font-bold text-amber-400">{product.price}</p>
+
+                      <form action={deleteProduct}>
+                        <input type="hidden" name="id" value={product.id} />
+                        <button
+                          type="submit"
+                          aria-label={`حذف محصول ${product.title}`}
+                          className="rounded-xl border border-red-500/20 bg-red-500/10 p-2 text-red-400 hover:bg-red-500/20 transition"
+                          title="حذف محصول"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </form>
                     </div>
 
-                    <form action={deleteProduct}>
-                      <input type="hidden" name="id" value={product.id} />
-                      <button
-                        type="submit"
-                        className="rounded-xl border border-red-500/20 bg-red-500/10 p-2 text-red-400 hover:bg-red-500/20 transition"
-                        title="حذف محصول"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </form>
+                    <details className="border-t border-neutral-900 pt-2">
+                      <summary className="cursor-pointer text-[11px] font-medium text-neutral-400 hover:text-amber-300 transition">
+                        ویرایش این محصول
+                      </summary>
+                      <form action={saveProduct} className="mt-3 space-y-2.5">
+                        <input type="hidden" name="id" value={product.id} />
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                          <input
+                            required
+                            name="title"
+                            defaultValue={product.title}
+                            aria-label="عنوان محصول"
+                            className="rounded-xl border border-neutral-800 bg-neutral-900 p-2 text-xs text-white outline-none focus:border-amber-400"
+                          />
+                          <input
+                            required
+                            name="price"
+                            defaultValue={product.price}
+                            aria-label="قیمت محصول"
+                            className="rounded-xl border border-neutral-800 bg-neutral-900 p-2 text-xs text-white outline-none focus:border-amber-400"
+                          />
+                          <input
+                            name="tag"
+                            defaultValue={product.tag}
+                            aria-label="برچسب محصول"
+                            className="rounded-xl border border-neutral-800 bg-neutral-900 p-2 text-xs text-white outline-none focus:border-amber-400"
+                          />
+                        </div>
+                        <input
+                          name="description"
+                          defaultValue={product.description}
+                          aria-label="توضیحات محصول"
+                          className="w-full rounded-xl border border-neutral-800 bg-neutral-900 p-2 text-xs text-white outline-none focus:border-amber-400"
+                        />
+                        <button
+                          type="submit"
+                          className="rounded-xl bg-amber-400 px-3.5 py-1.5 text-xs font-bold text-neutral-950 hover:bg-amber-300 transition"
+                        >
+                          ذخیره ویرایش
+                        </button>
+                      </form>
+                    </details>
                   </div>
                 ))}
               </div>
@@ -692,23 +756,27 @@ export default async function AdminPage({
                   <input
                     required
                     name="title"
+                    aria-label="عنوان محصول جدید"
                     placeholder="عنوان محصول (مثال: واکس مو مات)"
                     className="rounded-xl border border-neutral-800 bg-neutral-900 p-2.5 text-xs text-white outline-none focus:border-amber-400"
                   />
                   <input
                     required
                     name="price"
+                    aria-label="قیمت محصول جدید"
                     placeholder="قیمت (مثال: ۳۰۰٬۰۰۰ تومان)"
                     className="rounded-xl border border-neutral-800 bg-neutral-900 p-2.5 text-xs text-white outline-none focus:border-amber-400"
                   />
                   <input
                     name="tag"
+                    aria-label="برچسب محصول جدید"
                     placeholder="برچسب (مثال: پرفروش / ارگانیک)"
                     className="rounded-xl border border-neutral-800 bg-neutral-900 p-2.5 text-xs text-white outline-none focus:border-amber-400"
                   />
                 </div>
                 <input
                   name="description"
+                  aria-label="توضیحات محصول جدید"
                   placeholder="توضیحات کوتاه محصول..."
                   className="w-full rounded-xl border border-neutral-800 bg-neutral-900 p-2.5 text-xs text-white outline-none focus:border-amber-400"
                 />
@@ -716,7 +784,7 @@ export default async function AdminPage({
                   type="submit"
                   className="flex items-center gap-1 rounded-xl bg-neutral-800 px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-700 transition"
                 >
-                  <Plus className="h-3.5 w-3.5" />
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   افزودن به لیست محصولات
                 </button>
               </form>
@@ -726,8 +794,8 @@ export default async function AdminPage({
             <section className="rounded-3xl border border-neutral-800 bg-neutral-900/70 p-6">
               <div className="mb-6 flex items-center justify-between border-b border-neutral-800 pb-4">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="h-5 w-5 text-amber-400" />
-                  <h2 className="text-base font-bold text-white">مدیریت رویدادها و تخفیف‌ها (نمایش در سمت چپ)</h2>
+                  <Sparkles className="h-5 w-5 text-amber-400" aria-hidden="true" />
+                  <h2 className="text-base font-bold text-white">مدیریت رویدادها و تخفیف‌ها</h2>
                 </div>
               </div>
 
@@ -736,31 +804,77 @@ export default async function AdminPage({
                 {shop.events.map((event) => (
                   <div
                     key={event.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-800 bg-neutral-950 p-4"
+                    className="rounded-2xl border border-neutral-800 bg-neutral-950 p-4 space-y-3"
                   >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-white">{event.title}</span>
-                        {event.tag && (
-                          <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-300">
-                            {event.tag}
-                          </span>
-                        )}
-                        <span className="font-mono text-xs text-neutral-500">• {event.date}</span>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-white">{event.title}</span>
+                          {event.tag && (
+                            <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-300">
+                              {event.tag}
+                            </span>
+                          )}
+                          <span className="font-mono text-xs text-neutral-400">• {event.date}</span>
+                        </div>
+                        <p className="mt-1 text-xs text-neutral-400">{event.description}</p>
                       </div>
-                      <p className="mt-1 text-xs text-neutral-400">{event.description}</p>
+
+                      <form action={deleteEvent}>
+                        <input type="hidden" name="id" value={event.id} />
+                        <button
+                          type="submit"
+                          aria-label={`حذف رویداد ${event.title}`}
+                          className="rounded-xl border border-red-500/20 bg-red-500/10 p-2 text-red-400 hover:bg-red-500/20 transition"
+                          title="حذف رویداد"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </form>
                     </div>
 
-                    <form action={deleteEvent}>
-                      <input type="hidden" name="id" value={event.id} />
-                      <button
-                        type="submit"
-                        className="rounded-xl border border-red-500/20 bg-red-500/10 p-2 text-red-400 hover:bg-red-500/20 transition"
-                        title="حذف رویداد"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </form>
+                    <details className="border-t border-neutral-900 pt-2">
+                      <summary className="cursor-pointer text-[11px] font-medium text-neutral-400 hover:text-amber-300 transition">
+                        ویرایش این رویداد
+                      </summary>
+                      <form action={saveEvent} className="mt-3 space-y-2.5">
+                        <input type="hidden" name="id" value={event.id} />
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                          <input
+                            required
+                            name="title"
+                            defaultValue={event.title}
+                            aria-label="عنوان رویداد"
+                            className="rounded-xl border border-neutral-800 bg-neutral-900 p-2 text-xs text-white outline-none focus:border-amber-400"
+                          />
+                          <input
+                            required
+                            name="date"
+                            defaultValue={event.date}
+                            aria-label="زمان رویداد"
+                            className="rounded-xl border border-neutral-800 bg-neutral-900 p-2 text-xs text-white outline-none focus:border-amber-400"
+                          />
+                          <input
+                            name="tag"
+                            defaultValue={event.tag}
+                            aria-label="برچسب رویداد"
+                            className="rounded-xl border border-neutral-800 bg-neutral-900 p-2 text-xs text-white outline-none focus:border-amber-400"
+                          />
+                        </div>
+                        <input
+                          name="description"
+                          defaultValue={event.description}
+                          aria-label="توضیحات رویداد"
+                          className="w-full rounded-xl border border-neutral-800 bg-neutral-900 p-2 text-xs text-white outline-none focus:border-amber-400"
+                        />
+                        <button
+                          type="submit"
+                          className="rounded-xl bg-amber-400 px-3.5 py-1.5 text-xs font-bold text-neutral-950 hover:bg-amber-300 transition"
+                        >
+                          ذخیره ویرایش
+                        </button>
+                      </form>
+                    </details>
                   </div>
                 ))}
               </div>
@@ -772,23 +886,27 @@ export default async function AdminPage({
                   <input
                     required
                     name="title"
+                    aria-label="عنوان رویداد جدید"
                     placeholder="عنوان (مثال: جمعه‌های طلایی)"
                     className="rounded-xl border border-neutral-800 bg-neutral-900 p-2.5 text-xs text-white outline-none focus:border-amber-400"
                   />
                   <input
                     required
                     name="date"
+                    aria-label="زمان رویداد جدید"
                     placeholder="زمان (مثال: جمعه این هفته ساعت ۱۶)"
                     className="rounded-xl border border-neutral-800 bg-neutral-900 p-2.5 text-xs text-white outline-none focus:border-amber-400"
                   />
                   <input
                     name="tag"
+                    aria-label="برچسب رویداد جدید"
                     placeholder="برچسب (مثال: تخفیف ۲۰٪ / رویداد)"
                     className="rounded-xl border border-neutral-800 bg-neutral-900 p-2.5 text-xs text-white outline-none focus:border-amber-400"
                   />
                 </div>
                 <input
                   name="description"
+                  aria-label="توضیحات رویداد جدید"
                   placeholder="توضیحات رویداد..."
                   className="w-full rounded-xl border border-neutral-800 bg-neutral-900 p-2.5 text-xs text-white outline-none focus:border-amber-400"
                 />
@@ -796,7 +914,7 @@ export default async function AdminPage({
                   type="submit"
                   className="flex items-center gap-1 rounded-xl bg-neutral-800 px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-700 transition"
                 >
-                  <Plus className="h-3.5 w-3.5" />
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   افزودن به لیست رویدادها
                 </button>
               </form>

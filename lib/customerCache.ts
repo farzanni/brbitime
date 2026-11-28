@@ -7,25 +7,78 @@ export interface CustomerProfile {
 
 const STORAGE_KEY = "brbi_customer_profile";
 
+const EMPTY_PROFILE: CustomerProfile = {
+  name: "",
+  phone: "",
+  birthday: "",
+  isSubscribed: false,
+};
+
+let cachedRaw: string | null | undefined = undefined;
+let cachedSnapshot: CustomerProfile = EMPTY_PROFILE;
+const listeners = new Set<() => void>();
+
+function parseProfileJson(raw: string | null): CustomerProfile {
+  if (!raw) return EMPTY_PROFILE;
+  try {
+    const parsed = JSON.parse(raw);
+    const hasValidIdentity = Boolean(parsed?.phone && parsed?.name);
+    return {
+      name: typeof parsed?.name === "string" ? parsed.name : "",
+      phone: typeof parsed?.phone === "string" ? parsed.phone : "",
+      birthday: typeof parsed?.birthday === "string" ? parsed.birthday : "",
+      isSubscribed:
+        typeof parsed?.isSubscribed === "boolean"
+          ? parsed.isSubscribed
+          : hasValidIdentity,
+    };
+  } catch {
+    return EMPTY_PROFILE;
+  }
+}
+
 export function getSavedCustomerProfile(): CustomerProfile {
   if (typeof window === "undefined") {
-    return { name: "", phone: "", birthday: "", isSubscribed: false };
+    return EMPTY_PROFILE;
   }
 
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { name: "", phone: "", birthday: "", isSubscribed: false };
-    const parsed = JSON.parse(raw);
-    const hasValidIdentity = Boolean(parsed.phone && parsed.name);
-    return {
-      name: typeof parsed.name === "string" ? parsed.name : "",
-      phone: typeof parsed.phone === "string" ? parsed.phone : "",
-      birthday: typeof parsed.birthday === "string" ? parsed.birthday : "",
-      isSubscribed: typeof parsed.isSubscribed === "boolean" ? parsed.isSubscribed : hasValidIdentity,
-    };
+    if (raw === cachedRaw) {
+      return cachedSnapshot;
+    }
+    cachedRaw = raw;
+    cachedSnapshot = parseProfileJson(raw);
+    return cachedSnapshot;
   } catch {
-    return { name: "", phone: "", birthday: "", isSubscribed: false };
+    return EMPTY_PROFILE;
   }
+}
+
+export function getCustomerProfileServerSnapshot(): CustomerProfile {
+  return EMPTY_PROFILE;
+}
+
+export function subscribeCustomerProfile(onStoreChange: () => void): () => void {
+  listeners.add(onStoreChange);
+
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === STORAGE_KEY) {
+      cachedRaw = undefined;
+      onStoreChange();
+    }
+  };
+
+  if (typeof window !== "undefined") {
+    window.addEventListener("storage", handleStorage);
+  }
+
+  return () => {
+    listeners.delete(onStoreChange);
+    if (typeof window !== "undefined") {
+      window.removeEventListener("storage", handleStorage);
+    }
+  };
 }
 
 export function saveCustomerProfile(profile: Partial<CustomerProfile>): void {
@@ -44,7 +97,13 @@ export function saveCustomerProfile(profile: Partial<CustomerProfile>): void {
       birthday: updatedBirthday,
       isSubscribed: profile.isSubscribed !== undefined ? profile.isSubscribed : (current.isSubscribed || hasValidIdentity),
     };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    const serialized = JSON.stringify(updated);
+    localStorage.setItem(STORAGE_KEY, serialized);
+    cachedRaw = serialized;
+    cachedSnapshot = updated;
+    for (const listener of listeners) {
+      listener();
+    }
   } catch {
     // Ignore storage errors in private browsing
   }

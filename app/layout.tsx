@@ -1,42 +1,41 @@
 import type { Metadata, Viewport } from "next";
-import { SHOP } from "@/lib/shop";
+import { getBaseUrl, SHOP } from "@/lib/shop";
 import AnalyticsTracker from "./AnalyticsTracker";
 import "./globals.css";
 
-const rawAppUrl =
-  process.env.APP_URL ??
-  process.env.NEXT_PUBLIC_APP_URL ??
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://muucut.ir");
-const appUrl = /^https?:\/\//i.test(rawAppUrl) ? rawAppUrl : `https://${rawAppUrl}`;
-
-function getSafeBaseUrl(url: string): URL {
-  try {
-    return new URL(url);
-  } catch {
-    return new URL("https://muucut.ir");
-  }
-}
+const baseUrl = getBaseUrl();
 
 export const metadata: Metadata = {
-  metadataBase: getSafeBaseUrl(appUrl),
+  metadataBase: new URL(baseUrl),
   title: {
     default: `${SHOP.name} — رزرو آنلاین نوبت`,
     template: `%s | ${SHOP.name}`,
   },
   description: `نوبت ${SHOP.name} را همین حالا آنلاین رزرو کن — بدون تماس تلفنی، بدون معطلی.`,
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
     title: `${SHOP.name} — رزرو آنلاین نوبت`,
     description: "بدون تماس، بدون انتظار. روز و ساعتت را خودت انتخاب کن.",
     type: "website",
     locale: "fa_IR",
+    url: "/",
+    siteName: SHOP.name,
     images: [
       {
-        url: "/logo.webp",
-        width: 1024,
-        height: 1024,
+        url: "/og.jpg",
+        width: 1200,
+        height: 630,
         alt: `${SHOP.name} — رزرو آنلاین نوبت`,
       },
     ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SHOP.name} — رزرو آنلاین نوبت`,
+    description: "بدون تماس، بدون انتظار. روز و ساعتت را خودت انتخاب کن.",
+    images: ["/og.jpg"],
   },
   icons: {
     icon: [

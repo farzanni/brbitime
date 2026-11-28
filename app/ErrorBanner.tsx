@@ -1,6 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import { AlertCircle } from "lucide-react";
 
 /**
  * Reads the ?error= flag from the URL on the client so that the home page
@@ -10,29 +11,24 @@ import { useSearchParams } from "next/navigation";
 export default function ErrorBanner() {
   const error = useSearchParams().get("error");
 
+  let message = "";
   if (error === "slot-taken") {
-    return (
-      <div className="mb-6 rounded-2xl border border-red-900 bg-red-950/40 p-4 text-sm">
-        این ساعت همین الان توسط شخص دیگری رزرو شد. ساعت دیگری انتخاب کن.
-      </div>
-    );
+    message = "این ساعت همین الان توسط شخص دیگری رزرو شد. لطفاً ساعت دیگری انتخاب کنید.";
+  } else if (error === "slot-passed") {
+    message = "زمان انتخابی شما گذشته است. لطفاً ساعت دیگری انتخاب کنید.";
+  } else if (error === "invalid") {
+    message = "اطلاعات واردشده معتبر نیست. لطفاً فرم را بررسی کنید.";
   }
 
-  if (error === "slot-passed") {
-    return (
-      <div className="mb-6 rounded-2xl border border-red-900 bg-red-950/40 p-4 text-sm">
-        زمان انتخابی شما گذشته است. لطفاً ساعت دیگری انتخاب کنید.
-      </div>
-    );
-  }
+  if (!message) return null;
 
-  if (error === "invalid") {
-    return (
-      <div className="mb-6 rounded-2xl border border-red-900 bg-red-950/40 p-4 text-sm">
-        اطلاعات واردشده معتبر نیست.
-      </div>
-    );
-  }
-
-  return null;
+  return (
+    <div
+      role="alert"
+      className="mb-6 flex items-center gap-2.5 rounded-2xl border border-red-500/30 bg-red-950/50 p-4 text-sm text-red-200"
+    >
+      <AlertCircle className="h-4 w-4 shrink-0 text-red-400" aria-hidden="true" />
+      <span>{message}</span>
+    </div>
+  );
 }

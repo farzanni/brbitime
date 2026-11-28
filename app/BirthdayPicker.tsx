@@ -7,6 +7,7 @@ import {
   formatNormalizedBirthday,
   checkBirthdayStatus,
 } from "@/lib/birthday";
+import { toPersianDigits } from "@/lib/booking";
 import { Sparkles, Gift } from "lucide-react";
 
 interface BirthdayPickerProps {
@@ -44,8 +45,8 @@ export default function BirthdayPicker({
   // Generate day options 1..maxDays
   const daysList = Array.from({ length: maxDays }, (_, i) => i + 1);
 
-  // Generate common years: 1345 to 1390
-  const yearsList = Array.from({ length: 46 }, (_, i) => 1345 + i).reverse();
+  // Generate years: 1330 to 1398
+  const yearsList = Array.from({ length: 69 }, (_, i) => 1330 + i).reverse();
 
   function handleMonthChange(newMonth: number | "") {
     setMonth(newMonth);
@@ -107,7 +108,7 @@ export default function BirthdayPicker({
             </option>
             {daysList.map((d) => (
               <option key={d} value={d} className="bg-neutral-900 text-white">
-                {d}
+                {toPersianDigits(String(d))}
               </option>
             ))}
           </select>
@@ -138,7 +139,7 @@ export default function BirthdayPicker({
         {/* 3. Year Selector (Optional) */}
         <div>
           <label htmlFor="birthday-year-select" className="block text-[10px] text-neutral-400 mb-1 font-medium">
-            سال <span className="text-[9px] text-neutral-500">(اختیاری)</span>
+            سال <span className="text-[9px] text-neutral-400">(اختیاری)</span>
           </label>
           <select
             id="birthday-year-select"
@@ -151,7 +152,7 @@ export default function BirthdayPicker({
             </option>
             {yearsList.map((y) => (
               <option key={y} value={y} className="bg-neutral-900 text-white">
-                {y}
+                {toPersianDigits(String(y))}
               </option>
             ))}
           </select>
@@ -164,19 +165,19 @@ export default function BirthdayPicker({
           <div className="flex items-center justify-between">
             <span className="text-neutral-400">ثبت استاندارد:</span>
             <span className="font-bold text-white flex items-center gap-1.5">
-              <Gift className="h-3.5 w-3.5 text-purple-400" />
-              {birthdayStatus.formattedDate}
+              <Gift className="h-3.5 w-3.5 text-purple-400" aria-hidden="true" />
+              {toPersianDigits(birthdayStatus.formattedDate)}
             </span>
           </div>
 
           {birthdayStatus.isBirthdayWeek ? (
             <div className="mt-2 flex items-center gap-1.5 rounded-lg border border-purple-500/30 bg-purple-500/10 px-2.5 py-1.5 text-[11px] font-bold text-purple-300">
-              <Sparkles className="h-3.5 w-3.5 text-purple-400 animate-pulse" />
+              <Sparkles className="h-3.5 w-3.5 text-purple-400 motion-safe:animate-pulse" aria-hidden="true" />
               <span>هفته تولد شماست! ۵۰٪ تخفیف ویژه برای شما فعال شد.</span>
             </div>
           ) : (
-            <p className="mt-1 text-[10px] text-neutral-500">
-              در هفته مصادف با {birthdayStatus.formattedDate}، ۵۰٪ تخفیف روی خدمات سالن به شما تعلق می‌گیرد.
+            <p className="mt-1 text-[10px] text-neutral-400">
+              در هفته مصادف با {toPersianDigits(birthdayStatus.formattedDate)}، ۵۰٪ تخفیف روی خدمات سالن به شما تعلق می‌گیرد.
             </p>
           )}
         </div>

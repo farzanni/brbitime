@@ -33,8 +33,15 @@ import {
   type SmsRecipient,
 } from "@/lib/sms-broadcast";
 import { checkBirthdayStatus } from "@/lib/birthday";
-import { SERVICES, formatPersianDate } from "@/lib/booking";
+import {
+  SERVICES,
+  cleanIranPhone,
+  formatPersianDate,
+  iranToday,
+  toPersianDigits,
+} from "@/lib/booking";
 import { sendAdminBroadcastSms, sendAdminTestSms } from "@/app/actions";
+import ModalDialog from "@/app/components/ModalDialog";
 
 interface AdminSmsSectionProps {
   customers: SmsCustomer[];
@@ -148,6 +155,7 @@ export default function AdminSmsSection({
   const [customRecipients, setCustomRecipients] = useState<Array<{ phone: string; name: string }>>([]);
   const [newCustomPhone, setNewCustomPhone] = useState("");
   const [newCustomName, setNewCustomName] = useState("");
+  const [customPhoneError, setCustomPhoneError] = useState("");
   const [showAddCustom, setShowAddCustom] = useState(false);
 
   // Message composer
@@ -257,15 +265,16 @@ export default function AdminSmsSection({
   // Add custom manual recipient
   const handleAddCustom = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanPhone = newCustomPhone.trim().replace(/\s+/g, "");
+    const cleanPhone = cleanIranPhone(newCustomPhone);
     if (!/^09\d{9}$/.test(cleanPhone)) {
-      alert("شماره موبایل وارد شده باید ۱۱ رقمی و با ۰۹ شروع شود.");
+      setCustomPhoneError("شماره موبایل وارد شده باید ۱۱ رقمی و با ۰۹ شروع شود.");
       return;
     }
     if (customRecipients.some((r) => r.phone === cleanPhone)) {
-      alert("این شماره قبلاً اضافه شده است.");
+      setCustomPhoneError("این شماره قبلاً اضافه شده است.");
       return;
     }
+    setCustomPhoneError("");
     const item = { phone: cleanPhone, name: newCustomName.trim() || "مشتری جدید" };
     setCustomRecipients([...customRecipients, item]);
     setSelectedPhones(new Set([...selectedPhones, cleanPhone]));
@@ -337,7 +346,7 @@ export default function AdminSmsSection({
   const livePreviewText = useMemo(() => {
     return interpolateSmsTemplate(message, sampleCustomer, {
       shopName,
-      persianDate: formatPersianDate(new Date()),
+      persianDate: formatPersianDate(iranToday()),
       shopUrl: "muucut.ir",
     });
   }, [message, sampleCustomer, shopName]);
@@ -399,10 +408,10 @@ export default function AdminSmsSection({
       desc: "متولدین ماه جاری شمسی",
     },
     birthday_week: {
-      label: "هفته تولد (۷ روز آینده)",
+      label: "هفته تولد (±۳ روز)",
       count: enrichedCustomers.filter((c) => c.bStatus?.isBirthdayWeek).length,
       icon: "🎁",
-      desc: "تولد در ۷ روز آینده (مشمول ۵۰٪ تخفیف)",
+      desc: "تولد در بازه ۳ روز قبل تا ۳ روز بعد (۵۰٪ تخفیف)",
     },
     has_notes: {
       label: "دارای یادداشت آرایشگر",
@@ -486,9 +495,9 @@ export default function AdminSmsSection({
       )}
 
       {testError && (
-        <div className="flex items-center gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-xs text-red-300">
-          <AlertCircle className="h-5 w-5 shrink-0 text-red-400" />
-          <span>خطا در ارسال پیامک تستی: {decodeURIComponent(testError)}</span>
+        <div role="alert" className="flex items-center gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-xs text-red-300">
+          <AlertCircle className="h-5 w-5 shrink-0 text-red-400" aria-hidden="true" />
+          <span>خطا در ارسال پیامک تستی: {testError}</span>
         </div>
       )}
 
@@ -678,38 +687,53 @@ export default function AdminSmsSection({
         {showAddCustom && (
           <form
             onSubmit={handleAddCustom}
-            className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4 animate-in fade-in"
+            className="space-y-3 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4"
           >
-            <span className="text-xs font-bold text-amber-300">افزودن مخاطب جدید به صورت دستی:</span>
-            <input
-              required
-              type="tel"
-              dir="ltr"
-              placeholder="09123456789"
-              value={newCustomPhone}
-              onChange={(e) => setNewCustomPhone(e.target.value)}
-              className="rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-xs font-mono text-white placeholder-neutral-600 outline-none focus:border-amber-400"
-            />
-            <input
-              type="text"
-              placeholder="نام مخاطب (اختیاری)"
-              value={newCustomName}
-              onChange={(e) => setNewCustomName(e.target.value)}
-              className="rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-xs text-white placeholder-neutral-600 outline-none focus:border-amber-400"
-            />
-            <button
-              type="submit"
-              className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-neutral-950 hover:bg-amber-300 transition"
-            >
-              افزودن
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowAddCustom(false)}
-              className="text-xs text-neutral-400 hover:text-white"
-            >
-              انصراف
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-xs font-bold text-amber-300">افزودن مخاطب جدید به صورت دستی:</span>
+              <input
+                required
+                type="tel"
+                dir="ltr"
+                aria-label="شماره موبایل مخاطب"
+                placeholder="09123456789"
+                value={newCustomPhone}
+                onChange={(e) => {
+                  setNewCustomPhone(e.target.value);
+                  if (customPhoneError) setCustomPhoneError("");
+                }}
+                className="rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-xs font-mono text-white placeholder-neutral-500 outline-none focus:border-amber-400"
+              />
+              <input
+                type="text"
+                aria-label="نام مخاطب"
+                placeholder="نام مخاطب (اختیاری)"
+                value={newCustomName}
+                onChange={(e) => setNewCustomName(e.target.value)}
+                className="rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-xs text-white placeholder-neutral-500 outline-none focus:border-amber-400"
+              />
+              <button
+                type="submit"
+                className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-neutral-950 hover:bg-amber-300 transition"
+              >
+                افزودن
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAddCustom(false);
+                  setCustomPhoneError("");
+                }}
+                className="text-xs text-neutral-300 hover:text-white"
+              >
+                انصراف
+              </button>
+            </div>
+            {customPhoneError && (
+              <p role="alert" className="text-xs text-red-300">
+                {customPhoneError}
+              </p>
+            )}
           </form>
         )}
 
@@ -748,22 +772,28 @@ export default function AdminSmsSection({
                 const isSelected = selectedPhones.has(c.phone);
 
                 return (
-                  <div
+                  <label
                     key={c.id}
-                    onClick={() => togglePhoneSelection(c.phone)}
-                    className={`flex cursor-pointer items-center justify-between gap-3 p-3 text-xs transition ${
+                    className={`flex cursor-pointer items-center justify-between gap-3 p-3 text-xs transition focus-within:bg-amber-400/10 ${
                       isSelected
                         ? "bg-amber-400/5 hover:bg-amber-400/10"
-                        : "opacity-60 hover:bg-neutral-900/50 hover:opacity-100"
+                        : "opacity-65 hover:bg-neutral-900/50 hover:opacity-100"
                     }`}
                   >
                     <div className="flex items-center gap-3">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => togglePhoneSelection(c.phone)}
+                        className="sr-only"
+                      />
                       <div
                         className={`flex h-4 w-4 items-center justify-center rounded border transition ${
                           isSelected
                             ? "border-amber-400 bg-amber-400 text-neutral-950"
                             : "border-neutral-700 bg-neutral-900"
                         }`}
+                        aria-hidden="true"
                       >
                         {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
                       </div>
@@ -791,14 +821,14 @@ export default function AdminSmsSection({
                         <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[11px] text-neutral-400">
                           <span dir="ltr">{c.phone}</span>
                           <span>•</span>
-                          <span>{c.total_visits} مراجعه</span>
+                          <span>{toPersianDigits(String(c.total_visits))} مراجعه</span>
                           {c.days_since_last_visit !== null && (
                             <>
                               <span>•</span>
                               <span className={c.days_since_last_visit >= 30 ? "text-amber-400" : ""}>
                                 {c.days_since_last_visit === 0
                                   ? "امروز"
-                                  : `${c.days_since_last_visit} روز قبل`}
+                                  : `${toPersianDigits(String(c.days_since_last_visit))} روز قبل`}
                               </span>
                             </>
                           )}
@@ -809,8 +839,8 @@ export default function AdminSmsSection({
                     <div className="flex flex-col items-end gap-1 text-[11px]">
                       {c.upcoming_appointment ? (
                         <span className="flex items-center gap-1 text-emerald-400">
-                          <Calendar className="h-3 w-3" />
-                          <span>نوبت فعال: {c.upcoming_appointment.date}</span>
+                          <Calendar className="h-3 w-3" aria-hidden="true" />
+                          <span>نوبت فعال: {formatPersianDate(c.upcoming_appointment.date)}</span>
                         </span>
                       ) : (
                         <span className="text-neutral-500">بدون نوبت فعال</span>
@@ -822,7 +852,7 @@ export default function AdminSmsSection({
                         </span>
                       )}
                     </div>
-                  </div>
+                  </label>
                 );
               })}
             </div>
@@ -1083,68 +1113,78 @@ export default function AdminSmsSection({
       </section>
 
       {/* 5. Confirmation Modal */}
-      {showConfirmModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm animate-in fade-in">
-          <form
-            onSubmit={handleBroadcastSend}
-            className="w-full max-w-md rounded-3xl border border-neutral-800 bg-neutral-900 p-6 space-y-5 shadow-2xl"
-          >
-            <div className="flex items-center gap-3 text-amber-400">
-              <AlertCircle className="h-6 w-6" />
-              <h3 className="text-base font-bold text-white">تایید نهایی ارسال پیامک گروهی</h3>
+      <ModalDialog
+        open={showConfirmModal}
+        onClose={() => {
+          if (!isBroadcastPending) setShowConfirmModal(false);
+        }}
+        labelledBy="sms-confirm-title"
+        maxWidthClass="max-w-md"
+      >
+        <form
+          dir="rtl"
+          onSubmit={handleBroadcastSend}
+          className="w-full rounded-3xl border border-neutral-800 bg-neutral-900 p-6 space-y-5 shadow-2xl"
+        >
+          <div className="flex items-center gap-3 text-amber-400">
+            <AlertCircle className="h-6 w-6" aria-hidden="true" />
+            <h1 id="sms-confirm-title" className="text-base font-bold text-white">
+              تایید نهایی ارسال پیامک گروهی
+            </h1>
+          </div>
+
+          <p className="text-xs text-neutral-300 leading-relaxed">
+            آیا از ارسال این پیامک به{" "}
+            <strong className="text-amber-400 font-bold">{toPersianDigits(String(finalRecipients.length))} نفر</strong> از مشتریان
+            مطمئن هستید؟
+          </p>
+
+          <div className="space-y-2 rounded-2xl border border-neutral-800 bg-neutral-950 p-4 text-xs font-mono">
+            <div className="flex justify-between text-neutral-400">
+              <span>تعداد گیرندگان:</span>
+              <span className="text-white font-bold">{toPersianDigits(String(finalRecipients.length))} نفر</span>
             </div>
-
-            <p className="text-xs text-neutral-300 leading-relaxed">
-              آیا از ارسال این پیامک به{" "}
-              <strong className="text-amber-400 font-bold">{finalRecipients.length} نفر</strong> از مشتریان
-              مطمئن هستید؟
-            </p>
-
-            <div className="space-y-2 rounded-2xl border border-neutral-800 bg-neutral-950 p-4 text-xs font-mono">
-              <div className="flex justify-between text-neutral-400">
-                <span>تعداد گیرندگان:</span>
-                <span className="text-white font-bold">{finalRecipients.length} نفر</span>
-              </div>
-              <div className="flex justify-between text-neutral-400">
-                <span>دسته‌بندی فیلتر:</span>
-                <span className="text-amber-300">{PRESET_LABELS[activePreset].label}</span>
-              </div>
-              <div className="flex justify-between text-neutral-400">
-                <span>تعداد پارت پیامک:</span>
-                <span className="text-white">
-                  {smsTelemetry.parts} پارت (مجموع: {finalRecipients.length * smsTelemetry.parts})
-                </span>
-              </div>
+            <div className="flex justify-between text-neutral-400">
+              <span>دسته‌بندی فیلتر:</span>
+              <span className="text-amber-300">{PRESET_LABELS[activePreset].label}</span>
             </div>
-
-            <div className="rounded-2xl border border-neutral-800 bg-neutral-950 p-3 text-xs text-neutral-400">
-              <span className="block mb-1 text-[11px] font-bold text-neutral-500 font-sans">
-                پیش‌نمایش پیامک:
+            <div className="flex justify-between text-neutral-400">
+              <span>تعداد پارت پیامک:</span>
+              <span className="text-white">
+                {toPersianDigits(String(smsTelemetry.parts))} پارت (مجموع:{" "}
+                {toPersianDigits(String(finalRecipients.length * smsTelemetry.parts))})
               </span>
-              <p className="line-clamp-3 leading-relaxed text-neutral-200">{livePreviewText}</p>
             </div>
+          </div>
 
-            <div className="flex gap-3 pt-2">
-              <button
-                type="button"
-                disabled={isBroadcastPending}
-                onClick={() => setShowConfirmModal(false)}
-                className="flex-1 rounded-xl border border-neutral-800 bg-neutral-900 py-2.5 text-xs font-semibold text-neutral-300 hover:text-white transition"
-              >
-                انصراف
-              </button>
+          <div className="rounded-2xl border border-neutral-800 bg-neutral-950 p-3 text-xs text-neutral-400">
+            <span className="block mb-1 text-[11px] font-bold text-neutral-400 font-sans">
+              پیش‌نمایش پیامک:
+            </span>
+            <p className="line-clamp-3 leading-relaxed text-neutral-200">{livePreviewText}</p>
+          </div>
 
-              <button
-                type="submit"
-                disabled={isBroadcastPending}
-                className="flex-1 rounded-xl bg-amber-400 py-2.5 text-xs font-bold text-neutral-950 hover:bg-amber-300 disabled:opacity-50 transition"
-              >
-                {isBroadcastPending ? "در حال ارسال..." : "بله، ارسال کن"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          <div className="flex gap-3 pt-2">
+            <button
+              type="button"
+              autoFocus
+              disabled={isBroadcastPending}
+              onClick={() => setShowConfirmModal(false)}
+              className="flex-1 rounded-xl border border-neutral-800 bg-neutral-900 py-2.5 text-xs font-semibold text-neutral-300 hover:text-white transition"
+            >
+              انصراف
+            </button>
+
+            <button
+              type="submit"
+              disabled={isBroadcastPending}
+              className="flex-1 rounded-xl bg-amber-400 py-2.5 text-xs font-bold text-neutral-950 hover:bg-amber-300 disabled:opacity-50 transition"
+            >
+              {isBroadcastPending ? "در حال ارسال..." : "بله، ارسال کن"}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
 
       {/* 6. SECTION D: Broadcast Campaigns History */}
       <section className="space-y-4 rounded-3xl border border-neutral-800 bg-neutral-900/70 p-6 backdrop-blur-sm">
@@ -1234,8 +1274,8 @@ export default function AdminSmsSection({
                     <div className="border-t border-neutral-900 pt-3 space-y-1.5">
                       <p className="text-[11px] font-bold text-neutral-400">لیست دریافت‌کنندگان:</p>
                       <div className="max-h-40 overflow-y-auto rounded-xl border border-neutral-900 bg-neutral-900/40 p-2 divide-y divide-neutral-900/60 text-[11px]">
-                        {b.recipients.map((r, i) => (
-                          <div key={i} className="flex items-center justify-between py-1 px-1.5">
+                        {b.recipients.map((r) => (
+                          <div key={r.phone} className="flex items-center justify-between py-1 px-1.5">
                             <span className="text-white">{r.name || "مشتری"}</span>
                             <div className="flex items-center gap-2 font-mono text-neutral-400">
                               <span dir="ltr">{r.phone}</span>

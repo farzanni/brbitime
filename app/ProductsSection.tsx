@@ -5,16 +5,16 @@ export default function ProductsSection({ products }: { products: ProductItem[] 
   if (!products || products.length === 0) return null;
 
   return (
-    <section className="space-y-4">
+    <div className="space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between pb-3 border-b border-white/10">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-white">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-white" aria-hidden="true">
             <ShoppingBag className="h-4 w-4" />
           </div>
           <div>
             <h2 className="text-base font-bold text-white">محصولات تخصصی سالن</h2>
-            <p className="text-xs text-neutral-400">محصولات مراقبت، حالت‌دهی و آرایشی اورجینال</p>
+            <p className="text-xs text-neutral-400">محصولات مراقبت، حالت‌دهی و آرایشی اورجینال — عرضه حضوری در سالن</p>
           </div>
         </div>
       </div>
@@ -22,7 +22,7 @@ export default function ProductsSection({ products }: { products: ProductItem[] 
       {/* Grid of Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
         {products.map((product) => (
-          <div
+          <article
             key={product.id}
             className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.01] p-4 sm:p-5 backdrop-blur-xl transition hover:border-white/25 hover:shadow-[0_8px_30px_rgba(255,255,255,0.03)]"
           >
@@ -34,7 +34,7 @@ export default function ProductsSection({ products }: { products: ProductItem[] 
                   </span>
                 )}
                 <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400/90 font-medium">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 motion-safe:animate-pulse" aria-hidden="true" />
                   موجود در سالن
                 </span>
               </div>
@@ -57,9 +57,9 @@ export default function ProductsSection({ products }: { products: ProductItem[] 
                 {product.price}
               </span>
             </div>
-          </div>
+          </article>
         ))}
       </div>
-    </section>
+    </div>
   );
 }

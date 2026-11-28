@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import BrandLogo from "./BrandLogo";
+import { safeExternalHref } from "@/lib/shop";
 import { MapPin, Scissors, User, ShoppingBag, Tag, Camera } from "lucide-react";
 
 export default function HeroSection({
@@ -15,13 +16,15 @@ export default function HeroSection({
   mapUrl?: string;
   phone?: string;
 }) {
+  const safeMapUrl = safeExternalHref(mapUrl);
+
   return (
     <section className="relative w-full overflow-hidden pt-20 pb-12 sm:pt-28 sm:pb-16">
       {/* Background Image */}
-      <div className="absolute inset-0 z-0">
+      <div className="absolute inset-0 z-0" aria-hidden="true">
         <Image
           src="https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=2000&q=85"
-          alt={name || "سالن مو کات"}
+          alt=""
           fill
           priority
           sizes="100vw"
@@ -48,12 +51,12 @@ export default function HeroSection({
         </p>
 
         {/* Clean Actions: Booking, Haircuts Gallery, Discounts, Products, My appointments */}
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+        <nav aria-label="دسترسی سریع صفحه اصلی" className="mt-7 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
           <a
             href="#booking"
             className="flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 sm:px-6 sm:py-3 text-sm font-bold text-black shadow-[0_0_25px_rgba(255,255,255,0.2)] hover:bg-neutral-200 active:scale-[0.98] transition"
           >
-            <Scissors className="h-4 w-4" />
+            <Scissors className="h-4 w-4" aria-hidden="true" />
             <span>رزرو وقت</span>
           </a>
 
@@ -61,7 +64,7 @@ export default function HeroSection({
             href="/gallery"
             className="flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 sm:px-5 sm:py-3 text-sm font-medium text-white hover:bg-white/20 hover:border-white/35 transition backdrop-blur-md active:scale-95 shadow-sm"
           >
-            <Camera className="h-4 w-4 text-neutral-300" />
+            <Camera className="h-4 w-4 text-neutral-300" aria-hidden="true" />
             <span>گالری مدل مو</span>
           </Link>
 
@@ -69,7 +72,7 @@ export default function HeroSection({
             href="#discounts"
             className="flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 sm:px-5 sm:py-3 text-sm font-medium text-white hover:bg-white/15 transition backdrop-blur-md active:scale-95"
           >
-            <Tag className="h-4 w-4" />
+            <Tag className="h-4 w-4" aria-hidden="true" />
             <span>تخفیف‌ها</span>
           </a>
 
@@ -77,7 +80,7 @@ export default function HeroSection({
             href="#products"
             className="flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 sm:px-5 sm:py-3 text-sm font-medium text-white hover:bg-white/15 transition backdrop-blur-md active:scale-95"
           >
-            <ShoppingBag className="h-4 w-4" />
+            <ShoppingBag className="h-4 w-4" aria-hidden="true" />
             <span>محصولات</span>
           </a>
 
@@ -85,30 +88,30 @@ export default function HeroSection({
             href="/my"
             className="flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 sm:px-5 sm:py-3 text-sm font-medium text-white hover:bg-white/15 transition backdrop-blur-md active:scale-95"
           >
-            <User className="h-4 w-4" />
+            <User className="h-4 w-4" aria-hidden="true" />
             <span>نوبت‌های من</span>
           </Link>
-        </div>
+        </nav>
 
         {/* Location */}
         {address && (
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-neutral-400">
-            {mapUrl ? (
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-neutral-300">
+            {safeMapUrl ? (
               <a
-                href={mapUrl}
+                href={safeMapUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group flex items-center gap-1.5 transition hover:text-white"
                 title="مسیریابی روی نقشه گوگل"
               >
-                <MapPin className="h-3.5 w-3.5 text-neutral-300 transition group-hover:text-amber-400" />
+                <MapPin className="h-3.5 w-3.5 text-neutral-300 transition group-hover:text-amber-400" aria-hidden="true" />
                 <span className="underline decoration-white/30 underline-offset-4 group-hover:decoration-white">
                   {address}
                 </span>
               </a>
             ) : (
               <span className="flex items-center gap-1.5">
-                <MapPin className="h-3.5 w-3.5 text-neutral-300" />
+                <MapPin className="h-3.5 w-3.5 text-neutral-300" aria-hidden="true" />
                 <span>{address}</span>
               </span>
             )}

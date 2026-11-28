@@ -5,11 +5,11 @@ export default function EventsSection({ events }: { events: EventItem[] }) {
   if (!events || events.length === 0) return null;
 
   return (
-    <section className="space-y-4">
+    <div className="space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between pb-3 border-b border-white/10">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-amber-500/20 bg-amber-500/10 text-amber-400">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-amber-500/20 bg-amber-500/10 text-amber-400" aria-hidden="true">
             <Tag className="h-4 w-4" />
           </div>
           <div>
@@ -22,7 +22,7 @@ export default function EventsSection({ events }: { events: EventItem[] }) {
       {/* Grid of Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
         {events.map((event) => (
-          <div
+          <article
             key={event.id}
             className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.01] p-4 sm:p-5 backdrop-blur-xl transition hover:border-white/25 hover:shadow-[0_8px_30px_rgba(255,255,255,0.03)]"
           >
@@ -34,7 +34,7 @@ export default function EventsSection({ events }: { events: EventItem[] }) {
                   </span>
                 )}
                 <div className="flex items-center gap-1 text-[11px] text-neutral-400 font-medium">
-                  <Clock className="h-3 w-3 text-neutral-400" />
+                  <Clock className="h-3 w-3 text-neutral-400" aria-hidden="true" />
                   <span>{event.date}</span>
                 </div>
               </div>
@@ -54,15 +54,16 @@ export default function EventsSection({ events }: { events: EventItem[] }) {
             <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between text-xs">
               <a
                 href="#booking"
+                aria-label={`رزرو با این تخفیف: ${event.title}`}
                 className="flex items-center gap-1.5 text-xs font-medium text-neutral-300 group-hover:text-white transition"
               >
                 <span>رزرو با این تخفیف</span>
-                <ArrowLeft className="h-3 w-3 transition-transform group-hover:-translate-x-1" />
+                <ArrowLeft className="h-3 w-3 transition-transform group-hover:-translate-x-1" aria-hidden="true" />
               </a>
             </div>
-          </div>
+          </article>
         ))}
       </div>
-    </section>
+    </div>
   );
 }

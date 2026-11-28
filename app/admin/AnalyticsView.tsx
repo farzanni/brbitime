@@ -277,7 +277,7 @@ export default function AnalyticsView({
 
           <div className="grid grid-cols-7 gap-2">
             {daysOfWeek.map((day) => {
-              const heightPercent = Math.max(day.percentage, 8);
+              const heightPercent = day.count === 0 ? 0 : Math.max(day.percentage, 8);
               return (
                 <div key={day.dayName} className="flex flex-col items-center justify-end gap-2">
                   <span className="text-[11px] font-mono font-bold text-white">
@@ -285,10 +285,14 @@ export default function AnalyticsView({
                   </span>
 
                   <div className="h-28 w-full rounded-xl bg-neutral-950 p-1 flex items-end justify-center border border-neutral-800">
-                    <div
-                      className="w-full rounded-lg bg-gradient-to-t from-blue-600 to-blue-400 transition-all duration-500"
-                      style={{ height: `${heightPercent}%` }}
-                    />
+                    {heightPercent > 0 ? (
+                      <div
+                        className="w-full rounded-lg bg-gradient-to-t from-blue-600 to-blue-400 transition-all duration-500"
+                        style={{ height: `${heightPercent}%` }}
+                      />
+                    ) : (
+                      <div className="h-1 w-full rounded-full bg-neutral-800/80" />
+                    )}
                   </div>
 
                   <span className="text-[11px] font-medium text-neutral-400 text-center">
@@ -305,7 +309,7 @@ export default function AnalyticsView({
           <div className="mb-6 flex items-center justify-between border-b border-neutral-800 pb-4">
             <div>
               <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <Clock className="h-4 w-4 text-amber-400" />
+                <Clock className="h-4 w-4 text-amber-400" aria-hidden="true" />
                 ساعات پرتقاضای سالن
               </h3>
               <p className="mt-1 text-xs text-neutral-400">
@@ -322,10 +326,12 @@ export default function AnalyticsView({
                 </span>
 
                 <div className="flex-1 h-3 rounded-full bg-neutral-950 overflow-hidden border border-neutral-800">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-amber-600 to-amber-400 transition-all duration-500"
-                    style={{ width: `${Math.max(slot.percentage, 3)}%` }}
-                  />
+                  {slot.count > 0 && (
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-amber-600 to-amber-400 transition-all duration-500"
+                      style={{ width: `${Math.max(slot.percentage, 4)}%` }}
+                    />
+                  )}
                 </div>
 
                 <span className="w-10 text-right font-mono font-bold text-white">
@@ -344,7 +350,7 @@ export default function AnalyticsView({
           <div className="mb-6 flex items-center justify-between border-b border-neutral-800 pb-4">
             <div>
               <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <Share2 className="h-4 w-4 text-emerald-400" />
+                <Share2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
                 کانال‌های جذب مشتری (Traffic Sources)
               </h3>
               <p className="mt-1 text-xs text-neutral-400">
@@ -353,30 +359,36 @@ export default function AnalyticsView({
             </div>
           </div>
 
-          <div className="space-y-3">
-            {trafficSources.map((source) => (
-              <div
-                key={source.source}
-                className="flex items-center justify-between rounded-2xl border border-neutral-800 bg-neutral-950/70 p-3.5 text-xs transition hover:border-neutral-700"
-              >
-                <div>
-                  <div className="font-bold text-white">{source.label}</div>
-                  <div className="text-[11px] text-neutral-400 mt-0.5">
-                    {toPersianDigits(String(source.visits))} بازدید ورودی
+          {trafficSources.length === 0 ? (
+            <div className="p-8 text-center text-xs text-neutral-400">
+              هنوز داده ترافیکی در این بازه ثبت نشده است. با ورود کاربران جدید، کانال‌های ورودی اینجا نمایش داده می‌شوند.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {trafficSources.map((source) => (
+                <div
+                  key={source.source}
+                  className="flex items-center justify-between rounded-2xl border border-neutral-800 bg-neutral-950/70 p-3.5 text-xs transition hover:border-neutral-700"
+                >
+                  <div>
+                    <div className="font-bold text-white">{source.label}</div>
+                    <div className="text-[11px] text-neutral-400 mt-0.5">
+                      {toPersianDigits(String(source.visits))} بازدید ورودی
+                    </div>
                   </div>
-                </div>
 
-                <div className="text-left font-mono">
-                  <div className="text-emerald-400 font-bold">
-                    {toPersianDigits(String(source.bookings))} رزرو قطعی
-                  </div>
-                  <div className="text-[10px] text-neutral-500">
-                    تبدیل: {toPersianDigits(String(source.conversionRate))}٪
+                  <div className="text-left font-mono">
+                    <div className="text-emerald-400 font-bold">
+                      {toPersianDigits(String(source.bookings))} رزرو قطعی
+                    </div>
+                    <div className="text-[10px] text-neutral-400">
+                      تبدیل: {toPersianDigits(String(source.conversionRate))}٪
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* Customer Loyalty & Retention */}

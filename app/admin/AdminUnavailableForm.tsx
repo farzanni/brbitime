@@ -70,11 +70,23 @@ export default function AdminUnavailableForm({ minDate }: AdminUnavailableFormPr
     }
 
     startTransition(async () => {
-      await addUnavailableTimes(formData);
-      // Reset form partially
-      setSelectedHours([]);
-      setIsAllDay(false);
-      setNote("");
+      try {
+        await addUnavailableTimes(formData);
+        setSelectedHours([]);
+        setIsAllDay(false);
+        setNote("");
+      } catch (error) {
+        if (
+          error &&
+          typeof error === "object" &&
+          "digest" in error &&
+          typeof (error as { digest?: unknown }).digest === "string" &&
+          ((error as { digest: string }).digest).startsWith("NEXT_REDIRECT")
+        ) {
+          throw error;
+        }
+        setErrorMsg("خطا در ثبت اطلاعات. لطفاً دوباره تلاش کنید.");
+      }
     });
   };
 
@@ -160,9 +172,12 @@ export default function AdminUnavailableForm({ minDate }: AdminUnavailableFormPr
           </div>
 
           {/* Option A: All Day Toggle */}
-          <div
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isAllDay}
             onClick={() => setIsAllDay(!isAllDay)}
-            className={`flex cursor-pointer items-center justify-between rounded-2xl border p-4 transition-all ${
+            className={`flex w-full cursor-pointer items-center justify-between rounded-2xl border p-4 text-right transition-all ${
               isAllDay
                 ? "border-amber-400 bg-amber-500/10 shadow-lg shadow-amber-500/10"
                 : "border-neutral-800 bg-neutral-950 hover:border-neutral-700"
@@ -175,6 +190,7 @@ export default function AdminUnavailableForm({ minDate }: AdminUnavailableFormPr
                     ? "border-amber-400 bg-amber-400 text-neutral-950"
                     : "border-neutral-700 bg-neutral-900"
                 }`}
+                aria-hidden="true"
               >
                 {isAllDay && <Check className="h-3.5 w-3.5 stroke-[3]" />}
               </div>
@@ -185,8 +201,8 @@ export default function AdminUnavailableForm({ minDate }: AdminUnavailableFormPr
                 </p>
               </div>
             </div>
-            <Ban className={`h-5 w-5 ${isAllDay ? "text-amber-400" : "text-neutral-600"}`} />
-          </div>
+            <Ban className={`h-5 w-5 ${isAllDay ? "text-amber-400" : "text-neutral-600"}`} aria-hidden="true" />
+          </button>
 
           {/* Option B: Specific Work Hours */}
           {!isAllDay && (
@@ -219,15 +235,16 @@ export default function AdminUnavailableForm({ minDate }: AdminUnavailableFormPr
 
           {/* Note Input for Customers */}
           <div className="space-y-1.5 pt-2">
-            <label className="block text-xs font-semibold text-neutral-300">
+            <label htmlFor="unavailable-note" className="block text-xs font-semibold text-neutral-300">
               ۳. یادداشت برای مشتریان (اختیاری):
             </label>
             <input
+              id="unavailable-note"
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="مثال: مرخصی ساعتی، مسافرت، شرکت در کلاس تخصصی، تعمیرات سالن..."
-              className="w-full rounded-xl border border-neutral-800 bg-neutral-950 p-3 text-xs text-white placeholder-neutral-600 outline-none focus:border-amber-400 transition"
+              className="w-full rounded-xl border border-neutral-800 bg-neutral-950 p-3 text-xs text-white placeholder-neutral-500 outline-none focus:border-amber-400 transition"
             />
             <p className="text-[11px] text-neutral-500">
               این متن در سایت و فرم رزرو به مشتریان هنگام مشاهده این ساعت‌ها نمایش داده می‌شود.
