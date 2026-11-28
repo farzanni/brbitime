@@ -151,6 +151,56 @@ export const DEFAULT_SHOP: ShopConfig = {
 
 export const SHOP = DEFAULT_SHOP;
 
+const DEFAULT_CANONICAL_URL = "https://muucut.ir";
+
+/**
+ * Resolves the canonical public origin URL for metadata, sitemaps, and robots.txt.
+ */
+export function getBaseUrl(): string {
+  const raw =
+    process.env.APP_URL ??
+    process.env.NEXT_PUBLIC_APP_URL ??
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : DEFAULT_CANONICAL_URL);
+  const normalized = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  try {
+    return new URL(normalized).toString().replace(/\/$/, "");
+  } catch {
+    return DEFAULT_CANONICAL_URL;
+  }
+}
+
+/**
+ * Allows only explicit http(s) URLs for user-configured external links (e.g. mapUrl).
+ */
+export function safeExternalHref(url?: string | null): string | null {
+  const trimmed = (url ?? "").trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Normalizes an Instagram handle by stripping URL prefixes, path segments, leading '@',
+ * and unsafe characters.
+ */
+export function sanitizeInstagramHandle(handle?: string | null): string {
+  return (handle ?? "")
+    .trim()
+    .replace(/^https?:\/\/(www\.)?instagram\.com\//i, "")
+    .split(/[/?#]/)[0]
+    .replace(/^@+/, "")
+    .replace(/[^a-zA-Z0-9._]/g, "")
+    .replace(/\.{2,}/g, ".")
+    .replace(/^\.+|\.+$/g, "");
+}
+
 export async function getShopConfig(): Promise<ShopConfig> {
   try {
     const sql = getSql();
@@ -162,6 +212,8 @@ export async function getShopConfig(): Promise<ShopConfig> {
       return {
         ...DEFAULT_SHOP,
         ...data,
+        instagram: sanitizeInstagramHandle(data.instagram ?? DEFAULT_SHOP.instagram),
+        mapUrl: safeExternalHref(data.mapUrl) ?? (data.mapUrl === "" ? "" : DEFAULT_SHOP.mapUrl),
         services: Array.isArray(data.services) && data.services.length > 0 ? data.services : DEFAULT_SERVICES,
         products: Array.isArray(data.products) && data.products.length > 0 ? data.products : DEFAULT_PRODUCTS,
         events: Array.isArray(data.events) && data.events.length > 0 ? data.events : DEFAULT_EVENTS,

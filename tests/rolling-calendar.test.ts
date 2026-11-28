@@ -1,5 +1,5 @@
 import { describe, it, expect } from "bun:test";
-import { getRollingDays, iranToday } from "@/lib/booking";
+import { getRollingDays } from "@/lib/booking";
 
 describe("getRollingDays", () => {
   it("returns exactly 7 days for current week (offset 0)", () => {

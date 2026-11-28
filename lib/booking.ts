@@ -322,6 +322,34 @@ export function iranToday(): string {
 }
 
 /**
+ * Computes exact epoch timestamp in ms for an appointment scheduled in Asia/Tehran timezone.
+ * Handles Persian digits (e.g. "۱۶:۰۰", "۰۹:۴۰") and ASCII digits (e.g. "16:00").
+ * Note: Iran time is permanently UTC+03:30 (standard time all year since DST abolition).
+ */
+export function getAppointmentTimestampMs(dateInput: string | Date, timeStr: string): number {
+  const normTime = normalizeDigits(timeStr).trim();
+  const [hStr, mStr] = normTime.split(":");
+  const h = (hStr || "0").padStart(2, "0");
+  const m = (mStr || "0").padStart(2, "0");
+
+  let dateStr = "";
+  if (dateInput instanceof Date) {
+    dateStr = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Tehran",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(dateInput);
+  } else {
+    dateStr = String(dateInput).split("T")[0].trim();
+  }
+
+  const iso = `${dateStr}T${h}:${m}:00+03:30`;
+  const time = new Date(iso).getTime();
+  return Number.isNaN(time) ? Date.now() : time;
+}
+
+/**
  * Formats an ISO date (YYYY-MM-DD) or Date object into standard Persian format:
  * "weekday day month" (weekday in text, day in num, month in text).
  * Example: "2026-11-06" -> "جمعه ۱۵ آبان"

@@ -1,5 +1,6 @@
 import { getSql } from "@/lib/db";
-import { iranToday, normalizeDigits, toPersianDigits } from "@/lib/booking";
+import { getIranDateTime, iranToday, normalizeDigits, toPersianDigits } from "@/lib/booking";
+import { getAppointmentTimestampMs } from "@/lib/reminders";
 import { getShopConfig, DEFAULT_SERVICES } from "@/lib/shop";
 
 export type TimeRange = "today" | "7d" | "30d" | "all";
@@ -101,17 +102,34 @@ export interface BusinessAnalyticsData {
 }
 
 /**
- * Extracts numeric price in Tomans from price string (e.g. "۵۵۰٬۰۰۰ تومان" -> 550000)
+ * Extracts numeric price in Tomans from price string:
+ * - "۵۵۰٬۰۰۰ تومان" -> 550000
+ * - "۴۰۰ تا ۵۵۰ هزار تومان" -> 475000
+ * - "۱٬۴۰۰ تا ۱٬۸۰۰ هزار تومان" -> 1600000
  */
 export function extractPriceNumber(priceText: string): number {
   if (!priceText) return 0;
-  const parts = priceText.split("تا");
+  const normalized = normalizeDigits(priceText);
+  const multiplier = normalized.includes("میلیون")
+    ? 1_000_000
+    : normalized.includes("هزار")
+      ? 1_000
+      : 1;
+
+  const parts = normalized.split("تا");
   if (parts.length > 1) {
-    const min = extractSinglePrice(parts[0]);
-    const max = extractSinglePrice(parts[1]);
+    const min = applyPriceScale(extractSinglePrice(parts[0]), multiplier);
+    const max = applyPriceScale(extractSinglePrice(parts[1]), multiplier);
     return Math.round((min + max) / 2);
   }
-  return extractSinglePrice(priceText);
+  return applyPriceScale(extractSinglePrice(normalized), multiplier);
+}
+
+function applyPriceScale(amount: number, multiplier: number): number {
+  if (amount <= 0) return 0;
+  if (multiplier === 1_000_000 && amount < 1_000) return amount * 1_000_000;
+  if (multiplier === 1_000 && amount < 10_000) return amount * 1_000;
+  return amount;
 }
 
 function extractSinglePrice(str: string): number {
@@ -365,8 +383,7 @@ export async function getBusinessAnalytics(
   let eventDateFilter = sql``;
 
   function getPastIsoDate(daysAgo: number): string {
-    const d = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
-    return d.toISOString().slice(0, 10);
+    return getIranDateTime(new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000)).date;
   }
 
   if (range === "today") {
@@ -387,7 +404,7 @@ export async function getBusinessAnalytics(
     SELECT
       id,
       service,
-      appointment_date,
+      appointment_date::text AS appointment_date,
       appointment_time,
       status,
       created_at
@@ -461,9 +478,9 @@ export async function getBusinessAnalytics(
       // Service distribution
       serviceCounts.set(appt.service, (serviceCounts.get(appt.service) ?? 0) + 1);
 
-      // Hour distribution (e.g. "۱۸:۰۰" -> hour "۱۸")
+      // Hour distribution (e.g. "۱۸:۰۰" or "18:00" -> hour "۱۸")
       const timeStr = String(appt.appointment_time || "");
-      const hourPrefix = timeStr.slice(0, 2);
+      const hourPrefix = toPersianDigits(timeStr).slice(0, 2);
       if (hourPrefix) {
         hourCounts.set(hourPrefix, (hourCounts.get(hourPrefix) ?? 0) + 1);
       }
@@ -485,7 +502,10 @@ export async function getBusinessAnalytics(
       if (appt.created_at && appt.appointment_date) {
         try {
           const createdTime = new Date(appt.created_at).getTime();
-          const targetTime = new Date(appt.appointment_date).getTime();
+          const targetTime = getAppointmentTimestampMs(
+            String(appt.appointment_date),
+            timeStr || "12:00"
+          );
           const diffHours = (targetTime - createdTime) / (1000 * 60 * 60);
           if (diffHours >= 0 && diffHours < 24 * 60) {
             totalLeadTimeHours += diffHours;
@@ -568,11 +588,11 @@ export async function getBusinessAnalytics(
     }
   }
 
-  // If analytics_events were just created and page_views are 0, estimate funnel from DB appointments
-  const pageViewCount = Math.max(funnelSessions.page_view.size, bookedCount > 0 ? bookedCount * 5 : 0);
-  const serviceSelectCount = Math.max(funnelSessions.service_select.size, Math.round(pageViewCount * 0.7));
-  const slotSelectCount = Math.max(funnelSessions.slot_select.size, Math.round(pageViewCount * 0.45));
-  const bookingAttemptCount = Math.max(funnelSessions.booking_attempt.size, bookedCount + cancelledCount);
+  // Funnel metrics from tracked analytics events (never fabricate fake conversion ratios)
+  const pageViewCount = funnelSessions.page_view.size;
+  const serviceSelectCount = funnelSessions.service_select.size;
+  const slotSelectCount = funnelSessions.slot_select.size;
+  const bookingAttemptCount = funnelSessions.booking_attempt.size;
   const bookingSuccessCount = Math.max(funnelSessions.booking_success.size, bookedCount);
 
   const funnelRaw = [
@@ -583,26 +603,27 @@ export async function getBusinessAnalytics(
     { id: "step5", title: "ثبت قطعی نوبت", count: bookingSuccessCount },
   ];
 
-  const baseCount = funnelRaw[0].count || 1;
+  const baseCount = pageViewCount;
   const funnel: FunnelStep[] = funnelRaw.map((step, idx) => {
     const prevCount = idx === 0 ? step.count : funnelRaw[idx - 1].count;
-    const conversionPercent = Math.round((step.count / baseCount) * 100);
+    const conversionPercent =
+      baseCount > 0 ? Math.min(100, Math.round((step.count / baseCount) * 100)) : 0;
     const dropoffPercent =
-      idx === 0
+      idx === 0 || prevCount <= 0
         ? 0
-        : prevCount > 0
-        ? Math.round(((prevCount - step.count) / prevCount) * 100)
-        : 0;
+        : Math.max(0, Math.round(((prevCount - step.count) / prevCount) * 100));
 
     return {
       ...step,
       conversionPercent,
-      dropoffPercent: Math.max(0, dropoffPercent),
+      dropoffPercent,
     };
   });
 
   const overallConversionRate =
-    baseCount > 0 ? Number(((bookingSuccessCount / baseCount) * 100).toFixed(1)) : 0;
+    baseCount > 0
+      ? Math.min(100, Number(((funnelSessions.booking_success.size / baseCount) * 100).toFixed(1)))
+      : 0;
 
   // --- Services breakdown ---
   const services: ServiceStat[] = [];
@@ -673,26 +694,17 @@ export async function getBusinessAnalytics(
 
   // --- Traffic Sources ---
   const trafficSources: TrafficSourceStat[] = [];
-  if (sourceStatsMap.size === 0) {
-    // Provide sensible defaults if no events recorded yet
-    trafficSources.push(
-      { source: "instagram", label: "اینستاگرام (Instagram)", visits: Math.round(pageViewCount * 0.7), bookings: Math.round(bookingSuccessCount * 0.75), conversionRate: 14.5 },
-      { source: "direct", label: "مستقیم / بوک‌مارک", visits: Math.round(pageViewCount * 0.2), bookings: Math.round(bookingSuccessCount * 0.2), conversionRate: 12.0 },
-      { source: "sms", label: "پیامک (SMS)", visits: Math.round(pageViewCount * 0.1), bookings: Math.round(bookingSuccessCount * 0.05), conversionRate: 8.0 }
-    );
-  } else {
-    for (const [key, data] of sourceStatsMap.entries()) {
-      const visits = data.visits.size;
-      const bookings = data.bookings;
-      const conversionRate = visits > 0 ? Number(((bookings / visits) * 100).toFixed(1)) : 0;
-      trafficSources.push({
-        source: key,
-        label: getSourceLabel(key),
-        visits,
-        bookings,
-        conversionRate,
-      });
-    }
+  for (const [key, data] of sourceStatsMap.entries()) {
+    const visits = data.visits.size;
+    const bookings = data.bookings;
+    const conversionRate = visits > 0 ? Number(((bookings / visits) * 100).toFixed(1)) : 0;
+    trafficSources.push({
+      source: key,
+      label: getSourceLabel(key),
+      visits,
+      bookings,
+      conversionRate,
+    });
   }
   trafficSources.sort((a, b) => b.visits - a.visits);
 

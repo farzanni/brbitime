@@ -9,6 +9,7 @@ import {
   SERVICES,
   TIME_SLOTS,
   iranToday,
+  getIranDateTime,
   cleanIranPhone,
   toPersianDigits,
   isHaircutService,
@@ -24,7 +25,14 @@ import {
   isAdmin,
 } from "@/lib/admin";
 import { notifyBooking, notifyCancellation } from "@/lib/notify";
-import { getShopConfig, saveShopConfig, type ProductItem, type EventItem } from "@/lib/shop";
+import {
+  getShopConfig,
+  saveShopConfig,
+  safeExternalHref,
+  sanitizeInstagramHandle,
+  type ProductItem,
+  type EventItem,
+} from "@/lib/shop";
 import { parseBirthday } from "@/lib/birthday";
 import { recordAnalyticsEvent } from "@/lib/analytics";
 import { addUnavailableRecords, deleteUnavailableRecord } from "@/lib/unavailable";
@@ -44,11 +52,15 @@ export async function bookAppointment(formData: FormData) {
 
   const isHaircut = isHaircutService(service);
 
+  const today = iranToday();
+  const maxDate = getIranDateTime(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000)).date;
+
   const valid =
     SERVICES.some((item) => item.id === service) &&
     TIME_SLOTS.some((slot) => slot === time) &&
     /^\d{4}-\d{2}-\d{2}$/.test(date) &&
-    date >= iranToday() &&
+    date >= today &&
+    date <= maxDate &&
     name.length >= 2 &&
     name.length <= 80 &&
     /^09\d{9}$/.test(phone);
@@ -198,6 +210,7 @@ export async function loginAdmin(formData: FormData) {
   const password = String(formData.get("password") ?? "");
 
   if (!adminPasswordMatches(password)) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
     redirect("/admin?error=login");
   }
 
@@ -221,19 +234,31 @@ export async function cancelAppointment(formData: FormData) {
     return;
   }
 
-  await getSql()`
+  const sql = getSql();
+  const rows = await sql`
     UPDATE appointments
     SET status = 'cancelled'
     WHERE id = ${id}
       AND status = 'booked'
+    RETURNING phone
   `;
 
-  after(async () => {
-    await recordAnalyticsEvent({
-      eventName: "booking_cancelled",
-      eventData: { id, cancelledBy: "admin" },
+  if (rows && rows.length > 0) {
+    const cancelledPhone = String(rows[0].phone);
+    after(async () => {
+      await Promise.allSettled([
+        sql`
+          UPDATE customers
+          SET total_visits = GREATEST(0, total_visits - 1), updated_at = NOW()
+          WHERE phone = ${cancelledPhone}
+        `,
+        recordAnalyticsEvent({
+          eventName: "booking_cancelled",
+          eventData: { id, cancelledBy: "admin" },
+        }),
+      ]);
     });
-  });
+  }
 
   revalidatePath("/admin");
 }
@@ -260,8 +285,14 @@ export async function cancelMyBooking(formData: FormData) {
 
   if (rows && rows.length > 0) {
     const appt = rows[0];
+    const cancelledPhone = String(appt.phone);
     after(async () => {
       await Promise.allSettled([
+        sql`
+          UPDATE customers
+          SET total_visits = GREATEST(0, total_visits - 1), updated_at = NOW()
+          WHERE phone = ${cancelledPhone}
+        `,
         recordAnalyticsEvent({
           eventName: "booking_cancelled",
           eventData: { publicId, cancelledBy: "customer" },
@@ -271,7 +302,7 @@ export async function cancelMyBooking(formData: FormData) {
           date: String(appt.appointment_date),
           time: String(appt.appointment_time),
           name: String(appt.customer_name),
-          phone: String(appt.phone),
+          phone: cancelledPhone,
         }),
       ]);
     });
@@ -289,9 +320,10 @@ export async function updateShopSettings(formData: FormData) {
 
   const name = String(formData.get("name") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim();
-  const instagram = String(formData.get("instagram") ?? "").trim();
+  const instagram = sanitizeInstagramHandle(String(formData.get("instagram") ?? ""));
   const address = String(formData.get("address") ?? "").trim();
-  const mapUrl = String(formData.get("mapUrl") ?? "").trim();
+  const rawMapUrl = String(formData.get("mapUrl") ?? "").trim();
+  const mapUrl = rawMapUrl ? safeExternalHref(rawMapUrl) ?? "" : "";
   const birthdayPromoText = String(formData.get("birthdayPromoText") ?? "").trim();
 
   await saveShopConfig({
@@ -304,6 +336,7 @@ export async function updateShopSettings(formData: FormData) {
   });
 
   revalidatePath("/");
+  revalidatePath("/gallery");
   revalidatePath("/admin");
   redirect("/admin?tab=content&saved=1");
 }
@@ -337,6 +370,7 @@ export async function saveProduct(formData: FormData) {
 
   await saveShopConfig({ products: newProducts });
   revalidatePath("/");
+  revalidatePath("/gallery");
   revalidatePath("/admin");
   redirect("/admin?tab=content&saved=1");
 }
@@ -353,6 +387,7 @@ export async function deleteProduct(formData: FormData) {
 
   await saveShopConfig({ products: filtered });
   revalidatePath("/");
+  revalidatePath("/gallery");
   revalidatePath("/admin");
   redirect("/admin?tab=content&saved=1");
 }
@@ -386,6 +421,7 @@ export async function saveEvent(formData: FormData) {
 
   await saveShopConfig({ events: newEvents });
   revalidatePath("/");
+  revalidatePath("/gallery");
   revalidatePath("/admin");
   redirect("/admin?tab=content&saved=1");
 }
@@ -402,6 +438,7 @@ export async function deleteEvent(formData: FormData) {
 
   await saveShopConfig({ events: filtered });
   revalidatePath("/");
+  revalidatePath("/gallery");
   revalidatePath("/admin");
   redirect("/admin?tab=content&saved=1");
 }
@@ -413,37 +450,42 @@ export async function registerCustomer(formData: FormData) {
   const rawBirthday = String(formData.get("birthday") ?? "").trim();
   const birthday = parseBirthday(rawBirthday)?.normalized ?? null;
 
-  if (!/^09\d{9}$/.test(phone) || name.length < 2) {
+  if (!/^09\d{9}$/.test(phone) || name.length < 2 || name.length > 80) {
     return { success: false, error: "شماره موبایل یا نام معتبر نیست." };
   }
 
-  const sql = getSql();
-  await sql`
-    INSERT INTO customers (
-      phone,
-      name,
-      birthday,
-      total_visits,
-      last_visit_at,
-      updated_at
-    )
-    VALUES (
-      ${phone},
-      ${name},
-      ${birthday || null},
-      0,
-      NOW(),
-      NOW()
-    )
-    ON CONFLICT (phone) DO UPDATE
-    SET
-      name = EXCLUDED.name,
-      birthday = COALESCE(customers.birthday, EXCLUDED.birthday),
-      updated_at = NOW()
-  `;
+  try {
+    const sql = getSql();
+    await sql`
+      INSERT INTO customers (
+        phone,
+        name,
+        birthday,
+        total_visits,
+        last_visit_at,
+        updated_at
+      )
+      VALUES (
+        ${phone},
+        ${name},
+        ${birthday || null},
+        0,
+        NOW(),
+        NOW()
+      )
+      ON CONFLICT (phone) DO UPDATE
+      SET
+        name = EXCLUDED.name,
+        birthday = COALESCE(customers.birthday, EXCLUDED.birthday),
+        updated_at = NOW()
+    `;
 
-  revalidatePath("/admin");
-  return { success: true };
+    revalidatePath("/admin");
+    return { success: true };
+  } catch (error) {
+    console.error("[registerCustomer] Error:", error);
+    return { success: false, error: "خطا در ارتباط با سرور. لطفاً دوباره تلاش کنید." };
+  }
 }
 
 /** Admin: Update notes for a customer */
@@ -635,25 +677,40 @@ export async function cancelCustomerAppointment(publicId: string, rawPhone: stri
   const appt = rows[0];
 
   // Cancel in Neon DB
-  await sql`
+  const updatedRows = await sql`
     UPDATE appointments
     SET status = 'cancelled'
     WHERE id = ${appt.id}
+      AND status = 'booked'
+    RETURNING id
   `;
 
   revalidatePath("/admin");
   revalidatePath("/my");
 
-  // Alert the barber via SMS in background
-  after(async () => {
-    await notifyCancellation({
-      service: String(appt.service),
-      date: String(appt.appointment_date),
-      time: String(appt.appointment_time),
-      name: String(appt.customer_name),
-      phone: String(appt.phone),
+  // Alert the barber via SMS & update loyalty counter in background
+  if (updatedRows && updatedRows.length > 0) {
+    after(async () => {
+      await Promise.allSettled([
+        sql`
+          UPDATE customers
+          SET total_visits = GREATEST(0, total_visits - 1), updated_at = NOW()
+          WHERE phone = ${String(appt.phone)}
+        `,
+        recordAnalyticsEvent({
+          eventName: "booking_cancelled",
+          eventData: { publicId, cancelledBy: "customer" },
+        }),
+        notifyCancellation({
+          service: String(appt.service),
+          date: String(appt.appointment_date),
+          time: String(appt.appointment_time),
+          name: String(appt.customer_name),
+          phone: String(appt.phone),
+        }),
+      ]);
     });
-  });
+  }
 
   return { success: true };
 }
@@ -666,22 +723,27 @@ export async function updateCustomerName(rawPhone: string, newName: string) {
     return { success: false, error: "نام وارد شده باید بین ۲ تا ۸۰ حرف باشد." };
   }
 
-  const sql = getSql();
-  await sql`
-    UPDATE customers
-    SET name = ${name}, updated_at = NOW()
-    WHERE phone = ${phone}
-  `;
+  try {
+    const sql = getSql();
+    await sql`
+      UPDATE customers
+      SET name = ${name}, updated_at = NOW()
+      WHERE phone = ${phone}
+    `;
 
-  await sql`
-    UPDATE appointments
-    SET customer_name = ${name}
-    WHERE phone = ${phone}
-  `;
+    await sql`
+      UPDATE appointments
+      SET customer_name = ${name}
+      WHERE phone = ${phone}
+    `;
 
-  revalidatePath("/admin");
-  revalidatePath("/my");
-  return { success: true };
+    revalidatePath("/admin");
+    revalidatePath("/my");
+    return { success: true };
+  } catch (error) {
+    console.error("[updateCustomerName] Error:", error);
+    return { success: false, error: "خطا در بروزرسانی نام. لطفاً دوباره تلاش کنید." };
+  }
 }
 
 /** Admin: Trigger appointment reminders check immediately */
@@ -709,14 +771,28 @@ export async function sendAdminBroadcastSms(formData: FormData) {
     redirect("/admin?tab=sms&error=empty-message");
   }
 
-  let recipients: Array<{ phone: string; name: string }> = [];
+  let parsedRecipients: unknown;
   try {
-    recipients = JSON.parse(recipientsRaw);
+    parsedRecipients = JSON.parse(recipientsRaw);
   } catch {
     redirect("/admin?tab=sms&error=invalid-recipients");
   }
 
-  if (!Array.isArray(recipients) || recipients.length === 0) {
+  if (!Array.isArray(parsedRecipients)) {
+    redirect("/admin?tab=sms&error=invalid-recipients");
+  }
+
+  const recipients = parsedRecipients
+    .filter(
+      (item): item is { phone: string; name?: string } =>
+        Boolean(item && typeof item === "object" && typeof (item as { phone?: unknown }).phone === "string")
+    )
+    .map((item) => ({
+      phone: item.phone.trim(),
+      name: typeof item.name === "string" ? item.name.trim() : "",
+    }));
+
+  if (recipients.length === 0) {
     redirect("/admin?tab=sms&error=no-recipients");
   }
 
@@ -746,6 +822,12 @@ export async function sendAdminTestSms(formData: FormData) {
 
   if (!message) {
     redirect("/admin?tab=sms&error=empty-message");
+  }
+
+  if (!/^09\d{9}$/.test(targetPhone)) {
+    redirect(
+      `/admin?tab=sms&test_error=${encodeURIComponent("شماره موبایل تست معتبر نیست (باید با ۰۹ شروع شود و ۱۱ رقم باشد).")}`
+    );
   }
 
   const shop = await getShopConfig();

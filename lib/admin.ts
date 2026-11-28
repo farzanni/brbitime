@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 
 const COOKIE_NAME = "barber_admin";
@@ -14,10 +14,10 @@ function requiredEnv(name: string) {
 }
 
 function safeEqual(a: string, b: string) {
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
+  const left = createHash("sha256").update(a).digest();
+  const right = createHash("sha256").update(b).digest();
 
-  return left.length === right.length && timingSafeEqual(left, right);
+  return timingSafeEqual(left, right);
 }
 
 function validToken() {

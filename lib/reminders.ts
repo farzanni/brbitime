@@ -1,6 +1,12 @@
 import { getSql } from "@/lib/db";
-import { getIranDateTime, normalizeDigits, getServiceName } from "@/lib/booking";
+import {
+  getIranDateTime,
+  getServiceName,
+  getAppointmentTimestampMs,
+} from "@/lib/booking";
 import { sendAppointmentReminderSms } from "@/lib/sms";
+
+export { getAppointmentTimestampMs };
 
 export interface AppointmentRecord {
   id: number;
@@ -20,35 +26,6 @@ export interface ReminderEvaluation {
   eligible: boolean;
   status: ReminderEvaluationStatus;
   minutesUntil: number;
-}
-
-/**
- * Computes exact epoch timestamp in ms for an appointment scheduled in Asia/Tehran timezone.
- * Handles Persian digits (e.g. "۱۶:۰۰", "۰۹:۴۰") and ASCII digits (e.g. "16:00").
- * Note: Iran time is permanently UTC+03:30 (standard time all year since DST abolition).
- */
-export function getAppointmentTimestampMs(dateInput: string | Date, timeStr: string): number {
-  const normTime = normalizeDigits(timeStr).trim();
-  const [hStr, mStr] = normTime.split(":");
-  const h = (hStr || "0").padStart(2, "0");
-  const m = (mStr || "0").padStart(2, "0");
-
-  let dateStr = "";
-  if (dateInput instanceof Date) {
-    const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Tehran",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(dateInput);
-    dateStr = parts; // "YYYY-MM-DD"
-  } else {
-    dateStr = String(dateInput).split("T")[0].trim();
-  }
-
-  const iso = `${dateStr}T${h}:${m}:00+03:30`;
-  const time = new Date(iso).getTime();
-  return Number.isNaN(time) ? Date.now() : time;
 }
 
 /**
