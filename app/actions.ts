@@ -17,7 +17,6 @@ import {
   getSlotsForService,
   isSlotPast,
   formatPersianDate,
-  getServiceName,
 } from "@/lib/booking";
 import {
   adminPasswordMatches,
@@ -43,14 +42,15 @@ import {
 import { deleteGalleryImageByUrl } from "@/lib/gallery-images";
 import { parseBirthday } from "@/lib/birthday";
 import { recordAnalyticsEvent } from "@/lib/analytics";
-import { addUnavailableRecords, deleteUnavailableRecord } from "@/lib/unavailable";
+import { addUnavailableRecords, deleteUnavailableRecord, getUnavailableTimes } from "@/lib/unavailable";
 import { dispatchUpcomingReminders, checkRemindersOpportunistically } from "@/lib/reminders";
-import { sendDirectSms, sendDirectPatternSms, getBarberPhones } from "@/lib/sms";
+import { sendDirectSms, sendDirectPatternSms, getBarberPhones, SMS_SITE_URL } from "@/lib/sms";
 import {
   sendBroadcastCampaign,
   interpolateSmsTemplate,
   type BroadcastPatternConfig,
 } from "@/lib/sms-broadcast";
+import { getSmsTemplateById, resolveTemplateSiteFields } from "@/lib/sms-templates";
 
 
 export async function bookAppointment(formData: FormData) {
@@ -930,30 +930,22 @@ export async function triggerManualReminders() {
   redirect(`/admin?tab=appointments&reminded=${result.sentCount}`);
 }
 
-/** Admin: Send Broadcast SMS to filtered customers */
+/** Admin: Send Broadcast SMS to filtered customers (strictly via prepacked templates) */
 export async function sendAdminBroadcastSms(formData: FormData) {
   if (!(await isAdmin())) {
     redirect("/admin");
   }
 
+  const templateId = String(formData.get("templateId") ?? "").trim();
+  const siteItemId = String(formData.get("siteItemId") ?? "").trim() || undefined;
   const sendMode = String(formData.get("sendMode") ?? "direct");
-  const patternName = String(formData.get("patternName") ?? "").trim();
-  const patternToken = String(formData.get("patternToken") ?? "").trim();
-  const patternToken2 = String(formData.get("patternToken2") ?? "").trim();
-  const patternToken3 = String(formData.get("patternToken3") ?? "").trim();
-  const patternToken10 = String(formData.get("patternToken10") ?? "").trim();
-  const patternToken20 = String(formData.get("patternToken20") ?? "").trim();
-
-  const message = String(formData.get("message") ?? "").trim();
+  const patternNameInput = String(formData.get("patternName") ?? "").trim();
   const filterName = String(formData.get("filterName") ?? "فیلتر سفارشی").trim();
   const recipientsRaw = String(formData.get("recipients") ?? "[]");
 
-  if (sendMode === "pattern") {
-    if (!patternName) {
-      redirect("/admin?tab=sms&error=empty-pattern");
-    }
-  } else if (!message) {
-    redirect("/admin?tab=sms&error=empty-message");
+  const tmpl = getSmsTemplateById(templateId);
+  if (!tmpl) {
+    redirect("/admin?tab=sms&error=invalid-template");
   }
 
   let parsedRecipients: unknown;
@@ -967,44 +959,65 @@ export async function sendAdminBroadcastSms(formData: FormData) {
     redirect("/admin?tab=sms&error=invalid-recipients");
   }
 
-  const recipients = parsedRecipients
-    .filter(
-      (item): item is { phone: string; name?: string } =>
-        Boolean(item && typeof item === "object" && typeof (item as { phone?: unknown }).phone === "string")
-    )
-    .map((item) => ({
-      phone: item.phone.trim(),
-      name: typeof item.name === "string" ? item.name.trim() : "",
+  const requestedPhones = new Set(
+    parsedRecipients
+      .filter(
+        (item): item is { phone: string } =>
+          Boolean(item && typeof item === "object" && typeof (item as { phone?: unknown }).phone === "string")
+      )
+      .map((item) => cleanIranPhone(item.phone))
+      .filter((phone) => /^09\d{9}$/.test(phone))
+  );
+
+  if (requestedPhones.size === 0) {
+    redirect("/admin?tab=sms&error=no-recipients");
+  }
+
+  const sql = getSql();
+  const [customerRows, shop, unavailableTimes] = await Promise.all([
+    sql`SELECT phone, name FROM customers` as unknown as Promise<Array<{ phone: string; name: string }>>,
+    getShopConfig(),
+    tmpl.siteBinding === "unavailable" ? getUnavailableTimes(iranToday()) : Promise.resolve([]),
+  ]);
+
+  const recipients = customerRows
+    .filter((row) => requestedPhones.has(cleanIranPhone(String(row.phone))))
+    .map((row) => ({
+      phone: cleanIranPhone(String(row.phone)),
+      name: String(row.name || "").trim(),
     }));
 
   if (recipients.length === 0) {
     redirect("/admin?tab=sms&error=no-recipients");
   }
 
-  const shop = await getShopConfig();
+  const resolved = resolveTemplateSiteFields(tmpl, {
+    shop,
+    unavailableTimes,
+    siteItemId,
+  });
+
+  const effectivePatternName = patternNameInput || tmpl.defaultPatternName;
   const patternConfig: BroadcastPatternConfig | undefined =
     sendMode === "pattern"
       ? {
-          templateName: patternName,
-          token: patternToken || "{نام}",
-          token2: patternToken2 || undefined,
-          token3: patternToken3 || undefined,
-          token10: patternToken10 || undefined,
-          token20: patternToken20 || undefined,
+          templateName: effectivePatternName,
+          ...resolved.tokensWithSiteFields,
         }
       : undefined;
 
   const logMessage =
     sendMode === "pattern"
-      ? `[الگو: ${patternName}] token=${patternToken || "{نام}"}${patternToken2 ? ` | token2=${patternToken2}` : ""}${patternToken3 ? ` | token3=${patternToken3}` : ""}${patternToken10 ? ` | token10=${patternToken10}` : ""}`
-      : message;
+      ? `[قالب: ${tmpl.title} | الگو: ${effectivePatternName}] ${resolved.bodyWithSiteFields}`
+      : resolved.bodyWithSiteFields;
 
   const result = await sendBroadcastCampaign({
     recipients,
     template: logMessage,
-    filterName,
+    bodyTemplate: resolved.bodyWithSiteFields,
+    filterName: `${tmpl.title} • ${filterName}`,
     shopName: shop.name,
-    shopUrl: "muucut.ir",
+    shopUrl: SMS_SITE_URL,
     patternConfig,
   });
 
@@ -1012,31 +1025,23 @@ export async function sendAdminBroadcastSms(formData: FormData) {
   redirect(`/admin?tab=sms&sent=${result.sent}&failed=${result.failed}`);
 }
 
-/** Admin: Send quick test SMS to barber's phone */
+/** Admin: Send quick test SMS to barber's phone (strictly via prepacked templates) */
 export async function sendAdminTestSms(formData: FormData) {
   if (!(await isAdmin())) {
     redirect("/admin");
   }
 
+  const templateId = String(formData.get("templateId") ?? "").trim();
+  const siteItemId = String(formData.get("siteItemId") ?? "").trim() || undefined;
   const sendMode = String(formData.get("sendMode") ?? "direct");
-  const patternName = String(formData.get("patternName") ?? "").trim();
-  const patternToken = String(formData.get("patternToken") ?? "").trim();
-  const patternToken2 = String(formData.get("patternToken2") ?? "").trim();
-  const patternToken3 = String(formData.get("patternToken3") ?? "").trim();
-  const patternToken10 = String(formData.get("patternToken10") ?? "").trim();
-  const patternToken20 = String(formData.get("patternToken20") ?? "").trim();
-
-  const message = String(formData.get("message") ?? "").trim();
+  const patternNameInput = String(formData.get("patternName") ?? "").trim();
   const rawTargetPhone = String(formData.get("phone") ?? "").trim();
   const defaultBarberPhone = getBarberPhones()[0] || "09376802989";
   const targetPhone = cleanIranPhone(rawTargetPhone || defaultBarberPhone);
 
-  if (sendMode === "pattern") {
-    if (!patternName) {
-      redirect("/admin?tab=sms&error=empty-pattern");
-    }
-  } else if (!message) {
-    redirect("/admin?tab=sms&error=empty-message");
+  const tmpl = getSmsTemplateById(templateId);
+  if (!tmpl) {
+    redirect("/admin?tab=sms&error=invalid-template");
   }
 
   if (!/^09\d{9}$/.test(targetPhone)) {
@@ -1045,25 +1050,41 @@ export async function sendAdminTestSms(formData: FormData) {
     );
   }
 
-  const shop = await getShopConfig();
+  const [shop, unavailableTimes] = await Promise.all([
+    getShopConfig(),
+    tmpl.siteBinding === "unavailable" ? getUnavailableTimes(iranToday()) : Promise.resolve([]),
+  ]);
+
+  const resolved = resolveTemplateSiteFields(tmpl, {
+    shop,
+    unavailableTimes,
+    siteItemId,
+  });
+
   const opts = {
     shopName: shop.name,
     persianDate: formatPersianDate(iranToday()),
-    shopUrl: "muucut.ir",
+    shopUrl: SMS_SITE_URL,
   };
   const testRecipient = { phone: targetPhone, name: "مدیر سالن" };
 
   let res: { ok: boolean; error?: string };
   if (sendMode === "pattern") {
-    res = await sendDirectPatternSms(targetPhone, patternName, {
-      token: interpolateSmsTemplate(patternToken || "{نام}", testRecipient, opts),
-      ...(patternToken2 && { token2: interpolateSmsTemplate(patternToken2, testRecipient, opts) }),
-      ...(patternToken3 && { token3: interpolateSmsTemplate(patternToken3, testRecipient, opts) }),
-      ...(patternToken10 && { token10: interpolateSmsTemplate(patternToken10, testRecipient, opts) }),
-      ...(patternToken20 && { token20: interpolateSmsTemplate(patternToken20, testRecipient, opts) }),
+    const effectivePatternName = patternNameInput || tmpl.defaultPatternName;
+    const t = resolved.tokensWithSiteFields;
+    res = await sendDirectPatternSms(targetPhone, effectivePatternName, {
+      token: interpolateSmsTemplate(t.token, testRecipient, opts),
+      ...(t.token2 && { token2: interpolateSmsTemplate(t.token2, testRecipient, opts) }),
+      ...(t.token3 && { token3: interpolateSmsTemplate(t.token3, testRecipient, opts) }),
+      ...(t.token10 && { token10: interpolateSmsTemplate(t.token10, testRecipient, opts) }),
+      ...(t.token20 && { token20: interpolateSmsTemplate(t.token20, testRecipient, opts) }),
     });
   } else {
-    const interpolated = interpolateSmsTemplate(message, { phone: targetPhone, name: "مدیر سالن (تست)" }, opts);
+    const interpolated = interpolateSmsTemplate(
+      resolved.bodyWithSiteFields,
+      { phone: targetPhone, name: "مدیر سالن (تست)" },
+      opts
+    );
     res = await sendDirectSms(targetPhone, interpolated);
   }
   revalidatePath("/admin");
@@ -1191,11 +1212,6 @@ export async function createAdminAppointment(formData: FormData): Promise<AdminA
   }
 
   after(async () => {
-    const shop = await getShopConfig().catch(() => null);
-    const shopName = shop?.name ?? "آرایشگاه";
-    const serviceTitle = getServiceName(service);
-    const persianDate = formatPersianDate(date);
-
     await Promise.allSettled([
       sql`
         INSERT INTO customers (
@@ -1235,10 +1251,15 @@ export async function createAdminAppointment(formData: FormData): Promise<AdminA
       }),
       ...(sendSms
         ? [
-            sendDirectSms(
+            notifyBooking({
+              publicId,
+              service,
+              date,
+              time,
+              name,
               phone,
-              `${name} عزیز، نوبت ${serviceTitle} شما در ${shopName} برای ${persianDate} ساعت ${time} ثبت شد.\nلغو یا جزئیات: muucut.ir/success?id=${publicId}`
-            ),
+              notifyBarber: false,
+            }),
           ]
         : []),
     ]);

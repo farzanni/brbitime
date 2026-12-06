@@ -17,6 +17,7 @@ export async function notifyBooking(input: {
   time: string;
   name: string;
   phone: string;
+  notifyBarber?: boolean;
 }): Promise<void> {
   const serviceTitle = SERVICE_NAMES[input.service] ?? input.service;
 
@@ -27,6 +28,7 @@ export async function notifyBooking(input: {
       serviceName: serviceTitle,
       date: input.date,
       time: input.time,
+      notifyBarber: input.notifyBarber,
     });
   } catch (error) {
     console.error("[Notify] SMS booking dispatch error:", error);

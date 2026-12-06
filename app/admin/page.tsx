@@ -988,6 +988,8 @@ export default async function AdminPage({
             broadcasts={smsBroadcasts}
             defaultBarberPhone={getBarberPhones()[0] || "09376802989"}
             shopName={shop.name}
+            shop={shop}
+            unavailableTimes={unavailableTimes}
             initialPreselectedPhone={phone}
             error={error}
             sentCount={sent}

@@ -7,6 +7,12 @@ import {
   sanitizeLookupToken,
   sanitizeLookupSpacedToken,
 } from "@/lib/sms";
+import {
+  PREPACKED_SMS_TEMPLATES,
+  getSmsTemplateById,
+  resolveTemplateSiteFields,
+} from "@/lib/sms-templates";
+import { DEFAULT_SERVICES, DEFAULT_PRODUCTS, DEFAULT_EVENTS } from "@/lib/shop";
 
 describe("SMS Part Calculation", () => {
   it("calculates Persian single-part message up to 70 chars", () => {
@@ -41,14 +47,14 @@ describe("SMS Part Calculation", () => {
 });
 
 describe("SMS Template Interpolation", () => {
-  it("replaces customer name when provided", () => {
+  it("replaces customer name when provided and defaults site URL to moocutt.ir", () => {
     const template = "سلام {نام} عزیز، دلتنگتیم! در {سالن} منتظرت هستیم. سایت: {سایت}";
     const output = interpolateSmsTemplate(
       template,
       { phone: "09121111111", name: "محمدرضا" },
-      { shopName: "مو کات", shopUrl: "muucut.ir" }
+      { shopName: "مو کات" }
     );
-    expect(output).toBe("سلام محمدرضا عزیز، دلتنگتیم! در مو کات منتظرت هستیم. سایت: muucut.ir");
+    expect(output).toBe("سلام محمدرضا عزیز، دلتنگتیم! در مو کات منتظرت هستیم. سایت: moocutt.ir");
   });
 
   it("falls back gracefully when customer name is empty", () => {
@@ -94,5 +100,70 @@ describe("Kavenegar Lookup Token Sanitization", () => {
     expect(sanitizeLookupSpacedToken("یک دو سه چهار پنج شش هفت", 5)).toBe(
       "یک دو سه چهار پنج شش.هفت"
     );
+  });
+});
+
+describe("Prepacked SMS Templates Registry", () => {
+  const mockShop = {
+    name: "مو کات",
+    phone: "09376802989",
+    address: "تهران، خیابان ولیعصر",
+    birthdayPromoText: "۵۰٪ تخفیف ویژه هفته تولد شما",
+    services: DEFAULT_SERVICES,
+    products: DEFAULT_PRODUCTS,
+    events: DEFAULT_EVENTS,
+  };
+
+  it("exposes unique template ids and covers missing customers & site bindings", () => {
+    const ids = PREPACKED_SMS_TEMPLATES.map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(getSmsTemplateById("missing-30")?.recommendedFilter).toBe("inactive_30");
+    expect(getSmsTemplateById("missing-60")?.recommendedFilter).toBe("inactive_60");
+    expect(getSmsTemplateById("non-existent-custom-template")).toBeUndefined();
+  });
+
+  it("resolves live site event, product, service, and unavailable fields into templates", () => {
+    const eventTmpl = getSmsTemplateById("site-event")!;
+    const resolvedEvent = resolveTemplateSiteFields(eventTmpl, {
+      shop: mockShop,
+      siteItemId: DEFAULT_EVENTS[0].id,
+    });
+    expect(resolvedEvent.bodyWithSiteFields).toContain(DEFAULT_EVENTS[0].title);
+    expect(resolvedEvent.tokensWithSiteFields.token20).toContain(DEFAULT_EVENTS[0].title);
+    expect(resolvedEvent.selectedSiteLabel).toBe(DEFAULT_EVENTS[0].title);
+
+    const productTmpl = getSmsTemplateById("site-product")!;
+    const resolvedProduct = resolveTemplateSiteFields(productTmpl, {
+      shop: mockShop,
+      siteItemId: DEFAULT_PRODUCTS[1].id,
+    });
+    expect(resolvedProduct.bodyWithSiteFields).toContain(DEFAULT_PRODUCTS[1].title);
+    expect(resolvedProduct.bodyWithSiteFields).toContain(DEFAULT_PRODUCTS[1].price);
+    expect(resolvedProduct.tokensWithSiteFields.token20).toContain(DEFAULT_PRODUCTS[1].title);
+
+    const serviceTmpl = getSmsTemplateById("site-service")!;
+    const resolvedService = resolveTemplateSiteFields(serviceTmpl, {
+      shop: mockShop,
+      siteItemId: DEFAULT_SERVICES[2].id,
+    });
+    expect(resolvedService.bodyWithSiteFields).toContain(DEFAULT_SERVICES[2].name);
+    expect(resolvedService.tokensWithSiteFields.token20).toContain(DEFAULT_SERVICES[2].name);
+
+    const holidayTmpl = getSmsTemplateById("situation-holiday-notice")!;
+    const resolvedHoliday = resolveTemplateSiteFields(holidayTmpl, {
+      shop: mockShop,
+      unavailableTimes: [
+        {
+          id: 99,
+          date: "2026-12-10",
+          time: "all-day",
+          note: "مرخصی",
+          created_at: "2026-12-06T00:00:00Z",
+        },
+      ],
+    });
+    expect(resolvedHoliday.bodyWithSiteFields).toContain("کل روز");
+    expect(resolvedHoliday.bodyWithSiteFields).toContain("مرخصی");
+    expect(resolvedHoliday.tokensWithSiteFields.token20).toContain("مرخصی");
   });
 });

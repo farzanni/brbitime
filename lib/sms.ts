@@ -1,12 +1,15 @@
 import { SHOP } from "@/lib/shop";
 import { formatPersianDate, normalizeDigits } from "@/lib/booking";
 
+export const SMS_SITE_URL = process.env.SMS_SITE_URL?.trim() || "moocutt.ir";
+
 export interface BookingSmsPayload {
   customerName: string;
   customerPhone: string;
   serviceName: string;
   date: string;
   time: string;
+  notifyBarber?: boolean;
 }
 
 export type SmsProvider = "kavenegar" | "farazsms" | "mock";
@@ -235,8 +238,9 @@ export async function sendBookingSms(payload: BookingSmsPayload): Promise<void> 
 
   const formattedDate = formatPersianDate(payload.date);
 
-  const customerMessage = `سلام ${payload.customerName} عزیز، نوبت شما در ${shopName} برای خدمت ${payload.serviceName} در تاریخ ${formattedDate} ساعت ${payload.time} با موفقیت ثبت شد.`;
+  const customerMessage = `سلام ${payload.customerName} عزیز، نوبت شما در سالن ${shopName} برای خدمت ${payload.serviceName} در تاریخ ${formattedDate} ساعت ${payload.time} با موفقیت ثبت شد.\nمشاهده یا لغو نوبت: ${SMS_SITE_URL}/my`;
   const barberMessage = `نوبت جدید: ${payload.customerName} | ${payload.serviceName} | ${formattedDate} ساعت ${payload.time} | تماس: ${payload.customerPhone}`;
+  const shouldNotifyBarber = payload.notifyBarber !== false;
 
   try {
     if (provider === "kavenegar") {
@@ -247,24 +251,26 @@ export async function sendBookingSms(payload: BookingSmsPayload): Promise<void> 
       // 1. Send SMS to customer
       if (template) {
         await sendKavenegarLookup(apiKey, payload.customerPhone, template, {
-          token: payload.customerName,
-          token2: formattedDate,
-          token3: payload.time,
+          token: payload.time,
+          token10: payload.customerName,
+          token20: `${formattedDate} - ${payload.serviceName}`,
         });
       } else {
         await sendKavenegarSms(apiKey, payload.customerPhone, customerMessage, sender);
       }
 
       // 2. Notify Barber
-      for (const barberPhone of barberPhones) {
-        if (barberTemplate) {
-          await sendKavenegarLookup(apiKey, barberPhone, barberTemplate, {
-            token: payload.customerName,
-            token2: `${formattedDate}-${payload.time}`,
-            token3: payload.customerPhone,
-          });
-        } else {
-          await sendKavenegarSms(apiKey, barberPhone, barberMessage, sender);
+      if (shouldNotifyBarber) {
+        for (const barberPhone of barberPhones) {
+          if (barberTemplate) {
+            await sendKavenegarLookup(apiKey, barberPhone, barberTemplate, {
+              token: payload.customerPhone,
+              token10: payload.customerName,
+              token20: `${formattedDate} ساعت ${payload.time} (${payload.serviceName})`,
+            });
+          } else {
+            await sendKavenegarSms(apiKey, barberPhone, barberMessage, sender);
+          }
         }
       }
     } else if (provider === "farazsms") {
@@ -309,25 +315,29 @@ export async function sendBookingSms(payload: BookingSmsPayload): Promise<void> 
       }
 
       // Notify Barber
-      for (const barberPhone of barberPhones) {
-        await fetch("https://edge.ippanel.com/api/v1/sms/send/webservice/single", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `AccessKey ${apiKey}`,
-          },
-          body: JSON.stringify({
-            recipient: [barberPhone],
-            sender: originPhone,
-            message: barberMessage,
-          }),
-          signal: AbortSignal.timeout(8000),
-        });
+      if (shouldNotifyBarber) {
+        for (const barberPhone of barberPhones) {
+          await fetch("https://edge.ippanel.com/api/v1/sms/send/webservice/single", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `AccessKey ${apiKey}`,
+            },
+            body: JSON.stringify({
+              recipient: [barberPhone],
+              sender: originPhone,
+              message: barberMessage,
+            }),
+            signal: AbortSignal.timeout(8000),
+          });
+        }
       }
     } else {
       console.log(`[SMS MOCK] Customer (${payload.customerPhone}): ${customerMessage}`);
-      for (const barberPhone of barberPhones) {
-        console.log(`[SMS MOCK] Barber (${barberPhone}): ${barberMessage}`);
+      if (shouldNotifyBarber) {
+        for (const barberPhone of barberPhones) {
+          console.log(`[SMS MOCK] Barber (${barberPhone}): ${barberMessage}`);
+        }
       }
     }
   } catch (err) {
@@ -352,7 +362,7 @@ export async function sendAppointmentReminderSms(payload: ReminderSmsPayload): P
   const shopName = SHOP.name || "مو کات";
   const sender = getSmsSender();
 
-  const customerMessage = `سلام ${payload.customerName} عزیز،\nیادآوری: نوبت شما در ${shopName} تا حدود ۳۰ دقیقه دیگر (ساعت ${payload.time}) برای خدمت ${payload.serviceName} می‌باشد. منتظر دیدارتان هستیم.`;
+  const customerMessage = `سلام ${payload.customerName} عزیز،\nیادآوری نوبت: زمان حضور شما در سالن ${shopName} تا ۳۰ دقیقه دیگر (ساعت ${payload.time}) برای خدمت ${payload.serviceName} می‌باشد. منتظر دیدارتان هستیم.\n${SMS_SITE_URL}`;
 
   try {
     if (provider === "kavenegar") {
@@ -361,9 +371,9 @@ export async function sendAppointmentReminderSms(payload: ReminderSmsPayload): P
 
       if (template) {
         const res = await sendKavenegarLookup(apiKey, payload.customerPhone, template, {
-          token: payload.customerName,
-          token2: payload.time,
-          token3: shopName,
+          token: payload.time,
+          token10: payload.customerName,
+          token20: payload.serviceName,
         });
         return res.ok;
       } else {
@@ -447,9 +457,9 @@ export async function sendCancellationSms(payload: CancellationSmsPayload): Prom
       for (const phone of barberPhones) {
         if (cancelTemplate) {
           await sendKavenegarLookup(apiKey, phone, cancelTemplate, {
-            token: payload.customerName,
-            token2: `${formattedDate}-${payload.time}`,
-            token3: payload.customerPhone,
+            token: payload.customerPhone,
+            token10: payload.customerName,
+            token20: `${formattedDate} ساعت ${payload.time} (${payload.serviceName})`,
           });
         } else {
           await sendKavenegarSms(apiKey, phone, message, sender);

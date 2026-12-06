@@ -95,7 +95,7 @@ export function interpolateSmsTemplate(
 ): string {
   const shopName = options?.shopName || "سالن پیرایش";
   const dateStr = options?.persianDate || "";
-  const shopUrl = options?.shopUrl || "muucut.ir";
+  const shopUrl = options?.shopUrl || "moocutt.ir";
   const cleanName = recipient.name?.trim();
 
   let text = template;
@@ -269,6 +269,7 @@ export interface BroadcastPatternConfig {
 export async function sendBroadcastCampaign(params: {
   recipients: SmsRecipient[];
   template: string;
+  bodyTemplate?: string;
   filterName: string;
   shopName?: string;
   shopUrl?: string;
@@ -285,8 +286,9 @@ export async function sendBroadcastCampaign(params: {
     error?: string;
   }>;
 }> {
-  const { recipients, template, filterName, shopName, shopUrl, patternConfig } = params;
+  const { recipients, template, bodyTemplate, filterName, shopName, shopUrl, patternConfig } = params;
   const persianTodayStr = formatPersianDate(iranToday());
+  const effectiveBody = bodyTemplate || template;
 
   const details = await pMap(
     recipients,
@@ -326,7 +328,7 @@ export async function sendBroadcastCampaign(params: {
         };
         res = await sendDirectPatternSms(cleanPhone, patternConfig.templateName.trim(), tokens);
       } else {
-        const personalizedMessage = interpolateSmsTemplate(template, recipient, opts);
+        const personalizedMessage = interpolateSmsTemplate(effectiveBody, recipient, opts);
         res = await sendDirectSms(cleanPhone, personalizedMessage);
       }
 
