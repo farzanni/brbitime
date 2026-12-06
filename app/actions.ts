@@ -17,6 +17,7 @@ import {
   getSlotsForService,
   isSlotPast,
   formatPersianDate,
+  getServiceName,
 } from "@/lib/booking";
 import {
   adminPasswordMatches,
@@ -848,6 +849,181 @@ export async function sendAdminTestSms(formData: FormData) {
   } else {
     redirect(`/admin?tab=sms&test_error=${encodeURIComponent(res.error || "خطای ارسال")}`);
   }
+}
+
+export interface AdminAppointmentResult {
+  ok: boolean;
+  error?: string;
+  publicId?: string;
+}
+
+/** Admin: Create a custom phone or walk-in reservation from the barber desk */
+export async function createAdminAppointment(formData: FormData): Promise<AdminAppointmentResult> {
+  if (!(await isAdmin())) {
+    return { ok: false, error: "نشست مدیریت منقضی شده است. لطفاً دوباره وارد شوید." };
+  }
+
+  const service = String(formData.get("service") ?? "").trim();
+  const date = String(formData.get("date") ?? "").trim();
+  const time = toPersianDigits(String(formData.get("time") ?? "").trim());
+  const name = String(formData.get("name") ?? "").trim();
+  const phone = cleanIranPhone(String(formData.get("phone") ?? ""));
+  const notes = String(formData.get("notes") ?? "").trim().slice(0, 300);
+  const sendSms = formData.get("sendSms") === "true";
+
+  if (!SERVICES.some((item) => item.id === service)) {
+    return { ok: false, error: "لطفاً نوع خدمت را انتخاب کنید." };
+  }
+
+  const isHaircut = isHaircutService(service);
+  if (!TIME_SLOTS.some((slot) => slot === time)) {
+    return { ok: false, error: "ساعت انتخاب‌شده معتبر نیست." };
+  }
+  if (isHaircut && !time.endsWith(":۰۰")) {
+    return { ok: false, error: "برای اصلاح مو فقط ساعت‌های رُند قابل انتخاب هستند." };
+  }
+  if (!isHaircut && !OTHER_SLOT_MINUTES.some((m) => time.endsWith(m))) {
+    return { ok: false, error: "ساعت انتخاب‌شده برای این خدمت معتبر نیست." };
+  }
+
+  const today = iranToday();
+  const maxDate = getIranDateTime(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000)).date;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today || date > maxDate) {
+    return { ok: false, error: "تاریخ انتخابی باید از امروز تا ۹۰ روز آینده باشد." };
+  }
+
+  if (name.length < 2 || name.length > 80) {
+    return { ok: false, error: "نام مشتری باید بین ۲ تا ۸۰ حرف باشد." };
+  }
+
+  if (!/^09\d{9}$/.test(phone)) {
+    return { ok: false, error: "شماره موبایل معتبر نیست (مثال: 09123456789)." };
+  }
+
+  const sql = getSql();
+
+  const [existingAppts, unavailableRows] = await Promise.all([
+    sql`
+      SELECT appointment_time, service
+      FROM appointments
+      WHERE appointment_date = ${date}
+        AND status = 'booked'
+    `,
+    sql`
+      SELECT time, note
+      FROM unavailable_times
+      WHERE date = ${date}
+    `.catch(() => []),
+  ]);
+
+  const availableSlots = getSlotsForService(
+    service,
+    existingAppts.map((r) => ({
+      time: String(r.appointment_time),
+      service: String(r.service),
+    })),
+    unavailableRows.map((r) => ({
+      time: String(r.time),
+      note: r.note ? String(r.note) : null,
+    })),
+    date
+  );
+
+  const slotStatus = availableSlots.find((s) => s.time === time);
+  if (!slotStatus || slotStatus.isBooked) {
+    if (slotStatus?.isUnavailable) {
+      return { ok: false, error: "این ساعت در لیست زمان‌های عدم حضور مسدود شده است." };
+    }
+    return { ok: false, error: "این ساعت قبلاً رزرو شده یا ظرفیت آن تکمیل است." };
+  }
+
+  const publicId = randomUUID();
+
+  try {
+    await sql`
+      INSERT INTO appointments (
+        public_id,
+        service,
+        appointment_date,
+        appointment_time,
+        customer_name,
+        phone
+      )
+      VALUES (
+        ${publicId},
+        ${service},
+        ${date},
+        ${time},
+        ${name},
+        ${phone}
+      )
+    `;
+  } catch (error) {
+    const dbError = error as { code?: string };
+    if (dbError.code === "23505") {
+      return { ok: false, error: "این ساعت هم‌اکنون توسط مشتری دیگری رزرو شد." };
+    }
+    console.error("[createAdminAppointment] Insert error:", error);
+    return { ok: false, error: "خطا در ثبت نوبت. لطفاً دوباره تلاش کنید." };
+  }
+
+  after(async () => {
+    const shop = await getShopConfig().catch(() => null);
+    const shopName = shop?.name ?? "آرایشگاه";
+    const serviceTitle = getServiceName(service);
+    const persianDate = formatPersianDate(date);
+
+    await Promise.allSettled([
+      sql`
+        INSERT INTO customers (
+          phone,
+          name,
+          notes,
+          total_visits,
+          last_visit_at,
+          updated_at
+        )
+        VALUES (
+          ${phone},
+          ${name},
+          ${notes || null},
+          1,
+          NOW(),
+          NOW()
+        )
+        ON CONFLICT (phone) DO UPDATE
+        SET
+          name = EXCLUDED.name,
+          notes = COALESCE(NULLIF(${notes}, ''), customers.notes),
+          total_visits = customers.total_visits + 1,
+          last_visit_at = NOW(),
+          updated_at = NOW()
+      `,
+      recordAnalyticsEvent({
+        eventName: "booking_success",
+        eventData: {
+          publicId,
+          service,
+          date,
+          time,
+          name,
+          source: "admin_desk",
+        },
+      }),
+      ...(sendSms
+        ? [
+            sendDirectSms(
+              phone,
+              `${name} عزیز، نوبت ${serviceTitle} شما در ${shopName} برای ${persianDate} ساعت ${time} ثبت شد.\nلغو یا جزئیات: muucut.ir/success?id=${publicId}`
+            ),
+          ]
+        : []),
+    ]);
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/");
+  return { ok: true, publicId };
 }
 
 

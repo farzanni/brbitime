@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getSql } from "@/lib/db";
-import { iranToday, formatPersianDate, getServiceName, toPersianDigits } from "@/lib/booking";
+import { iranToday, formatPersianDate, toPersianDigits } from "@/lib/booking";
 import { isAdmin } from "@/lib/admin";
 import { getShopConfig } from "@/lib/shop";
 import { checkBirthdayStatus } from "@/lib/birthday";
@@ -9,7 +9,6 @@ import { getBarberPhones } from "@/lib/sms";
 import { getCustomersForSms, getSmsBroadcasts } from "@/lib/sms-broadcast";
 import BrandLogo from "../BrandLogo";
 import {
-  cancelAppointment,
   loginAdmin,
   logoutAdmin,
   updateShopSettings,
@@ -19,7 +18,6 @@ import {
   deleteEvent,
   updateCustomerNote,
   deleteUnavailableTime,
-  triggerManualReminders,
 } from "../actions";
 import {
   Calendar,
@@ -34,19 +32,18 @@ import {
   Trash2,
   Plus,
   LogOut,
-  Scissors,
   CheckCircle,
   FileText,
   BarChart3,
   CalendarOff,
   Ban,
   AlertCircle,
-  Bell,
   MessageSquare,
 } from "lucide-react";
 import AnalyticsView from "./AnalyticsView";
 import AdminUnavailableForm from "./AdminUnavailableForm";
 import AdminSmsSection from "./AdminSmsSection";
+import AdminDeskPanel, { type DeskAppointment } from "./AdminDeskPanel";
 import { getBusinessAnalytics, type TimeRange } from "@/lib/analytics";
 import { getUnavailableTimes } from "@/lib/unavailable";
 
@@ -59,17 +56,6 @@ export const metadata: Metadata = {
 };
 
 export const dynamic = "force-dynamic";
-
-type Appointment = {
-  id: number;
-  service: string;
-  appointment_date: string;
-  appointment_time: string;
-  customer_name: string;
-  phone: string;
-  customer_birthday?: string | null;
-  reminder_sent_at?: string | null;
-};
 
 type Customer = {
   id: number;
@@ -162,11 +148,29 @@ export default async function AdminPage({
   }
 
   const sql = getSql();
+  const todayStr = iranToday();
   const [appointments, customers, shop, unavailableTimes, smsCustomers, smsBroadcasts] = await Promise.all([
-    (sql`SELECT id, service, appointment_date::text AS appointment_date, appointment_time, customer_name, phone, customer_birthday, reminder_sent_at FROM appointments WHERE status = 'booked' AND appointment_date >= ${iranToday()} ORDER BY appointment_date, appointment_time` as unknown as Promise<Appointment[]>),
+    (sql`
+      SELECT
+        a.id,
+        a.service,
+        a.appointment_date::text AS appointment_date,
+        a.appointment_time,
+        a.customer_name,
+        a.phone,
+        a.customer_birthday,
+        a.reminder_sent_at,
+        c.notes AS customer_notes,
+        c.total_visits AS customer_total_visits
+      FROM appointments a
+      LEFT JOIN customers c ON c.phone = a.phone
+      WHERE a.status = 'booked'
+        AND a.appointment_date >= ${todayStr}
+      ORDER BY a.appointment_date, a.appointment_time
+    ` as unknown as Promise<DeskAppointment[]>),
     (sql`SELECT id, phone, name, birthday, notes, total_visits, last_visit_at, created_at FROM customers ORDER BY last_visit_at DESC NULLS LAST, id DESC` as unknown as Promise<Customer[]>),
     getShopConfig(),
-    getUnavailableTimes(iranToday()),
+    getUnavailableTimes(todayStr),
     tab === "sms" ? getCustomersForSms() : Promise.resolve([]),
     tab === "sms" ? getSmsBroadcasts() : Promise.resolve([]),
   ]);
@@ -176,39 +180,39 @@ export default async function AdminPage({
 
   return (
     <main dir="rtl" className="min-h-screen bg-neutral-950 text-white selection:bg-amber-400 selection:text-neutral-950">
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         {/* Admin Header */}
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-neutral-800 pb-6">
+        <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-neutral-800/80 pb-5">
           <div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-3">
               <BrandLogo size="sm" />
-              <h1 className="text-2xl font-black">{shop.name}</h1>
-              <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-xs text-amber-400">
-                پنل آرایشگر
+              <h1 className="text-2xl sm:text-3xl font-black tracking-tight">{shop.name}</h1>
+              <span className="rounded-lg border border-amber-400/25 bg-amber-400/10 px-2.5 py-0.5 text-xs font-bold text-amber-300">
+                میز کار آرایشگر
               </span>
             </div>
             <p className="mt-1 text-xs text-neutral-400">
-              مدیریت نوبت‌ها، ساعت‌ها، محصولات و محتوای سایت
+              پنل مدیریت نوبت‌های حضوری و آنلاین، مشتریان و تنظیمات سالن
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <Link
               href="/"
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-xl border border-neutral-800 bg-neutral-900 px-3.5 py-2 text-xs text-neutral-300 hover:border-neutral-700 transition"
+              className="rounded-xl border border-neutral-800 bg-neutral-900 px-4 py-2 text-xs font-semibold text-neutral-200 hover:border-neutral-700 hover:text-white transition"
             >
               مشاهده سایت
             </Link>
             <form action={logoutAdmin}>
-              <button className="flex items-center gap-1 rounded-xl border border-red-500/20 bg-red-500/10 px-3.5 py-2 text-xs text-red-400 hover:bg-red-500/20 transition">
+              <button className="flex items-center gap-1.5 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-400 hover:bg-red-500/20 transition">
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 خروج
               </button>
             </form>
           </div>
-        </div>
+        </header>
 
         {/* Tab Navigation */}
         <nav aria-label="بخش‌های پنل مدیریت" className="mb-8 flex flex-wrap gap-2 border-b border-neutral-800 pb-3">
@@ -321,127 +325,19 @@ export default async function AdminPage({
           </div>
         )}
 
-        {/* TAB 1: Appointments */}
+        {/* TAB 1: Appointments & Desk Panel */}
         {tab === "appointments" && (
-          <section className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-bold">لیست نوبت‌های پیش‌رو</h2>
-                <p className="text-xs text-neutral-400">
-                  سیستم به‌طور خودکار ۳۰ دقیقه قبل از هر نوبت، پیامک یادآوری به مشتری ارسال می‌کند.
-                </p>
-              </div>
-              <form action={triggerManualReminders}>
-                <button
-                  type="submit"
-                  className="flex items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-2 text-xs font-semibold text-amber-300 hover:bg-amber-400/20 active:scale-95 transition"
-                >
-                  <Bell className="h-3.5 w-3.5" />
-                  بررسی و ارسال فوری یادآوری‌ها
-                </button>
-              </form>
-            </div>
-
-            {appointments.length === 0 ? (
-              <div className="rounded-3xl border border-dashed border-neutral-800 bg-neutral-900/30 p-12 text-center text-sm text-neutral-500">
-                در حال حاضر نوبت فعالی ثبت نشده است.
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {appointments.map((appointment) => {
-                  const service = getServiceName(appointment.service);
-
-                  return (
-                    <article
-                      key={appointment.id}
-                      className="rounded-3xl border border-neutral-800/80 bg-neutral-900/70 p-5 backdrop-blur-sm transition hover:border-neutral-700"
-                    >
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="space-y-2">
-                          <div className="flex items-center gap-2">
-                            <User className="h-4 w-4 text-amber-400" />
-                            <h3 className="font-bold text-white text-base">
-                              {appointment.customer_name}
-                            </h3>
-                          </div>
-
-                          <div className="flex items-center gap-2 text-xs text-neutral-400">
-                            <Scissors className="h-3.5 w-3.5 text-neutral-500" />
-                            <span>{service}</span>
-                          </div>
-
-                          <div className="flex items-center gap-2 font-mono text-xs text-amber-300">
-                            <Clock className="h-3.5 w-3.5 text-amber-400" />
-                            <span>{formatPersianDate(appointment.appointment_date)}</span>
-                            <span>•</span>
-                            <span>ساعت {appointment.appointment_time}</span>
-                          </div>
-
-                          <div className="flex items-center gap-2 text-xs text-neutral-400">
-                            <Phone className="h-3.5 w-3.5 text-neutral-500" />
-                            <a
-                              href={`tel:${appointment.phone}`}
-                              dir="ltr"
-                              className="font-mono hover:text-white transition"
-                            >
-                              {appointment.phone}
-                            </a>
-                          </div>
-
-                          {(() => {
-                            const bStatus = appointment.customer_birthday
-                              ? checkBirthdayStatus(appointment.customer_birthday, appointment.appointment_date)
-                              : null;
-                            if (!bStatus) return null;
-
-                            if (bStatus.isBirthdayWeek) {
-                              return (
-                                <div className="flex items-center gap-1.5 rounded-xl border border-purple-500/40 bg-purple-500/20 px-3 py-1.5 text-xs text-purple-200 font-bold animate-pulse">
-                                  <Sparkles className="h-3.5 w-3.5 text-purple-300" />
-                                  <span>🎂 هفته تولد مشتری ({bStatus.formattedDate}) — شامل ۵۰٪ تخفیف</span>
-                                </div>
-                              );
-                            }
-
-                            return (
-                              <div className="flex items-center gap-2 rounded-xl bg-neutral-800/60 border border-neutral-800 px-2.5 py-1 text-xs text-neutral-300">
-                                <Gift className="h-3.5 w-3.5 text-purple-400" aria-hidden="true" />
-                                <span>تولد مشتری: {toPersianDigits(bStatus.formattedDate)}</span>
-                              </div>
-                            );
-                          })()}
-
-                          <div className="flex items-center gap-2 pt-0.5">
-                            {appointment.reminder_sent_at ? (
-                              <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300">
-                                <CheckCircle className="h-3 w-3 text-emerald-400" aria-hidden="true" />
-                                پیامک یادآوری ارسال شد
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-800 bg-neutral-800/60 px-2.5 py-1 text-[11px] text-neutral-300">
-                                <Bell className="h-3 w-3 text-amber-400/80" aria-hidden="true" />
-                                ارسال پیامک ۳۰ دقیقه قبل
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <form action={cancelAppointment}>
-                          <input type="hidden" name="id" value={appointment.id} />
-                          <button
-                            type="submit"
-                            className="rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-1.5 text-xs text-red-400 hover:bg-red-500/20 transition"
-                          >
-                            لغو نوبت
-                          </button>
-                        </form>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-          </section>
+          <AdminDeskPanel
+            appointments={appointments}
+            customers={customers.map((c) => ({
+              id: c.id,
+              name: c.name,
+              phone: c.phone,
+              notes: c.notes,
+              total_visits: c.total_visits,
+            }))}
+            todayDate={todayStr}
+          />
         )}
 
         {/* TAB 2: Customers Database */}
