@@ -46,6 +46,7 @@ interface AdminQuickBookModalProps {
   todayDate: string;
   customers: QuickBookCustomer[];
   initialDate?: string;
+  initialTime?: string;
 }
 
 function addDaysToYmd(ymd: string, days: number): string {
@@ -60,6 +61,7 @@ export default function AdminQuickBookModal({
   todayDate,
   customers,
   initialDate,
+  initialTime,
 }: AdminQuickBookModalProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -67,7 +69,7 @@ export default function AdminQuickBookModal({
   const [service, setService] = useState<string>(SERVICES[0]?.id ?? "haircut");
   const [date, setDate] = useState<string>(initialDate || todayDate);
   const [showFullCalendar, setShowFullCalendar] = useState(false);
-  const [selectedTime, setSelectedTime] = useState<string>("");
+  const [selectedTime, setSelectedTime] = useState<string>(initialTime || "");
   const [name, setName] = useState<string>("");
   const [phone, setPhone] = useState<string>("");
   const [notes, setNotes] = useState<string>("");

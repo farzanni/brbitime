@@ -104,28 +104,36 @@ export default async function AdminPage({
     return (
       <main
         dir="rtl"
-        className="flex min-h-screen items-center justify-center bg-neutral-950 p-5 text-white selection:bg-amber-400 selection:text-neutral-950"
+        className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#040406] p-5 text-white selection:bg-amber-400 selection:text-neutral-950"
       >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(251,191,36,0.12),transparent_50%),radial-gradient(ellipse_at_bottom_left,rgba(255,255,255,0.04),transparent_55%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 opacity-40 [background-image:radial-gradient(rgba(255,255,255,0.08)_1px,transparent_1px)] [background-size:28px_28px]"
+        />
         <form
           action={loginAdmin}
-          className="w-full max-w-sm space-y-5 rounded-3xl border border-neutral-800 bg-neutral-900/90 p-8 shadow-2xl backdrop-blur-md"
+          className="relative w-full max-w-sm space-y-5 rounded-[32px] border border-white/[0.1] bg-white/[0.03] p-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_30px_80px_rgba(0,0,0,0.75)] backdrop-blur-2xl"
         >
           <div className="text-center">
             <div className="mx-auto mb-3 flex justify-center">
               <BrandLogo size="md" />
             </div>
-            <h1 className="text-xl font-bold">ورود آرایشگر</h1>
-            <p className="mt-1 text-xs text-neutral-400">برای مدیریت نوبت‌ها و وبسایت وارد شوید</p>
+            <h1 className="text-2xl font-black tracking-tight">میز کار آرایشگر</h1>
+            <p className="mt-1.5 text-xs text-neutral-400">برای مدیریت نوبت‌ها و وبسایت وارد شوید</p>
           </div>
 
           {error === "login" && (
-            <div role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-center text-xs text-red-400">
+            <div role="alert" className="rounded-2xl border border-red-500/25 bg-red-500/10 p-3 text-center text-xs text-red-300">
               رمز عبور اشتباه است.
             </div>
           )}
 
           <div>
-            <label htmlFor="admin-password" className="mb-1 block text-xs text-neutral-300">
+            <label htmlFor="admin-password" className="mb-1.5 block text-xs font-medium text-neutral-300">
               رمز عبور مدیریت
             </label>
             <input
@@ -135,12 +143,12 @@ export default async function AdminPage({
               name="password"
               autoComplete="current-password"
               placeholder="••••••••"
-              className="w-full rounded-2xl border border-neutral-800 bg-neutral-950 p-4 text-center font-mono text-sm tracking-widest outline-none transition focus:border-amber-400 focus:ring-1 focus:ring-amber-400"
+              className="w-full rounded-2xl border border-white/[0.1] bg-neutral-950/90 p-4 text-center font-mono text-sm tracking-widest outline-none transition focus:border-amber-400 focus:ring-1 focus:ring-amber-400"
             />
           </div>
 
-          <button className="w-full rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 p-4 font-bold text-neutral-950 shadow-lg shadow-amber-500/20 transition hover:from-amber-300 hover:to-amber-400 active:scale-[0.99]">
-            ورود به پنل
+          <button className="w-full rounded-2xl bg-gradient-to-r from-amber-300 via-amber-400 to-amber-500 p-4 font-black text-neutral-950 shadow-[0_10px_30px_rgba(251,191,36,0.25)] transition hover:brightness-105 active:scale-[0.99]">
+            ورود به میز کار
           </button>
         </form>
       </main>
@@ -179,21 +187,40 @@ export default async function AdminPage({
   const analyticsData = tab === "analytics" ? await getBusinessAnalytics(validRange) : null;
 
   return (
-    <main dir="rtl" className="min-h-screen bg-neutral-950 text-white selection:bg-amber-400 selection:text-neutral-950">
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        {/* Admin Header */}
-        <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-neutral-800/80 pb-5">
-          <div>
-            <div className="flex items-center gap-3">
-              <BrandLogo size="sm" />
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight">{shop.name}</h1>
-              <span className="rounded-lg border border-amber-400/25 bg-amber-400/10 px-2.5 py-0.5 text-xs font-bold text-amber-300">
-                میز کار آرایشگر
-              </span>
+    <main
+      dir="rtl"
+      className="relative min-h-screen overflow-x-hidden bg-[#040406] text-white selection:bg-amber-400 selection:text-neutral-950"
+    >
+      {/* 2027 Studio Ambient Backdrop */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_80%_55%_at_80%_-10%,rgba(251,191,36,0.11),transparent_60%),radial-gradient(ellipse_60%_50%_at_10%_100%,rgba(16,185,129,0.05),transparent_55%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 opacity-35 [background-image:radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:32px_32px]"
+      />
+
+      <div className="relative mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">
+        {/* Studio Desk Header */}
+        <header className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-[28px] border border-white/[0.08] bg-white/[0.025] px-5 py-4 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_18px_45px_rgba(0,0,0,0.45)]">
+          <div className="flex items-center gap-3.5">
+            <BrandLogo size="sm" />
+            <div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-xl sm:text-2xl font-black tracking-tight">{shop.name}</h1>
+                <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-0.5 text-[11px] font-bold text-amber-300">
+                  میز کار آرایشگر
+                </span>
+                <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  همگام با سایت
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-neutral-400">
+                نمایش زنده صف مشتریان، ثبت رزرو تلفنی و مدیریت کامل سالن
+              </p>
             </div>
-            <p className="mt-1 text-xs text-neutral-400">
-              پنل مدیریت نوبت‌های حضوری و آنلاین، مشتریان و تنظیمات سالن
-            </p>
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -201,7 +228,7 @@ export default async function AdminPage({
               href="/"
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-xl border border-neutral-800 bg-neutral-900 px-4 py-2 text-xs font-semibold text-neutral-200 hover:border-neutral-700 hover:text-white transition"
+              className="rounded-xl border border-white/[0.08] bg-neutral-950/80 px-4 py-2 text-xs font-semibold text-neutral-200 hover:border-white/20 hover:text-white transition"
             >
               مشاهده سایت
             </Link>
@@ -214,28 +241,31 @@ export default async function AdminPage({
           </div>
         </header>
 
-        {/* Tab Navigation */}
-        <nav aria-label="بخش‌های پنل مدیریت" className="mb-8 flex flex-wrap gap-2 border-b border-neutral-800 pb-3">
+        {/* Glassmorphic Tab Dock */}
+        <nav
+          aria-label="بخش‌های پنل مدیریت"
+          className="mb-7 flex flex-wrap gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-2 backdrop-blur-md"
+        >
           <Link
             href="/admin?tab=appointments"
             aria-current={tab === "appointments" ? "page" : undefined}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${
               tab === "appointments"
-                ? "bg-amber-400 text-neutral-950"
-                : "text-neutral-300 hover:bg-neutral-900 hover:text-white"
+                ? "bg-gradient-to-r from-amber-300 to-amber-400 text-neutral-950 shadow-md shadow-amber-400/20"
+                : "text-neutral-300 hover:bg-white/[0.05] hover:text-white"
             }`}
           >
             <Calendar className="h-4 w-4" aria-hidden="true" />
-            نوبت‌ها و رزروها ({toPersianDigits(String(appointments.length))})
+            نوبت‌ها و میز کار ({toPersianDigits(String(appointments.length))})
           </Link>
 
           <Link
             href="/admin?tab=customers"
             aria-current={tab === "customers" ? "page" : undefined}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${
               tab === "customers"
-                ? "bg-amber-400 text-neutral-950"
-                : "text-neutral-300 hover:bg-neutral-900 hover:text-white"
+                ? "bg-gradient-to-r from-amber-300 to-amber-400 text-neutral-950 shadow-md shadow-amber-400/20"
+                : "text-neutral-300 hover:bg-white/[0.05] hover:text-white"
             }`}
           >
             <Users className="h-4 w-4" aria-hidden="true" />
@@ -245,10 +275,10 @@ export default async function AdminPage({
           <Link
             href="/admin?tab=sms"
             aria-current={tab === "sms" ? "page" : undefined}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${
               tab === "sms"
-                ? "bg-amber-400 text-neutral-950"
-                : "text-neutral-300 hover:bg-neutral-900 hover:text-white"
+                ? "bg-gradient-to-r from-amber-300 to-amber-400 text-neutral-950 shadow-md shadow-amber-400/20"
+                : "text-neutral-300 hover:bg-white/[0.05] hover:text-white"
             }`}
           >
             <MessageSquare className="h-4 w-4" aria-hidden="true" />
@@ -258,10 +288,10 @@ export default async function AdminPage({
           <Link
             href="/admin?tab=content"
             aria-current={tab === "content" ? "page" : undefined}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${
               tab === "content"
-                ? "bg-amber-400 text-neutral-950"
-                : "text-neutral-300 hover:bg-neutral-900 hover:text-white"
+                ? "bg-gradient-to-r from-amber-300 to-amber-400 text-neutral-950 shadow-md shadow-amber-400/20"
+                : "text-neutral-300 hover:bg-white/[0.05] hover:text-white"
             }`}
           >
             <Settings className="h-4 w-4" aria-hidden="true" />
@@ -271,10 +301,10 @@ export default async function AdminPage({
           <Link
             href="/admin?tab=schedule"
             aria-current={tab === "schedule" ? "page" : undefined}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${
               tab === "schedule"
-                ? "bg-amber-400 text-neutral-950"
-                : "text-neutral-300 hover:bg-neutral-900 hover:text-white"
+                ? "bg-gradient-to-r from-amber-300 to-amber-400 text-neutral-950 shadow-md shadow-amber-400/20"
+                : "text-neutral-300 hover:bg-white/[0.05] hover:text-white"
             }`}
           >
             <CalendarOff className="h-4 w-4" aria-hidden="true" />
@@ -284,10 +314,10 @@ export default async function AdminPage({
           <Link
             href={`/admin?tab=analytics&range=${validRange}`}
             aria-current={tab === "analytics" ? "page" : undefined}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${
               tab === "analytics"
-                ? "bg-amber-400 text-neutral-950"
-                : "text-neutral-300 hover:bg-neutral-900 hover:text-white"
+                ? "bg-gradient-to-r from-amber-300 to-amber-400 text-neutral-950 shadow-md shadow-amber-400/20"
+                : "text-neutral-300 hover:bg-white/[0.05] hover:text-white"
             }`}
           >
             <BarChart3 className="h-4 w-4" aria-hidden="true" />
