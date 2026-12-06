@@ -39,11 +39,13 @@ import {
   Ban,
   AlertCircle,
   MessageSquare,
+  Camera,
 } from "lucide-react";
 import AnalyticsView from "./AnalyticsView";
 import AdminUnavailableForm from "./AdminUnavailableForm";
 import AdminSmsSection from "./AdminSmsSection";
 import AdminDeskPanel, { type DeskAppointment } from "./AdminDeskPanel";
+import AdminGallerySection from "./AdminGallerySection";
 import { getBusinessAnalytics, type TimeRange } from "@/lib/analytics";
 import { getUnavailableTimes } from "@/lib/unavailable";
 
@@ -299,6 +301,19 @@ export default async function AdminPage({
           </Link>
 
           <Link
+            href="/admin?tab=gallery"
+            aria-current={tab === "gallery" ? "page" : undefined}
+            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${
+              tab === "gallery"
+                ? "bg-gradient-to-r from-amber-300 to-amber-400 text-neutral-950 shadow-md shadow-amber-400/20"
+                : "text-neutral-300 hover:bg-white/[0.05] hover:text-white"
+            }`}
+          >
+            <Camera className="h-4 w-4" aria-hidden="true" />
+            گالری تصاویر ({toPersianDigits(String(shop.gallery.length))})
+          </Link>
+
+          <Link
             href="/admin?tab=schedule"
             aria-current={tab === "schedule" ? "page" : undefined}
             className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${
@@ -343,6 +358,20 @@ export default async function AdminPage({
           <div className="mb-6 flex items-center gap-2 rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-400">
             <AlertCircle className="h-4 w-4" />
             لطفاً حداقل یک ساعت یا گزینه کل روز را انتخاب کنید.
+          </div>
+        )}
+
+        {error === "invalid-image" && (
+          <div className="mb-6 flex items-center gap-2 rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-400">
+            <AlertCircle className="h-4 w-4" />
+            آدرس تصویر نامعتبر است. لطفاً تصویر را آپلود کنید یا یک لینک معتبر http/https وارد نمایید.
+          </div>
+        )}
+
+        {error === "missing-fields" && (
+          <div className="mb-6 flex items-center gap-2 rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-400">
+            <AlertCircle className="h-4 w-4" />
+            لطفاً تمام فیلدهای الزامی را تکمیل کنید.
           </div>
         )}
 
@@ -973,6 +1002,9 @@ export default async function AdminPage({
         {tab === "analytics" && analyticsData && (
           <AnalyticsView data={analyticsData} currentRange={validRange} />
         )}
+
+        {/* TAB 7: Photo Gallery Management */}
+        {tab === "gallery" && <AdminGallerySection gallery={shop.gallery} />}
       </div>
     </main>
   );

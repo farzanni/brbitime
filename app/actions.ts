@@ -30,10 +30,15 @@ import {
   getShopConfig,
   saveShopConfig,
   safeExternalHref,
+  sanitizeGalleryImageUrl,
   sanitizeInstagramHandle,
+  GALLERY_CATEGORY_LABELS,
   type ProductItem,
   type EventItem,
+  type GalleryItem,
+  type GalleryCategory,
 } from "@/lib/shop";
+import { deleteGalleryImageByUrl } from "@/lib/gallery-images";
 import { parseBirthday } from "@/lib/birthday";
 import { recordAnalyticsEvent } from "@/lib/analytics";
 import { addUnavailableRecords, deleteUnavailableRecord } from "@/lib/unavailable";
@@ -442,6 +447,80 @@ export async function deleteEvent(formData: FormData) {
   revalidatePath("/gallery");
   revalidatePath("/admin");
   redirect("/admin?tab=content&saved=1");
+}
+
+/** Admin: Add or edit a photo gallery item */
+export async function saveGalleryItem(formData: FormData) {
+  if (!(await isAdmin())) {
+    redirect("/admin");
+  }
+
+  const rawId = String(formData.get("id") ?? "").trim();
+  const id = rawId || randomUUID().slice(0, 8);
+  const title = String(formData.get("title") ?? "").trim();
+  const subtitle = String(formData.get("subtitle") ?? "").trim();
+  const tag = String(formData.get("tag") ?? "").trim();
+  const rawCategory = String(formData.get("category") ?? "salon").trim();
+  const category: GalleryCategory =
+    rawCategory in GALLERY_CATEGORY_LABELS ? (rawCategory as GalleryCategory) : "salon";
+  const imageUrl = sanitizeGalleryImageUrl(String(formData.get("imageUrl") ?? ""));
+
+  if (!title) {
+    redirect("/admin?tab=gallery&error=missing-fields");
+  }
+  if (!imageUrl) {
+    redirect("/admin?tab=gallery&error=invalid-image");
+  }
+
+  const current = await getShopConfig();
+  const existingIdx = current.gallery.findIndex((g) => g.id === id);
+  const previousImageUrl = existingIdx >= 0 ? current.gallery[existingIdx]?.imageUrl : null;
+  const updatedItem: GalleryItem = { id, title, subtitle, imageUrl, tag, category };
+
+  const newGallery = [...current.gallery];
+  if (existingIdx >= 0) {
+    newGallery[existingIdx] = updatedItem;
+  } else {
+    newGallery.unshift(updatedItem);
+  }
+
+  await saveShopConfig({ gallery: newGallery });
+
+  if (
+    previousImageUrl &&
+    previousImageUrl !== imageUrl &&
+    !newGallery.some((g) => g.imageUrl === previousImageUrl)
+  ) {
+    await deleteGalleryImageByUrl(previousImageUrl);
+  }
+
+  revalidatePath("/");
+  revalidatePath("/gallery");
+  revalidatePath("/admin");
+  redirect("/admin?tab=gallery&saved=1");
+}
+
+/** Admin: Delete a photo gallery item */
+export async function deleteGalleryItem(formData: FormData) {
+  if (!(await isAdmin())) {
+    redirect("/admin");
+  }
+
+  const id = String(formData.get("id") ?? "").trim();
+  const current = await getShopConfig();
+  const removed = current.gallery.find((g) => g.id === id);
+  const filtered = current.gallery.filter((g) => g.id !== id);
+
+  await saveShopConfig({ gallery: filtered });
+
+  if (removed?.imageUrl && !filtered.some((g) => g.imageUrl === removed.imageUrl)) {
+    await deleteGalleryImageByUrl(removed.imageUrl);
+  }
+
+  revalidatePath("/");
+  revalidatePath("/gallery");
+  revalidatePath("/admin");
+  redirect("/admin?tab=gallery&saved=1");
 }
 
 /** Register or update customer from onboarding modal */

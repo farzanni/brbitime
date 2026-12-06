@@ -5,7 +5,11 @@ import Image from "next/image";
 import Link from "next/link";
 import BrandLogo from "../BrandLogo";
 import ModalDialog from "../components/ModalDialog";
-import { type GalleryItem, sanitizeInstagramHandle } from "@/lib/shop";
+import {
+  GALLERY_CATEGORY_LABELS,
+  type GalleryItem,
+  sanitizeInstagramHandle,
+} from "@/lib/shop";
 import { toPersianDigits } from "@/lib/booking";
 import {
   ArrowRight,
@@ -173,25 +177,30 @@ export default function GalleryClient({
     return "/#booking";
   };
 
-  // Merge custom gallery items from shop config
+  // Merge custom gallery items from shop config (shown first)
   const allStyles: HaircutStyle[] = useMemo(() => {
-    const list = [...CURATED_STYLES];
+    const customList: HaircutStyle[] = [];
     if (customGallery && customGallery.length > 0) {
       customGallery.forEach((item) => {
-        if (!list.some((existing) => existing.imageUrl === item.imageUrl)) {
-          list.push({
-            id: `custom-${item.id}`,
-            title: item.title,
-            category: "salon",
-            categoryLabel: item.tag || "گالری سالن",
-            tag: item.tag || "نمونه کار",
-            description: item.subtitle || "از نمونه کارهای انجام شده در سالن",
-            imageUrl: item.imageUrl,
-          });
-        }
+        const category =
+          item.category && item.category in GALLERY_CATEGORY_LABELS
+            ? item.category
+            : "salon";
+        customList.push({
+          id: `custom-${item.id}`,
+          title: item.title,
+          category,
+          categoryLabel: GALLERY_CATEGORY_LABELS[category],
+          tag: item.tag || "نمونه کار",
+          description: item.subtitle || "از نمونه کارهای انجام شده در سالن",
+          imageUrl: item.imageUrl,
+        });
       });
     }
-    return list;
+    const curatedFiltered = CURATED_STYLES.filter(
+      (style) => !customList.some((c) => c.imageUrl === style.imageUrl)
+    );
+    return [...customList, ...curatedFiltered];
   }, [customGallery]);
 
   const filteredStyles = useMemo(() => {
@@ -308,6 +317,10 @@ export default function GalleryClient({
                   src={item.imageUrl}
                   alt={item.title}
                   fill
+                  unoptimized={
+                    item.imageUrl.startsWith("/api/gallery/image/") ||
+                    !item.imageUrl.startsWith("https://images.unsplash.com")
+                  }
                   sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
                   className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                 />
@@ -416,6 +429,10 @@ export default function GalleryClient({
                 src={activeModalItem.imageUrl}
                 alt={activeModalItem.title}
                 fill
+                unoptimized={
+                  activeModalItem.imageUrl.startsWith("/api/gallery/image/") ||
+                  !activeModalItem.imageUrl.startsWith("https://images.unsplash.com")
+                }
                 sizes="(max-width: 640px) 100vw, 600px"
                 className="object-cover object-center"
               />

@@ -1,6 +1,11 @@
 import { describe, it, expect } from "bun:test";
 import { extractPriceNumber } from "@/lib/analytics";
-import { safeExternalHref, sanitizeInstagramHandle } from "@/lib/shop";
+import {
+  safeExternalHref,
+  sanitizeGalleryImageUrl,
+  sanitizeInstagramHandle,
+} from "@/lib/shop";
+import { extractUploadedGalleryImageId } from "@/lib/gallery-images";
 import { getSlotsForService, isSlotPast } from "@/lib/booking";
 import { checkBirthdayStatus } from "@/lib/birthday";
 
@@ -37,6 +42,21 @@ describe("URL & handle sanitization", () => {
     expect(sanitizeInstagramHandle("@muucut.ir")).toBe("muucut.ir");
     expect(sanitizeInstagramHandle("https://instagram.com/muucut.ir/")).toBe("muucut.ir");
     expect(sanitizeInstagramHandle("  @@muu_cut/../../  ")).toBe("muu_cut");
+  });
+
+  it("allows internal uploaded gallery image paths and http(s) URLs while rejecting unsafe schemes", () => {
+    expect(sanitizeGalleryImageUrl("/api/gallery/image/abc123def456")).toBe(
+      "/api/gallery/image/abc123def456"
+    );
+    expect(sanitizeGalleryImageUrl("https://images.unsplash.com/photo-1")).toBe(
+      "https://images.unsplash.com/photo-1"
+    );
+    expect(sanitizeGalleryImageUrl("javascript:alert(1)")).toBeNull();
+    expect(sanitizeGalleryImageUrl("data:image/png;base64,AAAA")).toBeNull();
+    expect(sanitizeGalleryImageUrl("/api/gallery/image/../secret")).toBeNull();
+
+    expect(extractUploadedGalleryImageId("/api/gallery/image/abc123def456")).toBe("abc123def456");
+    expect(extractUploadedGalleryImageId("https://images.unsplash.com/photo-1")).toBeNull();
   });
 });
 

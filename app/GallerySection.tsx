@@ -24,6 +24,10 @@ export default function GallerySection({ gallery }: { gallery: GalleryItem[] }) 
               src={item.imageUrl}
               alt={item.title}
               fill
+              unoptimized={
+                item.imageUrl.startsWith("/api/gallery/image/") ||
+                !item.imageUrl.startsWith("https://images.unsplash.com")
+              }
               sizes="(max-width: 640px) 50vw, 25vw"
               className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
             />

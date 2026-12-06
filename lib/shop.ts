@@ -23,12 +23,23 @@ export interface EventItem {
   tag: string;
 }
 
+export type GalleryCategory = "fade" | "classic" | "crop" | "beard" | "salon";
+
+export const GALLERY_CATEGORY_LABELS: Record<GalleryCategory, string> = {
+  fade: "فید و سایه‌زنی",
+  classic: "کلاسیک و رسمی",
+  crop: "کراپ و مدرن",
+  beard: "اصلاح و ریش",
+  salon: "محیط سالن",
+};
+
 export interface GalleryItem {
   id: string;
   title: string;
   subtitle: string;
   imageUrl: string;
   tag: string;
+  category?: GalleryCategory;
 }
 
 export interface ShopConfig {
@@ -186,6 +197,15 @@ export function safeExternalHref(url?: string | null): string | null {
   }
 }
 
+export function sanitizeGalleryImageUrl(url?: string | null): string | null {
+  const trimmed = (url ?? "").trim();
+  if (!trimmed) return null;
+  if (/^\/api\/gallery\/image\/[a-zA-Z0-9_-]{4,64}$/.test(trimmed)) {
+    return trimmed;
+  }
+  return safeExternalHref(trimmed);
+}
+
 /**
  * Normalizes an Instagram handle by stripping URL prefixes, path segments, leading '@',
  * and unsafe characters.
@@ -217,7 +237,7 @@ export async function getShopConfig(): Promise<ShopConfig> {
         services: Array.isArray(data.services) && data.services.length > 0 ? data.services : DEFAULT_SERVICES,
         products: Array.isArray(data.products) && data.products.length > 0 ? data.products : DEFAULT_PRODUCTS,
         events: Array.isArray(data.events) && data.events.length > 0 ? data.events : DEFAULT_EVENTS,
-        gallery: Array.isArray(data.gallery) && data.gallery.length > 0 ? data.gallery : DEFAULT_GALLERY,
+        gallery: Array.isArray(data.gallery) ? data.gallery : DEFAULT_GALLERY,
       };
     }
   } catch {
