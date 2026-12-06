@@ -6,6 +6,7 @@ import Link from "next/link";
 import BrandLogo from "../BrandLogo";
 import ModalDialog from "../components/ModalDialog";
 import {
+  DEFAULT_GALLERY,
   GALLERY_CATEGORY_LABELS,
   type GalleryItem,
   sanitizeInstagramHandle,
@@ -30,118 +31,8 @@ export interface HaircutStyle {
   tag: string;
   description: string;
   imageUrl: string;
+  bookingService?: string;
 }
-
-const CURATED_STYLES: HaircutStyle[] = [
-  {
-    id: "style-fade-1",
-    title: "های اسکین فید و استایل بالا (High Skin Fade)",
-    category: "fade",
-    categoryLabel: "فید و سایه",
-    tag: "محبوب‌ترین",
-    description: "فید از پوست با شیب دقیق در کناره‌ها و حجم طبیعی و حالت‌پذیر در قسمت بالا",
-    imageUrl: "https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    id: "style-classic-1",
-    title: "پامپادور مات و خط‌گیری دقیق (Classic Pompadour)",
-    category: "classic",
-    categoryLabel: "کلاسیک و رسمی",
-    tag: "رسمی و اداری",
-    description: "استایل شیک و کلاسیک مناسب جلسات کاری با خط فرق تمیز و فینیش مات",
-    imageUrl: "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    id: "style-crop-1",
-    title: "کراپ فرانسوی تکسچر دار (Textured French Crop)",
-    category: "crop",
-    categoryLabel: "کراپ و مدرن",
-    tag: "ترند ۲۰۲۶",
-    description: "کوتاهی لایه‌ای با چتری صاف و بافت برجسته، بسیار کم‌دردسر در حالت‌دهی روزمره",
-    imageUrl: "https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    id: "style-beard-1",
-    title: "فرم‌دهی خطی ریش و هیدراتاسیون (Beard Sculpt & Contour)",
-    category: "beard",
-    categoryLabel: "اصلاح و ریش",
-    tag: "تخصصی",
-    description: "اصلاح زاویه‌دار خط گونه و گردن با حوله گرم و روغن آرگان طبیعی برای درخشش و تقارن",
-    imageUrl: "https://images.unsplash.com/photo-1599351431202-1e0f0137899a?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    id: "style-fade-2",
-    title: "تیپر فید لایه‌بندی شده (Low Taper Fade)",
-    category: "fade",
-    categoryLabel: "فید و سایه",
-    tag: "طبیعی",
-    description: "محو شدن نرم و ظریف موها در قسمت خط ریش و پشت گردن، بدون خالی شدن بالای گوش",
-    imageUrl: "https://images.unsplash.com/photo-1622287162716-f311baa1a2b8?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    id: "style-classic-2",
-    title: "استایل کناری کلاسیک (Executive Contour)",
-    category: "classic",
-    categoryLabel: "کلاسیک و رسمی",
-    tag: "همیشگی",
-    description: "پیرایش متعادل و تمیز متناسب با انواع فرم‌های صورت و سبک پوشش کت‌وشلوار",
-    imageUrl: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    id: "style-crop-2",
-    title: "کوئیف با حجم و حرکت طبیعی (Modern Textured Quiff)",
-    category: "crop",
-    categoryLabel: "کراپ و مدرن",
-    tag: "استایل روزانه",
-    description: "حالت‌دهی رو به بالا با شیب ملایم و حرکت آزاد موها برای جلوه‌ای پرپشت و جوان‌پسند",
-    imageUrl: "https://images.unsplash.com/photo-1596704017254-9b121068fb31?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    id: "style-beard-2",
-    title: "پکیج هماهنگ مو و ریش کامل (Full Grooming Combo)",
-    category: "beard",
-    categoryLabel: "اصلاح و ریش",
-    tag: "پیشنهاد ویژه",
-    description: "اتصال بی‌نقص فید سر به ریش با اصلاح زاویه‌ها و کانتورینگ متقارن چهره",
-    imageUrl: "https://images.unsplash.com/photo-1501196354995-cbb51c65aaea?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    id: "style-fade-3",
-    title: "فید تابستانی و باز کات (Summer Buzz Cut & Fade)",
-    category: "fade",
-    categoryLabel: "فید و سایه",
-    tag: "اسپرت",
-    description: "کوتاهی یکدست در قسمت بالا همراه با فید دقیق میلی‌متری در اطراف سر",
-    imageUrl: "https://images.unsplash.com/photo-1595152772835-219674b2a8a6?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    id: "style-classic-3",
-    title: "کوپ قیچی و فلو طبیعی (Scissor Work & Flow)",
-    category: "classic",
-    categoryLabel: "کلاسیک و رسمی",
-    tag: "تمام قیچی",
-    description: "اصلاح حرفه‌ای با استفاده اختصاصی از قیچی بدون ماشین، حفظ وزن و بافت مو",
-    imageUrl: "https://images.unsplash.com/photo-1605497788044-5a32c7078486?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    id: "style-salon-1",
-    title: "محیط اختصاصی و دکوراسیون مدرن سالن",
-    category: "salon",
-    categoryLabel: "محیط سالن",
-    tag: "فضای آرام",
-    description: "فضای اختصاصی با صندلی‌های ارگونومیک، نورپردازی استاندارد و موسیقی ملایم",
-    imageUrl: "https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    id: "style-salon-2",
-    title: "تجهیزات و تیغ‌های سوئیسی استریل",
-    category: "salon",
-    categoryLabel: "محیط سالن",
-    tag: "بهداشت کامل",
-    description: "استفاده از پک‌های بهداشتی یکبارمصرف و استریلیزاسیون ماوراءبنفش کلیه ادوات پیرایش",
-    imageUrl: "https://images.unsplash.com/photo-1512690459411-b9245aed614b?auto=format&fit=crop&w=800&q=80",
-  },
-];
 
 const CATEGORIES = [
   { id: "all", label: "همه مدل‌ها" },
@@ -169,38 +60,39 @@ export default function GalleryClient({
   const [activeModalItem, setActiveModalItem] = useState<HaircutStyle | null>(null);
   const instagramHandle = sanitizeInstagramHandle(shopInstagram);
 
-  const getBookingHref = (category: HaircutStyle["category"]) => {
-    if (category === "beard") return "/?service=beard#booking";
-    if (category === "fade" || category === "classic" || category === "crop") {
+  const getBookingHref = (item: HaircutStyle) => {
+    if (item.bookingService === "none") return "/#booking";
+    if (item.bookingService) {
+      return `/?service=${encodeURIComponent(item.bookingService)}#booking`;
+    }
+    if (item.category === "beard") return "/?service=beard#booking";
+    if (item.category === "fade" || item.category === "classic" || item.category === "crop") {
       return "/?service=haircut#booking";
     }
     return "/#booking";
   };
 
-  // Merge custom gallery items from shop config (shown first)
+  // All visible gallery items come from shop.gallery (configured in Admin -> گالری تصاویر)
   const allStyles: HaircutStyle[] = useMemo(() => {
-    const customList: HaircutStyle[] = [];
-    if (customGallery && customGallery.length > 0) {
-      customGallery.forEach((item) => {
+    const source = customGallery ?? DEFAULT_GALLERY;
+    return source
+      .filter((item) => !item.hidden)
+      .map((item) => {
         const category =
           item.category && item.category in GALLERY_CATEGORY_LABELS
             ? item.category
             : "salon";
-        customList.push({
-          id: `custom-${item.id}`,
+        return {
+          id: item.id,
           title: item.title,
           category,
-          categoryLabel: GALLERY_CATEGORY_LABELS[category],
-          tag: item.tag || "نمونه کار",
-          description: item.subtitle || "از نمونه کارهای انجام شده در سالن",
+          categoryLabel: item.categoryLabel?.trim() || GALLERY_CATEGORY_LABELS[category],
+          tag: item.tag?.trim() || "",
+          description: item.subtitle?.trim() || "از نمونه کارهای انجام شده در سالن",
           imageUrl: item.imageUrl,
-        });
+          bookingService: item.bookingService,
+        };
       });
-    }
-    const curatedFiltered = CURATED_STYLES.filter(
-      (style) => !customList.some((c) => c.imageUrl === style.imageUrl)
-    );
-    return [...customList, ...curatedFiltered];
   }, [customGallery]);
 
   const filteredStyles = useMemo(() => {
@@ -361,7 +253,7 @@ export default function GalleryClient({
                   مشاهده جزئیات
                 </button>
                 <Link
-                  href={getBookingHref(item.category)}
+                  href={getBookingHref(item)}
                   className="flex items-center gap-1 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-white hover:text-black transition"
                 >
                   <Scissors className="h-3 w-3" aria-hidden="true" />
@@ -472,7 +364,7 @@ export default function GalleryClient({
 
               <div className="pt-2 flex items-center gap-3">
                 <Link
-                  href={getBookingHref(activeModalItem.category)}
+                  href={getBookingHref(activeModalItem)}
                   onClick={() => setActiveModalItem(null)}
                   className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-white py-3 text-xs sm:text-sm font-bold text-black hover:bg-neutral-200 transition active:scale-95 shadow-md"
                 >

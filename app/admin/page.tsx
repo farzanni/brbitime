@@ -1004,7 +1004,9 @@ export default async function AdminPage({
         )}
 
         {/* TAB 7: Photo Gallery Management */}
-        {tab === "gallery" && <AdminGallerySection gallery={shop.gallery} />}
+        {tab === "gallery" && (
+          <AdminGallerySection gallery={shop.gallery} services={shop.services} />
+        )}
       </div>
     </main>
   );

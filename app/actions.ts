@@ -27,12 +27,14 @@ import {
 } from "@/lib/admin";
 import { notifyBooking, notifyCancellation } from "@/lib/notify";
 import {
+  CURRENT_GALLERY_VERSION,
+  DEFAULT_GALLERY,
+  GALLERY_CATEGORY_LABELS,
   getShopConfig,
   saveShopConfig,
   safeExternalHref,
   sanitizeGalleryImageUrl,
   sanitizeInstagramHandle,
-  GALLERY_CATEGORY_LABELS,
   type ProductItem,
   type EventItem,
   type GalleryItem,
@@ -463,6 +465,9 @@ export async function saveGalleryItem(formData: FormData) {
   const rawCategory = String(formData.get("category") ?? "salon").trim();
   const category: GalleryCategory =
     rawCategory in GALLERY_CATEGORY_LABELS ? (rawCategory as GalleryCategory) : "salon";
+  const categoryLabel = String(formData.get("categoryLabel") ?? "").trim();
+  const rawBookingService = String(formData.get("bookingService") ?? "").trim();
+  const hidden = formData.get("hidden") === "on" || formData.get("hidden") === "true";
   const imageUrl = sanitizeGalleryImageUrl(String(formData.get("imageUrl") ?? ""));
 
   if (!title) {
@@ -473,9 +478,25 @@ export async function saveGalleryItem(formData: FormData) {
   }
 
   const current = await getShopConfig();
+  const validServiceIds = new Set(current.services.map((s) => s.id));
+  const bookingService =
+    rawBookingService === "none" || validServiceIds.has(rawBookingService)
+      ? rawBookingService
+      : undefined;
+
   const existingIdx = current.gallery.findIndex((g) => g.id === id);
   const previousImageUrl = existingIdx >= 0 ? current.gallery[existingIdx]?.imageUrl : null;
-  const updatedItem: GalleryItem = { id, title, subtitle, imageUrl, tag, category };
+  const updatedItem: GalleryItem = {
+    id,
+    title,
+    subtitle,
+    imageUrl,
+    tag,
+    category,
+    ...(categoryLabel && { categoryLabel }),
+    ...(bookingService && { bookingService }),
+    ...(hidden && { hidden: true }),
+  };
 
   const newGallery = [...current.gallery];
   if (existingIdx >= 0) {
@@ -484,7 +505,7 @@ export async function saveGalleryItem(formData: FormData) {
     newGallery.unshift(updatedItem);
   }
 
-  await saveShopConfig({ gallery: newGallery });
+  await saveShopConfig({ gallery: newGallery, galleryVersion: CURRENT_GALLERY_VERSION });
 
   if (
     previousImageUrl &&
@@ -494,6 +515,74 @@ export async function saveGalleryItem(formData: FormData) {
     await deleteGalleryImageByUrl(previousImageUrl);
   }
 
+  revalidatePath("/");
+  revalidatePath("/gallery");
+  revalidatePath("/admin");
+  redirect("/admin?tab=gallery&saved=1");
+}
+
+/** Admin: Toggle visibility of a gallery photo */
+export async function toggleGalleryItemVisibility(formData: FormData) {
+  if (!(await isAdmin())) {
+    redirect("/admin");
+  }
+
+  const id = String(formData.get("id") ?? "").trim();
+  const current = await getShopConfig();
+  const newGallery = current.gallery.map((g) =>
+    g.id === id ? { ...g, hidden: !g.hidden } : g
+  );
+
+  await saveShopConfig({ gallery: newGallery, galleryVersion: CURRENT_GALLERY_VERSION });
+  revalidatePath("/");
+  revalidatePath("/gallery");
+  revalidatePath("/admin");
+  redirect("/admin?tab=gallery&saved=1");
+}
+
+/** Admin: Reorder gallery photos */
+export async function moveGalleryItem(formData: FormData) {
+  if (!(await isAdmin())) {
+    redirect("/admin");
+  }
+
+  const id = String(formData.get("id") ?? "").trim();
+  const direction = String(formData.get("direction") ?? "").trim();
+  const current = await getShopConfig();
+  const idx = current.gallery.findIndex((g) => g.id === id);
+
+  if (idx >= 0) {
+    const targetIdx = direction === "up" ? idx - 1 : direction === "down" ? idx + 1 : -1;
+    if (targetIdx >= 0 && targetIdx < current.gallery.length) {
+      const reordered = [...current.gallery];
+      const [moved] = reordered.splice(idx, 1);
+      reordered.splice(targetIdx, 0, moved);
+      await saveShopConfig({ gallery: reordered, galleryVersion: CURRENT_GALLERY_VERSION });
+    }
+  }
+
+  revalidatePath("/");
+  revalidatePath("/gallery");
+  revalidatePath("/admin");
+  redirect("/admin?tab=gallery&saved=1");
+}
+
+/** Admin: Restore any missing curated default photos */
+export async function restoreDefaultGallery() {
+  if (!(await isAdmin())) {
+    redirect("/admin");
+  }
+
+  const current = await getShopConfig();
+  const existingIds = new Set(current.gallery.map((g) => g.id));
+  const merged = [...current.gallery];
+  for (const def of DEFAULT_GALLERY) {
+    if (!existingIds.has(def.id)) {
+      merged.push(def);
+    }
+  }
+
+  await saveShopConfig({ gallery: merged, galleryVersion: CURRENT_GALLERY_VERSION });
   revalidatePath("/");
   revalidatePath("/gallery");
   revalidatePath("/admin");
@@ -511,7 +600,7 @@ export async function deleteGalleryItem(formData: FormData) {
   const removed = current.gallery.find((g) => g.id === id);
   const filtered = current.gallery.filter((g) => g.id !== id);
 
-  await saveShopConfig({ gallery: filtered });
+  await saveShopConfig({ gallery: filtered, galleryVersion: CURRENT_GALLERY_VERSION });
 
   if (removed?.imageUrl && !filtered.some((g) => g.imageUrl === removed.imageUrl)) {
     await deleteGalleryImageByUrl(removed.imageUrl);

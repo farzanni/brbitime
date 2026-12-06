@@ -1,6 +1,9 @@
 import { describe, it, expect } from "bun:test";
 import { extractPriceNumber } from "@/lib/analytics";
 import {
+  CURRENT_GALLERY_VERSION,
+  DEFAULT_GALLERY,
+  resolveGalleryItems,
   safeExternalHref,
   sanitizeGalleryImageUrl,
   sanitizeInstagramHandle,
@@ -57,6 +60,33 @@ describe("URL & handle sanitization", () => {
 
     expect(extractUploadedGalleryImageId("/api/gallery/image/abc123def456")).toBe("abc123def456");
     expect(extractUploadedGalleryImageId("https://images.unsplash.com/photo-1")).toBeNull();
+  });
+});
+
+describe("resolveGalleryItems", () => {
+  it("upgrades untouched legacy 4-item defaults to all curated gallery photos", () => {
+    const legacy = [
+      { id: "g1", title: "old1", subtitle: "", imageUrl: DEFAULT_GALLERY[10]!.imageUrl, tag: "" },
+      { id: "g2", title: "old2", subtitle: "", imageUrl: DEFAULT_GALLERY[11]!.imageUrl, tag: "" },
+    ];
+    const resolved = resolveGalleryItems(legacy, undefined);
+    expect(resolved.length).toBe(DEFAULT_GALLERY.length);
+  });
+
+  it("preserves custom legacy items while merging missing curated defaults without duplicates", () => {
+    const legacyWithCustom = [
+      { id: "custom-1", title: "My Cut", subtitle: "", imageUrl: "/api/gallery/image/custom1234", tag: "جدید" },
+      { id: "g1", title: "Custom Salon", subtitle: "", imageUrl: DEFAULT_GALLERY[10]!.imageUrl, tag: "" },
+    ];
+    const resolved = resolveGalleryItems(legacyWithCustom, 1);
+    expect(resolved[0]?.id).toBe("custom-1");
+    expect(resolved.length).toBe(DEFAULT_GALLERY.length + 1);
+  });
+
+  it("respects deletions and custom ordering once galleryVersion is current", () => {
+    const saved = [DEFAULT_GALLERY[0]!];
+    expect(resolveGalleryItems(saved, CURRENT_GALLERY_VERSION)).toEqual(saved);
+    expect(resolveGalleryItems([], CURRENT_GALLERY_VERSION)).toEqual([]);
   });
 });
 

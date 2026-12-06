@@ -3,7 +3,8 @@ import { type GalleryItem } from "@/lib/shop";
 import { Camera } from "lucide-react";
 
 export default function GallerySection({ gallery }: { gallery: GalleryItem[] }) {
-  if (!gallery || gallery.length === 0) return null;
+  const visible = (gallery ?? []).filter((item) => !item.hidden);
+  if (visible.length === 0) return null;
 
   return (
     <section className="space-y-4">
@@ -15,7 +16,7 @@ export default function GallerySection({ gallery }: { gallery: GalleryItem[] }) 
 
       {/* Clean Photo Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-        {gallery.map((item) => (
+        {visible.map((item) => (
           <div
             key={item.id}
             className="group relative aspect-[4/5] overflow-hidden rounded-2xl bg-neutral-900 border border-white/10 transition hover:border-white/25"
