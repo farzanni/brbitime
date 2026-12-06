@@ -1,5 +1,5 @@
 import { SHOP } from "@/lib/shop";
-import { formatPersianDate } from "@/lib/booking";
+import { formatPersianDate, normalizeDigits } from "@/lib/booking";
 
 export interface BookingSmsPayload {
   customerName: string;
@@ -16,6 +16,13 @@ function getProvider(): SmsProvider {
   if (envProvider === "kavenegar" || process.env.KAVENEGAR_API_KEY) return "kavenegar";
   if (envProvider === "farazsms" || process.env.FARAZSMS_API_KEY || process.env.IPPANEL_API_KEY) return "farazsms";
   return "mock";
+}
+
+function getSmsSender(): string | undefined {
+  const raw = process.env.SMS_SENDER?.trim();
+  if (!raw) return undefined;
+  const normalized = normalizeDigits(raw);
+  return normalized || undefined;
 }
 
 /**
@@ -64,6 +71,101 @@ async function sendKavenegarSms(apiKey: string, receptor: string, message: strin
   }
 }
 
+export interface PatternSmsTokens {
+  token: string;
+  token2?: string;
+  token3?: string;
+  token10?: string;
+  token20?: string;
+}
+
+/**
+ * Kavenegar verify/lookup rejects spaces, newlines, and underscores in token/token2/token3 (error 431).
+ */
+export function sanitizeLookupToken(raw: string): string {
+  const cleaned = raw
+    .replace(/[\s_\u200c\r\n]+/g, ".")
+    .replace(/\.{2,}/g, ".")
+    .replace(/^\.+|\.+$/g, "");
+  return cleaned || "-";
+}
+
+/**
+ * Kavenegar token10 allows up to 5 spaces and token20 allows up to 8 spaces.
+ */
+export function sanitizeLookupSpacedToken(raw: string, maxSpaces: number): string {
+  const normalized = raw.replace(/[_\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
+  if (!normalized) return "-";
+  const words = normalized.split(" ");
+  if (words.length <= maxSpaces + 1) return normalized;
+  return [...words.slice(0, maxSpaces), words.slice(maxSpaces).join(".")].join(" ");
+}
+
+async function sendKavenegarLookup(
+  apiKey: string,
+  receptor: string,
+  template: string,
+  tokens: PatternSmsTokens
+): Promise<{ ok: boolean; error?: string; messageId?: number | string }> {
+  try {
+    const body = new URLSearchParams({
+      receptor,
+      template: template.trim(),
+      token: sanitizeLookupToken(tokens.token),
+    });
+    if (tokens.token2?.trim()) body.set("token2", sanitizeLookupToken(tokens.token2));
+    if (tokens.token3?.trim()) body.set("token3", sanitizeLookupToken(tokens.token3));
+    if (tokens.token10?.trim()) body.set("token10", sanitizeLookupSpacedToken(tokens.token10, 5));
+    if (tokens.token20?.trim()) body.set("token20", sanitizeLookupSpacedToken(tokens.token20, 8));
+
+    const res = await fetch(`https://api.kavenegar.com/v1/${apiKey}/verify/lookup.json`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString(),
+      signal: AbortSignal.timeout(8000),
+    });
+    const json = (await res.json().catch(() => null)) as {
+      return?: { status: number; message: string };
+      entries?: Array<{ messageid: number; status: number; statustext: string; receptor: string }>;
+    } | null;
+
+    if (!res.ok || (json && json.return && json.return.status !== 200)) {
+      console.error(
+        `[Kavenegar Lookup Error] Status ${json?.return?.status ?? res.status} for ${receptor} (${template}):`,
+        json?.return?.message ?? "Unknown error"
+      );
+      return { ok: false, error: json?.return?.message ?? `HTTP ${res.status}` };
+    }
+
+    console.log(`[Kavenegar Lookup Success] Sent to ${receptor} via "${template}" (ID: ${json?.entries?.[0]?.messageid})`);
+    return { ok: true, messageId: json?.entries?.[0]?.messageid };
+  } catch (error) {
+    console.error(`[Kavenegar Lookup Network Error] Failed for ${receptor}:`, error);
+    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/**
+ * Sends a pattern/lookup SMS (no dedicated line needed on Kavenegar Advanced Service).
+ * Never throws — returns status object.
+ */
+export async function sendDirectPatternSms(
+  phone: string,
+  template: string,
+  tokens: PatternSmsTokens
+): Promise<{ ok: boolean; error?: string; messageId?: number | string }> {
+  const provider = getProvider();
+
+  if (provider === "kavenegar") {
+    const apiKey = process.env.KAVENEGAR_API_KEY ?? "";
+    if (!apiKey) return { ok: false, error: "KAVENEGAR_API_KEY تنظیم نشده است" };
+    return await sendKavenegarLookup(apiKey, phone, template, tokens);
+  }
+
+  console.log(`[SMS MOCK PATTERN] Receptor: ${phone} | Template: ${template} | Tokens:`, tokens);
+  return { ok: true, messageId: `mock-pattern-${Date.now()}` };
+}
+
 async function sendFarazSms(apiKey: string, receptor: string, message: string, sender: string) {
   try {
     const res = await fetch("https://edge.ippanel.com/api/v1/sms/send/webservice/single", {
@@ -105,7 +207,7 @@ export async function sendDirectSms(
   message: string
 ): Promise<{ ok: boolean; error?: string; messageId?: number | string }> {
   const provider = getProvider();
-  const sender = process.env.SMS_SENDER || "2000660110";
+  const sender = getSmsSender();
 
   if (provider === "kavenegar") {
     const apiKey = process.env.KAVENEGAR_API_KEY ?? "";
@@ -128,7 +230,7 @@ export async function sendDirectSms(
 export async function sendBookingSms(payload: BookingSmsPayload): Promise<void> {
   const provider = getProvider();
   const shopName = SHOP.name || "سالن پیرایش";
-  const sender = process.env.SMS_SENDER || "2000660110";
+  const sender = getSmsSender();
   const barberPhones = getBarberPhones();
 
   const formattedDate = formatPersianDate(payload.date);
@@ -139,28 +241,31 @@ export async function sendBookingSms(payload: BookingSmsPayload): Promise<void> 
   try {
     if (provider === "kavenegar") {
       const apiKey = process.env.KAVENEGAR_API_KEY ?? "";
-      const template = process.env.KAVENEGAR_PATTERN_BOOKING;
+      const template = process.env.KAVENEGAR_PATTERN_BOOKING?.trim();
+      const barberTemplate = process.env.KAVENEGAR_PATTERN_BARBER_BOOKING?.trim();
 
       // 1. Send SMS to customer
       if (template) {
-        // Fast Verify Lookup API (passes blacklist/DND)
-        const params = new URLSearchParams({
-          receptor: payload.customerPhone,
-          token: payload.customerName.replace(/\s+/g, "."),
-          token2: formattedDate.replace(/\s+/g, "."),
+        await sendKavenegarLookup(apiKey, payload.customerPhone, template, {
+          token: payload.customerName,
+          token2: formattedDate,
           token3: payload.time,
-          template: template,
-        });
-        await fetch(`https://api.kavenegar.com/v1/${apiKey}/verify/lookup.json?${params.toString()}`, {
-          signal: AbortSignal.timeout(8000),
         });
       } else {
         await sendKavenegarSms(apiKey, payload.customerPhone, customerMessage, sender);
       }
 
-      // 2. Notify Barber (send to configured barber phone e.g. 09308537418)
+      // 2. Notify Barber
       for (const barberPhone of barberPhones) {
-        await sendKavenegarSms(apiKey, barberPhone, barberMessage, sender);
+        if (barberTemplate) {
+          await sendKavenegarLookup(apiKey, barberPhone, barberTemplate, {
+            token: payload.customerName,
+            token2: `${formattedDate}-${payload.time}`,
+            token3: payload.customerPhone,
+          });
+        } else {
+          await sendKavenegarSms(apiKey, barberPhone, barberMessage, sender);
+        }
       }
     } else if (provider === "farazsms") {
       const apiKey = process.env.FARAZSMS_API_KEY || process.env.IPPANEL_API_KEY || "";
@@ -245,30 +350,26 @@ export interface ReminderSmsPayload {
 export async function sendAppointmentReminderSms(payload: ReminderSmsPayload): Promise<boolean> {
   const provider = getProvider();
   const shopName = SHOP.name || "مو کات";
-  const sender = process.env.SMS_SENDER || "2000660110";
+  const sender = getSmsSender();
 
   const customerMessage = `سلام ${payload.customerName} عزیز،\nیادآوری: نوبت شما در ${shopName} تا حدود ۳۰ دقیقه دیگر (ساعت ${payload.time}) برای خدمت ${payload.serviceName} می‌باشد. منتظر دیدارتان هستیم.`;
 
   try {
     if (provider === "kavenegar") {
       const apiKey = process.env.KAVENEGAR_API_KEY ?? "";
-      const template = process.env.KAVENEGAR_PATTERN_REMINDER;
+      const template = process.env.KAVENEGAR_PATTERN_REMINDER?.trim();
 
       if (template) {
-        const params = new URLSearchParams({
-          receptor: payload.customerPhone,
-          token: payload.customerName.replace(/\s+/g, "."),
-          token2: payload.time.replace(/\s+/g, "."),
-          token3: shopName.replace(/\s+/g, "."),
-          template: template,
+        const res = await sendKavenegarLookup(apiKey, payload.customerPhone, template, {
+          token: payload.customerName,
+          token2: payload.time,
+          token3: shopName,
         });
-        await fetch(`https://api.kavenegar.com/v1/${apiKey}/verify/lookup.json?${params.toString()}`, {
-          signal: AbortSignal.timeout(8000),
-        });
+        return res.ok;
       } else {
-        await sendKavenegarSms(apiKey, payload.customerPhone, customerMessage, sender);
+        const res = await sendKavenegarSms(apiKey, payload.customerPhone, customerMessage, sender);
+        return res.ok;
       }
-      return true;
     } else if (provider === "farazsms") {
       const apiKey = process.env.FARAZSMS_API_KEY || process.env.IPPANEL_API_KEY || "";
       const patternCode = process.env.FARAZSMS_PATTERN_REMINDER;
@@ -335,15 +436,24 @@ export async function sendCancellationSms(payload: CancellationSmsPayload): Prom
   const provider = getProvider();
   const barberPhones = getBarberPhones();
   const formattedDate = formatPersianDate(payload.date);
-  const sender = process.env.SMS_SENDER || "2000660110";
+  const sender = getSmsSender();
 
   const message = `⚠️ لغو نوبت: ${payload.customerName} برای ${payload.serviceName} در تاریخ ${formattedDate} ساعت ${payload.time} نوبت خود را لغو کرد.\n📞 تماس: ${payload.customerPhone}`;
 
   try {
     if (provider === "kavenegar") {
       const apiKey = process.env.KAVENEGAR_API_KEY ?? "";
+      const cancelTemplate = process.env.KAVENEGAR_PATTERN_CANCEL?.trim();
       for (const phone of barberPhones) {
-        await sendKavenegarSms(apiKey, phone, message, sender);
+        if (cancelTemplate) {
+          await sendKavenegarLookup(apiKey, phone, cancelTemplate, {
+            token: payload.customerName,
+            token2: `${formattedDate}-${payload.time}`,
+            token3: payload.customerPhone,
+          });
+        } else {
+          await sendKavenegarSms(apiKey, phone, message, sender);
+        }
       }
     } else if (provider === "farazsms") {
       const apiKey = process.env.FARAZSMS_API_KEY || process.env.IPPANEL_API_KEY || "";

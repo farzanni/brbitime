@@ -159,6 +159,13 @@ export default function AdminSmsSection({
   const [showAddCustom, setShowAddCustom] = useState(false);
 
   // Message composer
+  const [sendMode, setSendMode] = useState<"direct" | "pattern">("direct");
+  const [patternName, setPatternName] = useState("");
+  const [patternToken, setPatternToken] = useState("{نام}");
+  const [patternToken2, setPatternToken2] = useState("{تاریخ}");
+  const [patternToken3, setPatternToken3] = useState("{سایت}");
+  const [patternToken10, setPatternToken10] = useState("");
+
   const [message, setMessage] = useState(TEMPLATES[0].text);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -425,6 +432,12 @@ export default function AdminSmsSection({
   const handleTestSend = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData();
+    formData.set("sendMode", sendMode);
+    formData.set("patternName", patternName.trim());
+    formData.set("patternToken", patternToken.trim());
+    formData.set("patternToken2", patternToken2.trim());
+    formData.set("patternToken3", patternToken3.trim());
+    formData.set("patternToken10", patternToken10.trim());
     formData.set("message", message);
     formData.set("phone", testPhone);
 
@@ -436,9 +449,16 @@ export default function AdminSmsSection({
   // Submit bulk broadcast
   const handleBroadcastSend = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (finalRecipients.length === 0 || !message.trim()) return;
+    const isValidContent = sendMode === "pattern" ? Boolean(patternName.trim()) : Boolean(message.trim());
+    if (finalRecipients.length === 0 || !isValidContent) return;
 
     const formData = new FormData();
+    formData.set("sendMode", sendMode);
+    formData.set("patternName", patternName.trim());
+    formData.set("patternToken", patternToken.trim());
+    formData.set("patternToken2", patternToken2.trim());
+    formData.set("patternToken3", patternToken3.trim());
+    formData.set("patternToken10", patternToken10.trim());
     formData.set("message", message.trim());
     formData.set("filterName", PRESET_LABELS[activePreset].label);
     formData.set("recipients", JSON.stringify(finalRecipients));
@@ -506,6 +526,7 @@ export default function AdminSmsSection({
           <AlertCircle className="h-5 w-5 shrink-0 text-red-400" />
           <span>
             {error === "empty-message" && "لطفاً متن پیامک را وارد کنید."}
+            {error === "empty-pattern" && "لطفاً نام الگوی کاوه‌نگار (Template) را وارد کنید."}
             {error === "no-recipients" && "هیچ مخاطبی برای ارسال پیامک انتخاب نشده است."}
             {error === "invalid-recipients" && "داده‌های مخاطبان نامعتبر است."}
           </span>
@@ -867,11 +888,118 @@ export default function AdminSmsSection({
             <Sparkles className="h-5 w-5 text-amber-400" />
             <h3 className="text-base font-bold text-white">مرحله ۲: متن پیامک و قالب‌های آماده</h3>
           </div>
-          <span className="text-xs text-neutral-400">
-            می‌توانید از قالب‌های آماده استفاده کنید یا متن دلخواه خود را بنویسید
-          </span>
+          <div className="flex items-center gap-1.5 rounded-xl border border-neutral-800 bg-neutral-950 p-1">
+            <button
+              type="button"
+              onClick={() => setSendMode("direct")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                sendMode === "direct"
+                  ? "bg-amber-400 text-neutral-950"
+                  : "text-neutral-400 hover:text-white"
+              }`}
+            >
+              متن آزاد (نیازمند خط داخلی)
+            </button>
+            <button
+              type="button"
+              onClick={() => setSendMode("pattern")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                sendMode === "pattern"
+                  ? "bg-amber-400 text-neutral-950"
+                  : "text-neutral-400 hover:text-white"
+              }`}
+            >
+              الگوی کاوه‌نگار (بدون نیاز به خرید خط)
+            </button>
+          </div>
         </div>
 
+        {sendMode === "pattern" ? (
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-xs text-emerald-200 leading-relaxed space-y-1">
+              <p className="font-bold text-emerald-300">ارسال سریع خدماتی (Lookup / Pattern) بدون نیاز به خرید خط</p>
+              <p className="text-emerald-200/80">
+                در این روش پیامک از طریق خطوط خدماتی اشتراکی کاوه‌نگار ارسال می‌شود، به تمام شماره‌ها (حتی لیست سیاه مخابرات) می‌رسد و نیازی به خرید خط اختصاصی ندارد. کافی است نام الگوی تاییدشده در بخش «اعتبارسنجی ← الگوها» کاوه‌نگار را وارد کنید.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label className="mb-1.5 block text-xs font-semibold text-neutral-300">
+                  نام الگو در کاوه‌نگار (Template Name):
+                </label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={patternName}
+                  onChange={(e) => setPatternName(e.target.value)}
+                  placeholder="مثلاً: salon-notice یا booking-reminder"
+                  className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-xs font-mono text-white placeholder-neutral-600 outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs text-neutral-400">
+                  مقدار <code className="text-amber-300">%token</code> (اجباری، بدون فاصله):
+                </label>
+                <input
+                  type="text"
+                  value={patternToken}
+                  onChange={(e) => setPatternToken(e.target.value)}
+                  placeholder="{نام}"
+                  className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-xs text-white placeholder-neutral-600 outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs text-neutral-400">
+                  مقدار <code className="text-amber-300">%token2</code> (اختیاری، بدون فاصله):
+                </label>
+                <input
+                  type="text"
+                  value={patternToken2}
+                  onChange={(e) => setPatternToken2(e.target.value)}
+                  placeholder="{تاریخ} یا خالی"
+                  className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-xs text-white placeholder-neutral-600 outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs text-neutral-400">
+                  مقدار <code className="text-amber-300">%token3</code> (اختیاری، بدون فاصله):
+                </label>
+                <input
+                  type="text"
+                  value={patternToken3}
+                  onChange={(e) => setPatternToken3(e.target.value)}
+                  placeholder="{سایت} یا خالی"
+                  className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-xs text-white placeholder-neutral-600 outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs text-neutral-400">
+                  مقدار <code className="text-amber-300">%token10</code> (اختیاری، مجاز تا ۵ فاصله):
+                </label>
+                <input
+                  type="text"
+                  value={patternToken10}
+                  onChange={(e) => setPatternToken10(e.target.value)}
+                  placeholder="مثلاً: {نام} یا خالی"
+                  className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-xs text-white placeholder-neutral-600 outline-none focus:border-amber-400"
+                />
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-neutral-800 bg-neutral-950 px-4 py-3 text-xs text-neutral-400">
+              متغیرهای قابل استفاده داخل فیلدها: <code className="text-amber-300">{"{نام}"}</code>،{" "}
+              <code className="text-amber-300">{"{سالن}"}</code>،{" "}
+              <code className="text-amber-300">{"{تاریخ}"}</code>،{" "}
+              <code className="text-amber-300">{"{سایت}"}</code>
+            </div>
+          </div>
+        ) : (
+          <>
         {/* Quick Templates Bar */}
         <div className="space-y-2">
           <span className="text-xs font-semibold text-neutral-300">قالب‌های پیشنهادی سریع:</span>
@@ -1036,6 +1164,8 @@ export default function AdminSmsSection({
             </div>
           </div>
         </div>
+          </>
+        )}
       </section>
 
       {/* 4. SECTION C: Test Send & Final Broadcast Dispatch */}
@@ -1073,7 +1203,10 @@ export default function AdminSmsSection({
               />
               <button
                 type="submit"
-                disabled={isTestPending || !message.trim()}
+                disabled={
+                  isTestPending ||
+                  (sendMode === "pattern" ? !patternName.trim() : !message.trim())
+                }
                 className="flex items-center gap-1 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 disabled:opacity-40 transition"
               >
                 <Send className="h-3 w-3" />
@@ -1097,7 +1230,11 @@ export default function AdminSmsSection({
 
             <button
               type="button"
-              disabled={finalRecipients.length === 0 || !message.trim() || isBroadcastPending}
+              disabled={
+                finalRecipients.length === 0 ||
+                (sendMode === "pattern" ? !patternName.trim() : !message.trim()) ||
+                isBroadcastPending
+              }
               onClick={() => setShowConfirmModal(true)}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 py-3 text-xs font-black text-neutral-950 shadow-lg shadow-amber-500/20 hover:from-amber-300 hover:to-amber-400 active:scale-[0.99] disabled:opacity-30 disabled:cursor-not-allowed transition"
             >
@@ -1159,9 +1296,13 @@ export default function AdminSmsSection({
 
           <div className="rounded-2xl border border-neutral-800 bg-neutral-950 p-3 text-xs text-neutral-400">
             <span className="block mb-1 text-[11px] font-bold text-neutral-400 font-sans">
-              پیش‌نمایش پیامک:
+              {sendMode === "pattern" ? "جزئیات الگو:" : "پیش‌نمایش پیامک:"}
             </span>
-            <p className="line-clamp-3 leading-relaxed text-neutral-200">{livePreviewText}</p>
+            <p className="line-clamp-3 leading-relaxed text-neutral-200">
+              {sendMode === "pattern"
+                ? `الگو: ${patternName} | token=${patternToken}`
+                : livePreviewText}
+            </p>
           </div>
 
           <div className="flex gap-3 pt-2">

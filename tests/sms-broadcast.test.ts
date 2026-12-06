@@ -3,6 +3,10 @@ import {
   calculateSmsParts,
   interpolateSmsTemplate,
 } from "@/lib/sms-broadcast";
+import {
+  sanitizeLookupToken,
+  sanitizeLookupSpacedToken,
+} from "@/lib/sms";
 
 describe("SMS Part Calculation", () => {
   it("calculates Persian single-part message up to 70 chars", () => {
@@ -75,5 +79,20 @@ describe("SMS Template Interpolation", () => {
       { shopName: "MuuCut", shopUrl: "muucut.ir" }
     );
     expect(output).toBe("Dear Ali, visit MuuCut at muucut.ir");
+  });
+});
+
+describe("Kavenegar Lookup Token Sanitization", () => {
+  it("strips spaces, ZWNJ, underscores, and newlines for strict tokens", () => {
+    expect(sanitizeLookupToken("پنج‌شنبه ۱۵ آبان")).toBe("پنج.شنبه.۱۵.آبان");
+    expect(sanitizeLookupToken("  محمد_رضا \n")).toBe("محمد.رضا");
+    expect(sanitizeLookupToken("   ")).toBe("-");
+  });
+
+  it("caps spaces cleanly for token10/token20", () => {
+    expect(sanitizeLookupSpacedToken("علی رضایی", 5)).toBe("علی رضایی");
+    expect(sanitizeLookupSpacedToken("یک دو سه چهار پنج شش هفت", 5)).toBe(
+      "یک دو سه چهار پنج شش.هفت"
+    );
   });
 });

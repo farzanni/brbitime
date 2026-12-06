@@ -1,6 +1,6 @@
 import { getSql } from "@/lib/db";
 import { cleanIranPhone, iranToday, formatPersianDate } from "@/lib/booking";
-import { sendDirectSms } from "@/lib/sms";
+import { sendDirectSms, sendDirectPatternSms, type PatternSmsTokens } from "@/lib/sms";
 
 export interface SmsRecipient {
   phone: string;
@@ -254,6 +254,15 @@ async function pMap<T, R>(items: T[], fn: (item: T) => Promise<R>, concurrency =
   return results;
 }
 
+export interface BroadcastPatternConfig {
+  templateName: string;
+  token?: string;
+  token2?: string;
+  token3?: string;
+  token10?: string;
+  token20?: string;
+}
+
 /**
  * Sends an SMS broadcast campaign to a list of recipients with concurrency batching and logs to database.
  */
@@ -263,6 +272,7 @@ export async function sendBroadcastCampaign(params: {
   filterName: string;
   shopName?: string;
   shopUrl?: string;
+  patternConfig?: BroadcastPatternConfig;
 }): Promise<{
   broadcastId: number | null;
   total: number;
@@ -275,7 +285,7 @@ export async function sendBroadcastCampaign(params: {
     error?: string;
   }>;
 }> {
-  const { recipients, template, filterName, shopName, shopUrl } = params;
+  const { recipients, template, filterName, shopName, shopUrl, patternConfig } = params;
   const persianTodayStr = formatPersianDate(iranToday());
 
   const details = await pMap(
@@ -291,13 +301,35 @@ export async function sendBroadcastCampaign(params: {
         };
       }
 
-      const personalizedMessage = interpolateSmsTemplate(template, recipient, {
+      const opts = {
         shopName,
         persianDate: persianTodayStr,
         shopUrl,
-      });
+      };
 
-      const res = await sendDirectSms(cleanPhone, personalizedMessage);
+      let res: { ok: boolean; error?: string; messageId?: number | string };
+      if (patternConfig?.templateName?.trim()) {
+        const tokens: PatternSmsTokens = {
+          token: interpolateSmsTemplate(patternConfig.token || "{نام}", recipient, opts),
+          ...(patternConfig.token2?.trim() && {
+            token2: interpolateSmsTemplate(patternConfig.token2, recipient, opts),
+          }),
+          ...(patternConfig.token3?.trim() && {
+            token3: interpolateSmsTemplate(patternConfig.token3, recipient, opts),
+          }),
+          ...(patternConfig.token10?.trim() && {
+            token10: interpolateSmsTemplate(patternConfig.token10, recipient, opts),
+          }),
+          ...(patternConfig.token20?.trim() && {
+            token20: interpolateSmsTemplate(patternConfig.token20, recipient, opts),
+          }),
+        };
+        res = await sendDirectPatternSms(cleanPhone, patternConfig.templateName.trim(), tokens);
+      } else {
+        const personalizedMessage = interpolateSmsTemplate(template, recipient, opts);
+        res = await sendDirectSms(cleanPhone, personalizedMessage);
+      }
+
       return {
         phone: cleanPhone,
         name: recipient.name,
