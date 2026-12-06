@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import BrandLogo from "./BrandLogo";
 import { safeExternalHref } from "@/lib/shop";
-import { MapPin, Scissors, User, ShoppingBag, Tag, Camera } from "lucide-react";
+import { MapPin, Scissors, User, ShoppingBag, Tag, Camera, LayoutDashboard } from "lucide-react";
 
 export default function HeroSection({
   name,
@@ -20,6 +20,17 @@ export default function HeroSection({
 
   return (
     <section className="relative w-full overflow-hidden pt-20 pb-12 sm:pt-28 sm:pb-16">
+      {/* Visible Barber Desk Entrance Button (Top Corner) */}
+      <div className="absolute top-4 left-4 sm:top-6 sm:left-6 z-20">
+        <Link
+          href="/admin"
+          className="inline-flex items-center gap-2 rounded-2xl border border-amber-400/40 bg-neutral-950/80 px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-black text-amber-300 shadow-[0_8px_30px_rgba(0,0,0,0.6)] backdrop-blur-xl hover:bg-amber-400 hover:text-neutral-950 hover:border-amber-300 active:scale-95 transition"
+        >
+          <LayoutDashboard className="h-4 w-4 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
+          <span>ورود آرایشگر</span>
+        </Link>
+      </div>
+
       {/* Background Image */}
       <div className="absolute inset-0 z-0" aria-hidden="true">
         <Image

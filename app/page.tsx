@@ -13,7 +13,7 @@ import {
   safeExternalHref,
   sanitizeInstagramHandle,
 } from "@/lib/shop";
-import { Phone, Camera, MapPin, ArrowLeft } from "lucide-react";
+import { Phone, Camera, MapPin, ArrowLeft, LayoutDashboard } from "lucide-react";
 
 /**
  * Statically rendered + revalidated every 600s so Vercel serves it
@@ -210,9 +210,10 @@ export default async function Home() {
 
           <Link
             href="/admin"
-            className="text-neutral-400 hover:text-neutral-200 transition"
+            className="inline-flex items-center gap-2 rounded-2xl border border-amber-400/40 bg-amber-400/15 px-5 py-2.5 text-sm font-black text-amber-300 shadow-lg shadow-amber-500/10 hover:bg-amber-400 hover:text-neutral-950 active:scale-95 transition"
           >
-            ورود آرایشگر
+            <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+            <span>ورود آرایشگر (میز کار)</span>
           </Link>
         </nav>
       </footer>

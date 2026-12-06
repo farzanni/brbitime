@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import BrandLogo from "./BrandLogo";
-import { Phone, CalendarCheck, User, Camera } from "lucide-react";
+import { Phone, CalendarCheck, User, Camera, LayoutDashboard } from "lucide-react";
 import { trackClientEvent } from "@/lib/analytics-client";
 
 export default function GlassyHeader({
@@ -76,6 +76,16 @@ export default function GlassyHeader({
           >
             <Phone className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
+
+          <Link
+            href="/admin"
+            className="flex h-9 items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 text-xs font-bold text-amber-300 hover:bg-amber-400 hover:text-neutral-950 transition"
+            title="میز کار آرایشگر"
+          >
+            <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden md:inline">ورود آرایشگر</span>
+            <span className="sr-only md:hidden">ورود آرایشگر</span>
+          </Link>
 
           <a
             href="#booking"
