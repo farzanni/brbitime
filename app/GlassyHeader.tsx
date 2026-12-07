@@ -42,7 +42,7 @@ export default function GlassyHeader({
         {/* Right side: Logo & Brand Name */}
         <a href="#" className="flex items-center gap-2.5 group">
           <BrandLogo size="sm" />
-          <span className="font-extrabold text-base sm:text-lg text-white group-hover:text-neutral-200 transition">
+          <span className="font-black text-xl sm:text-2xl tracking-tight text-white group-hover:text-neutral-200 transition">
             {shopName}
           </span>
         </a>

@@ -805,10 +805,18 @@ export default function BookingForm({ minDate }: { minDate: string }) {
             </div>
 
             {/* Services Radio Group */}
-            <fieldset>
+            <fieldset className="space-y-5">
               <legend className="sr-only">انتخاب نوع خدمت پیرایش</legend>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {SERVICES.map((service) => {
+              {(() => {
+                const HAIRCUT_ORDER = ["haircut", "vip", "vip-package", "beard", "lineup"];
+                const haircutServices = HAIRCUT_ORDER.map((id) =>
+                  SERVICES.find((s) => s.id === id)
+                ).filter((s): s is (typeof SERVICES)[number] => Boolean(s));
+                const otherServices = SERVICES.filter(
+                  (s) => !HAIRCUT_ORDER.includes(s.id)
+                );
+
+                const renderServiceCard = (service: (typeof SERVICES)[number]) => {
                   const isSelected = selectedService === service.id;
                   return (
                     <label
@@ -853,8 +861,32 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                       </span>
                     </label>
                   );
-                })}
-              </div>
+                };
+
+                return (
+                  <>
+                    <div className="space-y-2.5">
+                      <h3 className="text-xs font-semibold text-neutral-400 px-1">
+                        اصلاح مو و ریش
+                      </h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {haircutServices.map(renderServiceCard)}
+                      </div>
+                    </div>
+
+                    {otherServices.length > 0 && (
+                      <div className="space-y-2.5 pt-2 border-t border-white/10">
+                        <h3 className="text-xs font-semibold text-neutral-400 px-1">
+                          سایر خدمات
+                        </h3>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {otherServices.map(renderServiceCard)}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </fieldset>
 
             {/* Navigation buttons */}
