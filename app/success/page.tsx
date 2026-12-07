@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   Clock,
   MapPin,
+  Navigation,
   Scissors,
   XCircle,
 } from "lucide-react";
@@ -157,21 +158,33 @@ export default async function SuccessPage({
               </div>
 
               {shop.address && (
-                <div className="mt-3 pt-3 border-t border-white/10 text-xs text-neutral-300 space-y-1.5 text-center">
+                <div className="mt-3 pt-3 border-t border-white/10 text-xs text-neutral-300 space-y-3 text-center">
                   <p className="flex items-center justify-center gap-1.5">
                     <MapPin className="h-3.5 w-3.5 text-neutral-400 shrink-0" aria-hidden="true" />
                     <span>{shop.address}</span>
                   </p>
-                  {safeMapUrl && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    {safeMapUrl && (
+                      <a
+                        href={safeMapUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-center gap-2 rounded-2xl border border-white/25 bg-white/15 px-5 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-white/20 active:scale-[0.99] transition"
+                      >
+                        <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>مسیریابی با گوگل مپ</span>
+                      </a>
+                    )}
                     <a
-                      href={safeMapUrl}
+                      href={`https://neshan.org/maps/search/${encodeURIComponent(shop.address)}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-white/90 hover:text-white underline underline-offset-4"
+                      className="flex items-center justify-center gap-2 rounded-2xl border border-white/25 bg-white/15 px-5 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-white/20 active:scale-[0.99] transition"
                     >
-                      مسیریابی روی نقشه گوگل
+                      <Navigation className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>مسیریابی با نشان</span>
                     </a>
-                  )}
+                  </div>
                 </div>
               )}
 
