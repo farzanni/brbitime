@@ -10,6 +10,7 @@ import {
 import { getShopConfig, safeExternalHref } from "@/lib/shop";
 import BrandLogo from "../BrandLogo";
 import {
+  Bell,
   Calendar,
   CheckCircle2,
   Clock,
@@ -113,16 +114,11 @@ export default async function SuccessPage({
           <BrandLogo size="md" />
         </div>
 
-        <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.04]">
-          {cancelled ? (
-            <XCircle className="h-7 w-7 text-rose-400" aria-hidden="true" />
-          ) : (
-            <CheckCircle2 className="h-7 w-7 text-emerald-400" aria-hidden="true" />
-          )}
-        </div>
-
         {cancelled ? (
           <>
+            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-400/20 bg-rose-500/10">
+              <XCircle className="h-7 w-7 text-rose-400" aria-hidden="true" />
+            </div>
             <h1 className="text-2xl font-bold">نوبتت لغو شد</h1>
             <p className="mt-3 leading-7 text-neutral-300">
               هر وقت خواستی دوباره رزرو کن.
@@ -130,30 +126,42 @@ export default async function SuccessPage({
           </>
         ) : appointment ? (
           <>
-            <h1 className="text-2xl font-bold">
-              {appointment.customer_name}، نوبتت ثبت شد!
-            </h1>
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-4 py-1.5 text-xs font-bold text-emerald-300 shadow-[0_0_24px_rgba(16,185,129,0.18)] mb-4">
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+              <span>رزرو با موفقیت تایید شد</span>
+            </div>
 
-            <div className="mt-6 space-y-3 rounded-3xl border border-white/15 bg-white/[0.03] p-5 text-sm backdrop-blur-xl">
-              <div className="flex items-center justify-center gap-2 font-bold text-white">
-                <Scissors className="h-4 w-4 text-neutral-300" aria-hidden="true" />
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+              {appointment.customer_name} عزیز، منتظرت هستیم!
+            </h1>
+            <p className="mt-2 text-sm text-neutral-300">
+              نوبتت با موفقیت ثبت شد و صندلیت برای یه استایل عالی آماده‌ست.
+            </p>
+
+            <div className="mt-6 space-y-4 rounded-3xl border border-white/15 bg-white/[0.04] p-5 sm:p-6 text-sm backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.45)]">
+              <div className="flex items-center justify-center gap-2 text-base font-bold text-white">
+                <Scissors className="h-4.5 w-4.5 text-amber-300" aria-hidden="true" />
                 <span>{serviceName}</span>
               </div>
 
-              <div className="flex flex-wrap items-center justify-center gap-3 text-neutral-200">
-                <span className="inline-flex items-center gap-1.5">
+              <div className="rounded-2xl border border-white/10 bg-black/35 px-4 py-4 space-y-1.5">
+                <div className="flex items-center justify-center gap-1.5 text-sm text-neutral-300">
                   <Calendar className="h-4 w-4 text-neutral-400" aria-hidden="true" />
-                  {formatPersianDate(appointment.appointment_date)}
-                </span>
-                <span aria-hidden="true">•</span>
-                <span className="inline-flex items-center gap-1.5 font-mono font-bold text-white">
-                  <Clock className="h-4 w-4 text-neutral-400" aria-hidden="true" />
-                  ساعت {appointment.appointment_time}
-                </span>
+                  <span>{formatPersianDate(appointment.appointment_date)}</span>
+                </div>
+                <div className="flex items-center justify-center gap-2 font-mono text-2xl sm:text-3xl font-black tracking-tight text-white">
+                  <Clock className="h-6 w-6 text-emerald-400 shrink-0" aria-hidden="true" />
+                  <span>ساعت {appointment.appointment_time}</span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-center gap-2 rounded-2xl border border-amber-400/20 bg-amber-400/10 px-3.5 py-2.5 text-xs font-medium text-amber-200">
+                <Bell className="h-4 w-4 text-amber-300 shrink-0" aria-hidden="true" />
+                <span>۳۰ دقیقه قبل از نوبت، پیامک یادآوری برات ارسال می‌شه.</span>
               </div>
 
               {shop.address && (
-                <div className="mt-3 pt-3 border-t border-white/10 text-xs text-neutral-300 space-y-3 text-center">
+                <div className="pt-3 border-t border-white/10 text-xs text-neutral-300 space-y-3 text-center">
                   <p className="flex items-center justify-center gap-1.5">
                     <MapPin className="h-3.5 w-3.5 text-neutral-400 shrink-0" aria-hidden="true" />
                     <span>{shop.address}</span>
@@ -185,12 +193,16 @@ export default async function SuccessPage({
 
             </div>
 
-            <p className="mt-5 text-sm leading-7 text-neutral-300">
-              پیامک تایید برای شما ارسال شد. همچنین می‌توانید نوبت‌های خود را در پنل کاربری مشاهده و در صورت نیاز لغو کنید.
+            <p className="mt-5 text-xs leading-6 text-neutral-400">
+              پیامک تایید برات ارسال شد. هر زمان خواستی می‌تونی نوبتت رو در پنل کاربری ببینی یا تغییر بدی.
             </p>
           </>
         ) : (
           <>
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-4 py-1.5 text-xs font-bold text-emerald-300 mb-4">
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+              <span>رزرو با موفقیت تایید شد</span>
+            </div>
             <h1 className="text-2xl font-bold">نوبت شما ثبت شد</h1>
 
             <p className="mt-3 leading-7 text-neutral-300">
