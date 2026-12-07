@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import BrandLogo from "./BrandLogo";
-import { Phone, CalendarCheck, User, Camera, LayoutDashboard } from "lucide-react";
+import { Phone, CalendarCheck, User } from "lucide-react";
 import { trackClientEvent } from "@/lib/analytics-client";
 
 export default function GlassyHeader({
@@ -38,60 +38,43 @@ export default function GlassyHeader({
           : "opacity-0 -translate-y-4 invisible pointer-events-none"
       }`}
     >
-      <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-4 sm:px-6">
+      <div className="mx-auto flex h-16 sm:h-[72px] max-w-4xl items-center justify-between px-4 sm:px-6">
         {/* Right side: Logo & Brand Name */}
-        <a href="#" className="flex items-center gap-2 group">
+        <a href="#" className="flex items-center gap-2.5 group">
           <BrandLogo size="sm" />
-          <span className="font-bold text-sm text-white group-hover:text-neutral-200 transition">
+          <span className="font-extrabold text-base sm:text-lg text-white group-hover:text-neutral-200 transition">
             {shopName}
           </span>
         </a>
 
         {/* Left side: Quick actions */}
-        <nav aria-label="ناوبری سریع" className="flex items-center gap-2">
-          <Link
-            href="/gallery"
-            className="flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-neutral-300 hover:border-white/30 hover:text-white transition"
-          >
-            <Camera className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">گالری مدل مو</span>
-            <span className="sr-only sm:hidden">گالری مدل مو</span>
-          </Link>
-
+        <nav aria-label="ناوبری سریع" className="flex items-center gap-2.5 sm:gap-3">
           <Link
             href="/my"
-            className="flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-neutral-300 hover:border-white/30 hover:text-white transition"
+            className="flex h-11 items-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-3.5 sm:px-4 text-sm font-semibold text-white shadow-sm backdrop-blur-md hover:border-white/35 hover:bg-white/15 active:scale-95 transition"
+            aria-label="نوبت‌های من"
+            title="نوبت‌های من"
           >
-            <User className="h-3.5 w-3.5" aria-hidden="true" />
+            <User className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
             <span className="hidden sm:inline">نوبت‌های من</span>
-            <span className="sr-only sm:hidden">نوبت‌های من</span>
           </Link>
 
           <a
             href={`tel:${phone}`}
             onClick={() => trackClientEvent("contact_click", { channel: "phone", location: "header" })}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-neutral-300 hover:border-white/30 hover:text-white transition"
+            className="flex h-11 w-11 sm:w-auto sm:px-4 items-center justify-center gap-2 rounded-2xl border border-white/20 bg-white/10 text-sm font-semibold text-white shadow-sm backdrop-blur-md hover:border-white/35 hover:bg-white/15 active:scale-95 transition"
             aria-label="تماس مستقیم با سالن"
             title="تماس مستقیم"
           >
-            <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+            <Phone className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+            <span className="hidden md:inline">تماس</span>
           </a>
-
-          <Link
-            href="/admin"
-            className="flex h-9 items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 text-xs font-bold text-amber-300 hover:bg-amber-400 hover:text-neutral-950 transition"
-            title="میز کار آرایشگر"
-          >
-            <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden md:inline">ورود آرایشگر</span>
-            <span className="sr-only md:hidden">ورود آرایشگر</span>
-          </Link>
 
           <a
             href="#booking"
-            className="flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-black hover:bg-neutral-200 active:scale-[0.98] transition"
+            className="flex h-11 items-center gap-2 rounded-2xl bg-white px-4.5 sm:px-6 text-sm font-extrabold text-black shadow-[0_0_24px_rgba(255,255,255,0.22)] hover:bg-neutral-200 active:scale-[0.98] transition"
           >
-            <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            <CalendarCheck className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
             <span>رزرو نوبت</span>
           </a>
         </nav>
