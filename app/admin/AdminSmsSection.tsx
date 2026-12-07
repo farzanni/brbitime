@@ -36,15 +36,12 @@ import {
 } from "@/lib/sms-broadcast";
 import {
   PREPACKED_SMS_TEMPLATES,
-  SMS_TEMPLATE_CATEGORIES,
   getSmsTemplateById,
   resolveTemplateSiteFields,
   type FilterPreset,
-  type SmsTemplateCategory,
   type SmsTemplateDefinition,
 } from "@/lib/sms-templates";
 import type { ShopConfig } from "@/lib/shop";
-import type { UnavailableTime } from "@/lib/unavailable";
 import { checkBirthdayStatus } from "@/lib/birthday";
 import {
   SERVICES,
@@ -60,7 +57,6 @@ interface AdminSmsSectionProps {
   defaultBarberPhone: string;
   shopName: string;
   shop: ShopConfig;
-  unavailableTimes?: UnavailableTime[];
   initialPreselectedPhone?: string;
   error?: string;
   sentCount?: string;
@@ -108,7 +104,6 @@ export default function AdminSmsSection({
   defaultBarberPhone,
   shopName,
   shop,
-  unavailableTimes = [],
   initialPreselectedPhone,
   error,
   sentCount,
@@ -119,15 +114,9 @@ export default function AdminSmsSection({
 }: AdminSmsSectionProps) {
   const defaultTemplate = PREPACKED_SMS_TEMPLATES[0];
 
-  // Template & site binding state (ONLY way to send SMS)
-  const [activeCategory, setActiveCategory] = useState<SmsTemplateCategory | "all">("all");
+  // Approved pattern selection state (strictly limited to Kavenegar-approved patterns)
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(defaultTemplate.id);
-  const [selectedSiteItemId, setSelectedSiteItemId] = useState<string>("");
   const [autoFillNotice, setAutoFillNotice] = useState<string | null>(null);
-
-  // Delivery mode ("pattern" by default so no purchased line is needed on Kavenegar Advanced Service)
-  const [sendMode, setSendMode] = useState<"direct" | "pattern">("pattern");
-  const [patternName, setPatternName] = useState<string>(defaultTemplate.defaultPatternName);
 
   // Audience filters (auto-filled when selecting a template)
   const [activePreset, setActivePreset] = useState<FilterPreset>(
@@ -178,27 +167,10 @@ export default function AdminSmsSection({
     [selectedTemplateId, defaultTemplate]
   );
 
-  // Default site item ID for the active template if none selected yet
-  const defaultSiteItemId = useMemo(() => {
-    if (selectedTemplate.siteBinding === "event") return shop.events[0]?.id || "";
-    if (selectedTemplate.siteBinding === "product") return shop.products[0]?.id || "";
-    if (selectedTemplate.siteBinding === "service") return shop.services[0]?.id || "";
-    if (selectedTemplate.siteBinding === "unavailable") {
-      return unavailableTimes[0] ? String(unavailableTimes[0].id) : "";
-    }
-    return "";
-  }, [selectedTemplate.siteBinding, shop.events, shop.products, shop.services, unavailableTimes]);
-
-  const effectiveSiteItemId = selectedSiteItemId || defaultSiteItemId;
-
-  // Resolved site-level template text & tokens (read-only, locked to prepacked template)
+  // Resolved site-level template text & tokens (read-only, locked to Kavenegar-approved template)
   const resolvedTemplate = useMemo(() => {
-    return resolveTemplateSiteFields(selectedTemplate, {
-      shop,
-      unavailableTimes,
-      siteItemId: effectiveSiteItemId,
-    });
-  }, [selectedTemplate, shop, unavailableTimes, effectiveSiteItemId]);
+    return resolveTemplateSiteFields(selectedTemplate, { shop });
+  }, [selectedTemplate, shop]);
 
   // Preset filter labels & live counts
   const PRESET_LABELS: Record<
@@ -280,38 +252,20 @@ export default function AdminSmsSection({
     [enrichedCustomers]
   );
 
-  // One-click Template Selector -> Auto-fills ALL forms (template, site item, pattern slug, filter, recipients)
-  const applyTemplate = (tmpl: SmsTemplateDefinition, keepSearch = false) => {
+  // One-click Template Selector -> Auto-fills ALL forms (template, filter, recipients)
+  const applyTemplate = (tmpl: SmsTemplateDefinition) => {
     setSelectedTemplateId(tmpl.id);
-    setPatternName(tmpl.defaultPatternName);
-
-    if (tmpl.siteBinding === "event") {
-      setSelectedSiteItemId(shop.events[0]?.id || "");
-    } else if (tmpl.siteBinding === "product") {
-      setSelectedSiteItemId(shop.products[0]?.id || "");
-    } else if (tmpl.siteBinding === "service") {
-      setSelectedSiteItemId(shop.services[0]?.id || "");
-    } else if (tmpl.siteBinding === "unavailable") {
-      setSelectedSiteItemId(unavailableTimes[0] ? String(unavailableTimes[0].id) : "");
-    } else {
-      setSelectedSiteItemId("");
-    }
-
-    if (!keepSearch) {
-      setSearchQuery("");
-      setServiceFilter("all");
-      setMinVisits(0);
-      setActivePreset(tmpl.recommendedFilter);
-      const matching = enrichedCustomers.filter((c) =>
-        matchesPreset(c, tmpl.recommendedFilter)
-      );
-      setSelectedPhones(new Set(matching.map((c) => c.phone)));
-      setAutoFillNotice(
-        `قالب «${tmpl.title}» انتخاب شد و تمام فرم‌ها (${PRESET_LABELS[tmpl.recommendedFilter].label}: ${toPersianDigits(String(matching.length))} مشتری) به‌صورت خودکار پر شدند.`
-      );
-    } else {
-      setAutoFillNotice(`قالب «${tmpl.title}» انتخاب و فرم ارسال پیامک پر شد.`);
-    }
+    setSearchQuery("");
+    setServiceFilter("all");
+    setMinVisits(0);
+    setActivePreset(tmpl.recommendedFilter);
+    const matching = enrichedCustomers.filter((c) =>
+      matchesPreset(c, tmpl.recommendedFilter)
+    );
+    setSelectedPhones(new Set(matching.map((c) => c.phone)));
+    setAutoFillNotice(
+      `الگوی تاییدشده «${tmpl.title}» (${tmpl.defaultPatternName}) انتخاب شد و مخاطبان (${PRESET_LABELS[tmpl.recommendedFilter].label}: ${toPersianDigits(String(matching.length))} مشتری) به‌صورت خودکار پر شدند.`
+    );
   };
 
   // Filtered customer list
@@ -336,12 +290,6 @@ export default function AdminSmsSection({
       return matchesPreset(c, activePreset);
     });
   }, [enrichedCustomers, searchQuery, serviceFilter, minVisits, activePreset]);
-
-  // Visible templates in active category
-  const visibleTemplates = useMemo(() => {
-    if (activeCategory === "all") return PREPACKED_SMS_TEMPLATES;
-    return PREPACKED_SMS_TEMPLATES.filter((t) => t.category === activeCategory);
-  }, [activeCategory]);
 
   // Bulk selection actions
   const selectAllFiltered = () => {
@@ -418,10 +366,7 @@ export default function AdminSmsSection({
     const t = resolvedTemplate.tokensWithSiteFields;
     return {
       token: interpolateSmsTemplate(t.token, sampleCustomer, opts),
-      token2: t.token2 ? interpolateSmsTemplate(t.token2, sampleCustomer, opts) : undefined,
-      token3: t.token3 ? interpolateSmsTemplate(t.token3, sampleCustomer, opts) : undefined,
       token10: t.token10 ? interpolateSmsTemplate(t.token10, sampleCustomer, opts) : undefined,
-      token20: t.token20 ? interpolateSmsTemplate(t.token20, sampleCustomer, opts) : undefined,
     };
   }, [resolvedTemplate.tokensWithSiteFields, sampleCustomer, shopName, persianTodayStr]);
 
@@ -430,9 +375,6 @@ export default function AdminSmsSection({
     e.preventDefault();
     const formData = new FormData();
     formData.set("templateId", selectedTemplate.id);
-    if (effectiveSiteItemId) formData.set("siteItemId", effectiveSiteItemId);
-    formData.set("sendMode", sendMode);
-    formData.set("patternName", patternName.trim() || selectedTemplate.defaultPatternName);
     formData.set("phone", testPhone);
 
     startTestTransition(async () => {
@@ -447,9 +389,6 @@ export default function AdminSmsSection({
 
     const formData = new FormData();
     formData.set("templateId", selectedTemplate.id);
-    if (effectiveSiteItemId) formData.set("siteItemId", effectiveSiteItemId);
-    formData.set("sendMode", sendMode);
-    formData.set("patternName", patternName.trim() || selectedTemplate.defaultPatternName);
     formData.set("filterName", PRESET_LABELS[activePreset].label);
     formData.set("recipients", JSON.stringify(finalRecipients));
 
@@ -466,14 +405,14 @@ export default function AdminSmsSection({
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <MessageSquare className="h-6 w-6 text-amber-400" />
-            <h2 className="text-xl font-black text-white">سامانه ارسال پیامک قالب‌محور مشتریان</h2>
-            <span className="inline-flex items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
+            <h2 className="text-xl font-black text-white">ارسال پیامک با الگوهای تاییدشده کاوه‌نگار</h2>
+            <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
               <Lock className="h-3 w-3" />
-              فقط از طریق قالب‌های آماده
+              فقط الگوهای فعال و تاییدشده (بدون نیاز به خرید خط)
             </span>
           </div>
           <p className="mt-1 text-xs text-neutral-400">
-            قالب آماده مورد نظر (غایبین، تولد، رویدادها، محصولات، خدمات و موقعیت‌های سالن) را انتخاب کنید تا مخاطبان و متن پیامک خودکار پر شوند.
+            تنها الگوهای تاییدشده در پنل کاوه‌نگار نمایش داده می‌شوند و پیامک‌ها از طریق سرویس اعتبارسنجی (با عبور از بلک‌لیست مخابرات) ارسال می‌شوند.
           </p>
         </div>
 
@@ -492,7 +431,7 @@ export default function AdminSmsSection({
         <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs text-emerald-300 shadow-lg shadow-emerald-500/5">
           <CheckCircle className="h-5 w-5 shrink-0 text-emerald-400" />
           <div className="space-y-0.5">
-            <p className="font-bold text-sm">پیامک‌ها با موفقیت به صف ارسال تحویل داده شدند!</p>
+            <p className="font-bold text-sm">پیامک‌ها با موفقیت از طریق الگوی کاوه‌نگار ارسال شدند!</p>
             <p className="text-emerald-400/80">
               ارسال موفق به {toPersianDigits(sentCount)} نفر
               {failedCount && Number(failedCount) > 0 && ` (ناموفق: ${toPersianDigits(failedCount)} نفر)`}
@@ -526,7 +465,7 @@ export default function AdminSmsSection({
           <AlertCircle className="h-5 w-5 shrink-0 text-red-400" />
           <span>
             {error === "invalid-template" &&
-              "ارسال پیامک فقط از طریق قالب‌های آماده و تاییدشده سیستم مجاز است."}
+              "ارسال پیامک فقط از طریق الگوهای تاییدشده کاوه‌نگار مجاز است."}
             {error === "no-recipients" && "هیچ مخاطبی از بانک مشتریان برای ارسال پیامک انتخاب نشده است."}
             {error === "invalid-recipients" && "داده‌های مخاطبان نامعتبر است."}
           </span>
@@ -551,70 +490,26 @@ export default function AdminSmsSection({
         </div>
       )}
 
-      {/* 2. SECTION 1: Prepacked Templates Gallery with Live Previews & 1-Click Auto-Fill */}
+      {/* 2. SECTION 1: Kavenegar Approved Patterns Gallery */}
       <section className="space-y-5 rounded-3xl border border-neutral-800 bg-neutral-900/70 p-6 backdrop-blur-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 pb-4">
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-amber-400" />
             <h3 className="text-base font-bold text-white">
-              مرحله ۱: انتخاب قالب آماده پیامک و پیش‌نمایش
+              مرحله ۱: انتخاب الگوی فعال کاوه‌نگار و پیش‌نمایش ({toPersianDigits(String(PREPACKED_SMS_TEMPLATES.length))} الگوی تاییدشده)
             </h3>
           </div>
           <span className="text-xs text-neutral-400">
-            با کلیک روی هر قالب، مخاطبان هدف، فیلترها و متن پیامک خودکار پر می‌شوند
+            با کلیک روی هر الگو، مخاطبان هدف و اطلاعات ارسال به‌صورت خودکار پر می‌شوند
           </span>
         </div>
 
-        {/* Category Filter Tabs */}
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveCategory("all")}
-            className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
-              activeCategory === "all"
-                ? "bg-amber-400 text-neutral-950"
-                : "border border-neutral-800 bg-neutral-950 text-neutral-300 hover:border-neutral-700 hover:text-white"
-            }`}
-          >
-            <span>🌟</span>
-            <span>همه قالب‌ها ({toPersianDigits(String(PREPACKED_SMS_TEMPLATES.length))})</span>
-          </button>
-
-          {(Object.keys(SMS_TEMPLATE_CATEGORIES) as SmsTemplateCategory[]).map((catKey) => {
-            const cat = SMS_TEMPLATE_CATEGORIES[catKey];
-            const count = PREPACKED_SMS_TEMPLATES.filter((t) => t.category === catKey).length;
-            const isActive = activeCategory === catKey;
-
-            return (
-              <button
-                key={catKey}
-                type="button"
-                onClick={() => setActiveCategory(catKey)}
-                className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
-                  isActive
-                    ? "bg-amber-400 text-neutral-950"
-                    : "border border-neutral-800 bg-neutral-950 text-neutral-300 hover:border-neutral-700 hover:text-white"
-                }`}
-              >
-                <span>{cat.icon}</span>
-                <span>
-                  {cat.label} ({toPersianDigits(String(count))})
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Template Cards Grid with Built-in Template Preview */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {visibleTemplates.map((tmpl) => {
+        {/* Approved Patterns Grid */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {PREPACKED_SMS_TEMPLATES.map((tmpl) => {
             const isSelected = selectedTemplate.id === tmpl.id;
             const targetInfo = PRESET_LABELS[tmpl.recommendedFilter];
-            const cardResolved = resolveTemplateSiteFields(tmpl, {
-              shop,
-              unavailableTimes,
-              siteItemId: isSelected ? effectiveSiteItemId : undefined,
-            });
+            const cardResolved = resolveTemplateSiteFields(tmpl, { shop });
             const cardPreview = interpolateSmsTemplate(
               cardResolved.bodyWithSiteFields,
               sampleCustomer,
@@ -643,34 +538,35 @@ export default function AdminSmsSection({
                         <p className="text-[11px] text-neutral-400 mt-0.5">{tmpl.description}</p>
                       </div>
                     </div>
+                  </div>
 
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <span
-                      className={`shrink-0 rounded-lg px-2 py-0.5 text-[10px] font-bold ${
+                      className={`rounded-lg px-2 py-0.5 font-mono text-[10px] font-bold ${
                         isSelected
                           ? "bg-amber-400 text-neutral-950"
-                          : "bg-neutral-800 text-amber-300"
+                          : "bg-emerald-500/15 text-emerald-300"
                       }`}
                     >
-                      {tmpl.badge}
+                      {tmpl.defaultPatternName}
+                    </span>
+                    <span className="rounded-lg bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-300">
+                      {targetInfo.icon} {targetInfo.label}: {toPersianDigits(String(targetInfo.count))} نفر
                     </span>
                   </div>
 
-                  {/* Inline Live Preview of this template */}
+                  {/* Inline Live Preview */}
                   <div className="rounded-xl border border-neutral-800/90 bg-neutral-900/80 p-3 space-y-1.5">
-                    <div className="flex items-center justify-between text-[10px] text-neutral-400">
-                      <span className="flex items-center gap-1 font-semibold text-amber-300/90">
-                        <Eye className="h-3 w-3" />
-                        پیش‌نمایش پیامک قالب:
-                      </span>
-                      <span className="font-mono">
-                        {targetInfo.icon} {targetInfo.label}: {toPersianDigits(String(targetInfo.count))} نفر
-                      </span>
-                    </div>
-                    <p className="text-xs leading-relaxed text-neutral-200">{cardPreview}</p>
+                    <span className="flex items-center gap-1 text-[10px] font-semibold text-amber-300/90">
+                      <Eye className="h-3 w-3" />
+                      پیش‌نمایش دقیق پیامک ارسالی:
+                    </span>
+                    <p className="text-xs leading-relaxed text-neutral-200 whitespace-pre-line">
+                      {cardPreview}
+                    </p>
                   </div>
                 </div>
 
-                {/* Action Button: Choose template & auto-fill all forms */}
                 <button
                   type="button"
                   onClick={() => applyTemplate(tmpl)}
@@ -683,12 +579,12 @@ export default function AdminSmsSection({
                   {isSelected ? (
                     <>
                       <Check className="h-4 w-4 stroke-[3]" />
-                      <span>قالب فعال (همه فرم‌ها پر شد)</span>
+                      <span>الگو فعال است (فرم‌ها پر شد)</span>
                     </>
                   ) : (
                     <>
                       <Wand2 className="h-3.5 w-3.5" />
-                      <span>انتخاب قالب و پر کردن خودکار فرم‌ها</span>
+                      <span>انتخاب الگو و پر کردن فرم‌ها</span>
                     </>
                   )}
                 </button>
@@ -697,102 +593,10 @@ export default function AdminSmsSection({
           })}
         </div>
 
-        {/* Site Option Picker when selected template binds to Events / Products / Services / Unavailable */}
-        {selectedTemplate.siteBinding && (
-          <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
-                <Sparkles className="h-4 w-4" />
-                <span>
-                  {selectedTemplate.siteBinding === "event" &&
-                    "انتخاب رویداد / تخفیف ثبت‌شده در سایت:"}
-                  {selectedTemplate.siteBinding === "product" &&
-                    "انتخاب محصول ثبت‌شده در سایت:"}
-                  {selectedTemplate.siteBinding === "service" &&
-                    "انتخاب خدمت / پکیج از منوی سایت:"}
-                  {selectedTemplate.siteBinding === "unavailable" &&
-                    "انتخاب تاریخ عدم حضور / تعطیلی ثبت‌شده:"}
-                </span>
-              </label>
-              <span className="text-[11px] text-neutral-400">
-                اطلاعات مستقیماً از تنظیمات سایت خوانده می‌شود
-              </span>
-            </div>
-
-            {selectedTemplate.siteBinding === "event" && (
-              <select
-                value={effectiveSiteItemId}
-                onChange={(e) => setSelectedSiteItemId(e.target.value)}
-                className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-xs text-white outline-none focus:border-amber-400"
-              >
-                {shop.events.length === 0 ? (
-                  <option value="">هیچ رویدادی ثبت نشده (متن پیش‌فرض)</option>
-                ) : (
-                  shop.events.map((ev) => (
-                    <option key={ev.id} value={ev.id}>
-                      {ev.title} — {ev.date} ({ev.tag || "رویداد"})
-                    </option>
-                  ))
-                )}
-              </select>
-            )}
-
-            {selectedTemplate.siteBinding === "product" && (
-              <select
-                value={effectiveSiteItemId}
-                onChange={(e) => setSelectedSiteItemId(e.target.value)}
-                className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-xs text-white outline-none focus:border-amber-400"
-              >
-                {shop.products.length === 0 ? (
-                  <option value="">هیچ محصولی ثبت نشده (متن پیش‌فرض)</option>
-                ) : (
-                  shop.products.map((pr) => (
-                    <option key={pr.id} value={pr.id}>
-                      {pr.title} — {pr.price}
-                    </option>
-                  ))
-                )}
-              </select>
-            )}
-
-            {selectedTemplate.siteBinding === "service" && (
-              <select
-                value={effectiveSiteItemId}
-                onChange={(e) => setSelectedSiteItemId(e.target.value)}
-                className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-xs text-white outline-none focus:border-amber-400"
-              >
-                {shop.services.map((srv) => (
-                  <option key={srv.id} value={srv.id}>
-                    {srv.name} — {srv.price}
-                    {srv.duration ? ` (${srv.duration})` : ""}
-                  </option>
-                ))}
-              </select>
-            )}
-
-            {selectedTemplate.siteBinding === "unavailable" && (
-              <select
-                value={effectiveSiteItemId}
-                onChange={(e) => setSelectedSiteItemId(e.target.value)}
-                className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-xs text-white outline-none focus:border-amber-400"
-              >
-                {unavailableTimes.length === 0 ? (
-                  <option value="">
-                    هیچ تاریخ عدم حضوری در تقویم ثبت نشده (متن عمومی)
-                  </option>
-                ) : (
-                  unavailableTimes.map((u) => (
-                    <option key={u.id} value={String(u.id)}>
-                      {formatPersianDate(u.date)} —{" "}
-                      {u.time === "all-day" ? "کل روز" : `ساعت ${u.time}`}
-                      {u.note ? ` (${u.note})` : ""}
-                    </option>
-                  ))
-                )}
-              </select>
-            )}
-          </div>
-        )}
+        {/* Kavenegar policy reminder */}
+        <div className="rounded-2xl border border-neutral-800 bg-neutral-950/70 px-4 py-3 text-[11px] text-neutral-400 leading-relaxed">
+          <strong className="text-amber-300">نکته مهم کاوه‌نگار:</strong> سرویس اعتبارسنجی (Lookup) برای ارسال‌های یک‌به‌یک و پیگیری تعامل مشتریان (پروفایل جدید، باشگاه وفادار، پرونده مدل مو) طراحی شده است. همچنین ۴ الگوی خودکار سیستم (<code className="text-neutral-300">moocutt-booking</code>، <code className="text-neutral-300">moocutt-reminder</code>، <code className="text-neutral-300">moocutt-barber-new</code> و <code className="text-neutral-300">moocutt-barber-cancel</code>) به‌صورت خودکار هنگام رزرو، ۳۰ دقیقه قبل از نوبت و لغو فعال هستند.
+        </div>
       </section>
 
       {/* 3. SECTION 2: Auto-Filled Smart Targeting & Pro Filters */}
@@ -805,7 +609,7 @@ export default function AdminSmsSection({
             </h3>
           </div>
           <span className="text-xs text-neutral-400">
-            بر اساس قالب انتخابی پر شده است؛ در صورت نیاز می‌توانید فیلترها را تغییر دهید
+            بر اساس الگوی انتخابی پر شده است؛ در صورت نیاز می‌توانید فیلترها را تغییر دهید
           </span>
         </div>
 
@@ -1035,40 +839,20 @@ export default function AdminSmsSection({
         </div>
       </section>
 
-      {/* 4. SECTION 3: Locked Template Preview, Phone Mockup & Dispatch */}
+      {/* 4. SECTION 3: Locked Kavenegar Pattern Preview, Phone Mockup & Dispatch */}
       <section className="space-y-6 rounded-3xl border border-neutral-800 bg-neutral-900/70 p-6 backdrop-blur-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 pb-4">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-amber-400" />
             <h3 className="text-base font-bold text-white">
-              مرحله ۳: پیش‌نمایش نهایی قالب و ارسال پیامک
+              مرحله ۳: پیش‌نمایش نهایی الگوی کاوه‌نگار و ارسال پیامک
             </h3>
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-xl border border-neutral-800 bg-neutral-950 p-1">
-            <button
-              type="button"
-              onClick={() => setSendMode("direct")}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                sendMode === "direct"
-                  ? "bg-amber-400 text-neutral-950"
-                  : "text-neutral-400 hover:text-white"
-              }`}
-            >
-              متن قالب (نیازمند خط داخلی)
-            </button>
-            <button
-              type="button"
-              onClick={() => setSendMode("pattern")}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                sendMode === "pattern"
-                  ? "bg-amber-400 text-neutral-950"
-                  : "text-neutral-400 hover:text-white"
-              }`}
-            >
-              الگوی کاوه‌نگار (بدون خرید خط)
-            </button>
-          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300">
+            <CheckCircle className="h-3.5 w-3.5" />
+            ارسال مستقیم با سرویس اعتبارسنجی کاوه‌نگار
+          </span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -1082,81 +866,51 @@ export default function AdminSmsSection({
                   <p className="text-xs font-bold text-white">{selectedTemplate.title}</p>
                   <p className="text-[11px] text-amber-300/90">
                     فیلتر هدف: {PRESET_LABELS[activePreset].label}
-                    {resolvedTemplate.selectedSiteLabel &&
-                      ` • ${resolvedTemplate.selectedSiteLabel}`}
                   </p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-lg bg-neutral-900 px-2.5 py-1 text-[11px] font-semibold text-neutral-300">
-                <Lock className="h-3 w-3 text-amber-400" />
-                متن قفل‌شده (فقط قالب)
+              <span className="inline-flex items-center gap-1 rounded-lg bg-neutral-900 px-2.5 py-1 font-mono text-[11px] font-semibold text-emerald-300">
+                <Lock className="h-3 w-3 text-emerald-400" />
+                {selectedTemplate.defaultPatternName}
               </span>
             </div>
 
-            {sendMode === "pattern" && (
-              <div className="space-y-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4">
+            {/* Locked Kavenegar Tokens Box */}
+            <div className="space-y-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4">
+              <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-bold text-emerald-300">
-                  تنظیمات الگوی کاوه‌نگار (ارسال خدماتی بدون خرید خط و عبور از بلک‌لیست)
+                  پارامترهای ارسالی به الگوی کاوه‌نگار
                 </p>
+                <span className="font-mono text-[11px] text-emerald-400/90">
+                  template={selectedTemplate.defaultPatternName}
+                </span>
+              </div>
 
-                <div>
-                  <label className="mb-1 block text-[11px] text-neutral-300">
-                    نام الگو در پنل کاوه‌نگار (Template Slug):
-                  </label>
-                  <input
-                    type="text"
-                    dir="ltr"
-                    value={patternName}
-                    onChange={(e) => setPatternName(e.target.value)}
-                    placeholder={selectedTemplate.defaultPatternName}
-                    className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-xs font-mono text-white outline-none focus:border-amber-400"
-                  />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                <div className="rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2">
+                  <span className="text-neutral-500 font-mono">%token10: </span>
+                  <span className="text-white">{livePatternTokens.token10}</span>
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-                  <div className="rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2">
-                    <span className="text-neutral-500 font-mono">%token: </span>
-                    <span className="text-white">{livePatternTokens.token}</span>
-                  </div>
-                  {livePatternTokens.token2 && (
-                    <div className="rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2">
-                      <span className="text-neutral-500 font-mono">%token2: </span>
-                      <span className="text-white">{livePatternTokens.token2}</span>
-                    </div>
-                  )}
-                  {livePatternTokens.token3 && (
-                    <div className="rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2">
-                      <span className="text-neutral-500 font-mono">%token3: </span>
-                      <span className="text-white">{livePatternTokens.token3}</span>
-                    </div>
-                  )}
-                  {livePatternTokens.token10 && (
-                    <div className="sm:col-span-2 rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2">
-                      <span className="text-neutral-500 font-mono">%token10: </span>
-                      <span className="text-white">{livePatternTokens.token10}</span>
-                    </div>
-                  )}
-                  {livePatternTokens.token20 && (
-                    <div className="sm:col-span-2 rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2">
-                      <span className="text-neutral-500 font-mono">%token20: </span>
-                      <span className="text-white">{livePatternTokens.token20}</span>
-                    </div>
-                  )}
+                <div className="rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2">
+                  <span className="text-neutral-500 font-mono">%token: </span>
+                  <span className="text-white font-mono" dir="ltr">
+                    {livePatternTokens.token}
+                  </span>
                 </div>
               </div>
-            )}
+            </div>
 
             {/* Read-only Locked Text Preview */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-neutral-300">
-                  متن نهایی قالب (غیرقابل تغییر دستی):
+                  متن تاییدشده الگو (غیرقابل تغییر دستی):
                 </span>
                 <span className="text-[11px] text-neutral-500">
-                  برای تغییر متن، قالب دیگری را در مرحله ۱ انتخاب کنید
+                  برای تغییر متن، الگوی دیگری را در مرحله ۱ انتخاب کنید
                 </span>
               </div>
-              <div className="rounded-2xl border border-neutral-800 bg-neutral-950 p-4 text-sm leading-relaxed text-neutral-100 select-all">
+              <div className="rounded-2xl border border-neutral-800 bg-neutral-950 p-4 text-sm leading-relaxed text-neutral-100 whitespace-pre-line select-all">
                 {livePreviewText}
               </div>
             </div>
@@ -1194,7 +948,7 @@ export default function AdminSmsSection({
                     <span>ارسال تستی به آرایشگر:</span>
                   </p>
                   <p className="text-[11px] text-neutral-400 mt-0.5">
-                    تست قالب انتخابی روی گوشی خودتان قبل از ارسال گروهی
+                    تست الگوی انتخابی روی گوشی خودتان قبل از ارسال به مشتریان
                   </p>
                 </div>
 
@@ -1223,10 +977,10 @@ export default function AdminSmsSection({
                 <div>
                   <p className="text-xs font-bold text-white flex items-center gap-1.5">
                     <Users className="h-3.5 w-3.5 text-amber-400" />
-                    <span>ارسال گروهی قالب:</span>
+                    <span>ارسال به مخاطبان انتخاب‌شده:</span>
                   </p>
                   <p className="text-[11px] text-neutral-400 mt-0.5">
-                    شخصی‌سازی‌شده با نام هر مشتری برای{" "}
+                    ارسال با نام هر مشتری برای{" "}
                     <strong className="text-amber-300">
                       {toPersianDigits(String(finalRecipients.length))}
                     </strong>{" "}
@@ -1286,14 +1040,14 @@ export default function AdminSmsSection({
                 </div>
                 <p className="text-xs font-bold text-white">{shopName}</p>
                 <p className="text-[10px] font-mono text-neutral-500">
-                  {sendMode === "pattern" ? "سرویس خدماتی کاوه‌نگار" : "خط ارسال سالن"}
+                  سرویس خدماتی کاوه‌نگار
                 </p>
               </div>
 
               <div className="rounded-2xl rounded-tr-sm bg-neutral-900 p-3.5 text-xs text-neutral-100 shadow-md">
                 <p className="leading-relaxed whitespace-pre-wrap">{livePreviewText}</p>
                 <div className="mt-2 flex items-center justify-end gap-1 text-[9px] text-neutral-500 font-mono">
-                  <span>ارسال از قالب</span>
+                  <span>{selectedTemplate.defaultPatternName}</span>
                   <Check className="h-2.5 w-2.5 text-blue-400" />
                 </div>
               </div>
@@ -1321,12 +1075,12 @@ export default function AdminSmsSection({
           <div className="flex items-center gap-3 text-amber-400">
             <AlertCircle className="h-6 w-6" aria-hidden="true" />
             <h1 id="sms-confirm-title" className="text-base font-bold text-white">
-              تایید نهایی ارسال پیامک گروهی
+              تایید نهایی ارسال پیامک
             </h1>
           </div>
 
           <p className="text-xs text-neutral-300 leading-relaxed">
-            آیا از ارسال قالب{" "}
+            آیا از ارسال الگوی{" "}
             <strong className="text-amber-300">«{selectedTemplate.title}»</strong> به{" "}
             <strong className="text-amber-400 font-bold">
               {toPersianDigits(String(finalRecipients.length))} نفر
@@ -1336,8 +1090,8 @@ export default function AdminSmsSection({
 
           <div className="space-y-2 rounded-2xl border border-neutral-800 bg-neutral-950 p-4 text-xs font-mono">
             <div className="flex justify-between text-neutral-400">
-              <span>قالب انتخابی:</span>
-              <span className="text-white font-bold">{selectedTemplate.title}</span>
+              <span>نام الگو در کاوه‌نگار:</span>
+              <span className="text-emerald-300 font-bold">{selectedTemplate.defaultPatternName}</span>
             </div>
             <div className="flex justify-between text-neutral-400">
               <span>تعداد گیرندگان:</span>
@@ -1362,7 +1116,9 @@ export default function AdminSmsSection({
             <span className="block mb-1 text-[11px] font-bold text-neutral-400 font-sans">
               پیش‌نمایش پیامک:
             </span>
-            <p className="line-clamp-4 leading-relaxed text-neutral-200">{livePreviewText}</p>
+            <p className="line-clamp-4 leading-relaxed text-neutral-200 whitespace-pre-line">
+              {livePreviewText}
+            </p>
           </div>
 
           <div className="flex gap-3 pt-2">
@@ -1396,12 +1152,12 @@ export default function AdminSmsSection({
               تاریخچه پیامک‌های ارسال‌شده ({toPersianDigits(String(broadcasts.length))})
             </h3>
           </div>
-          <span className="text-xs text-neutral-500">گزارش آخرین کمپین‌های ارسال‌شده</span>
+          <span className="text-xs text-neutral-500">گزارش آخرین ارسال‌ها</span>
         </div>
 
         {broadcasts.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-neutral-800 bg-neutral-950/40 p-10 text-center text-xs text-neutral-500">
-            هنوز پیامک گروهی در این بخش ارسال نشده است.
+            هنوز پیامکی در این بخش ارسال نشده است.
           </div>
         ) : (
           <div className="space-y-3">
@@ -1448,10 +1204,10 @@ export default function AdminSmsSection({
                             window.scrollTo({ top: 150, behavior: "smooth" });
                           }}
                           className="flex items-center gap-1 rounded-lg border border-neutral-800 bg-neutral-900 px-2 py-1 text-[11px] text-neutral-300 hover:text-white transition"
-                          title="انتخاب مجدد این قالب و پر کردن فرم‌ها"
+                          title="انتخاب مجدد این الگو و پر کردن فرم‌ها"
                         >
                           <RotateCcw className="h-3 w-3" />
-                          <span>انتخاب مجدد قالب</span>
+                          <span>انتخاب مجدد الگو</span>
                         </button>
                       )}
 
@@ -1470,7 +1226,7 @@ export default function AdminSmsSection({
                     </div>
                   </div>
 
-                  <p className="text-xs text-neutral-300 leading-relaxed bg-neutral-900/60 rounded-xl p-3">
+                  <p className="text-xs text-neutral-300 leading-relaxed bg-neutral-900/60 rounded-xl p-3 whitespace-pre-line">
                     {b.message}
                   </p>
 

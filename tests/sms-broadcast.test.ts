@@ -114,56 +114,30 @@ describe("Prepacked SMS Templates Registry", () => {
     events: DEFAULT_EVENTS,
   };
 
-  it("exposes unique template ids and covers missing customers & site bindings", () => {
-    const ids = PREPACKED_SMS_TEMPLATES.map((t) => t.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    expect(getSmsTemplateById("missing-30")?.recommendedFilter).toBe("inactive_30");
-    expect(getSmsTemplateById("missing-60")?.recommendedFilter).toBe("inactive_60");
+  it("only includes the 3 Kavenegar-approved patterns with unique ids", () => {
+    const patternNames = PREPACKED_SMS_TEMPLATES.map((t) => t.defaultPatternName);
+    expect(patternNames).toEqual([
+      "moocutt-new-followup",
+      "moocutt-loyal-club",
+      "moocutt-style-profile",
+    ]);
+    expect(getSmsTemplateById("new-followup")?.recommendedFilter).toBe("new");
+    expect(getSmsTemplateById("loyal-club")?.recommendedFilter).toBe("loyal");
+    expect(getSmsTemplateById("style-profile")?.recommendedFilter).toBe("has_notes");
+    expect(getSmsTemplateById("missing-30")).toBeUndefined();
     expect(getSmsTemplateById("non-existent-custom-template")).toBeUndefined();
   });
 
-  it("resolves live site event, product, service, and unavailable fields into templates", () => {
-    const eventTmpl = getSmsTemplateById("site-event")!;
-    const resolvedEvent = resolveTemplateSiteFields(eventTmpl, {
-      shop: mockShop,
-      siteItemId: DEFAULT_EVENTS[0].id,
-    });
-    expect(resolvedEvent.bodyWithSiteFields).toContain(DEFAULT_EVENTS[0].title);
-    expect(resolvedEvent.tokensWithSiteFields.token20).toContain(DEFAULT_EVENTS[0].title);
-    expect(resolvedEvent.selectedSiteLabel).toBe(DEFAULT_EVENTS[0].title);
+  it("resolves shop phone and customer name tokens cleanly for approved patterns", () => {
+    const loyalTmpl = getSmsTemplateById("loyal-club")!;
+    const resolved = resolveTemplateSiteFields(loyalTmpl, { shop: mockShop });
+    expect(resolved.tokensWithSiteFields.token).toBe(mockShop.phone);
+    expect(resolved.tokensWithSiteFields.token10).toBe("{نام}");
+    expect(resolved.bodyWithSiteFields).toContain(mockShop.phone);
 
-    const productTmpl = getSmsTemplateById("site-product")!;
-    const resolvedProduct = resolveTemplateSiteFields(productTmpl, {
-      shop: mockShop,
-      siteItemId: DEFAULT_PRODUCTS[1].id,
-    });
-    expect(resolvedProduct.bodyWithSiteFields).toContain(DEFAULT_PRODUCTS[1].title);
-    expect(resolvedProduct.bodyWithSiteFields).toContain(DEFAULT_PRODUCTS[1].price);
-    expect(resolvedProduct.tokensWithSiteFields.token20).toContain(DEFAULT_PRODUCTS[1].title);
-
-    const serviceTmpl = getSmsTemplateById("site-service")!;
-    const resolvedService = resolveTemplateSiteFields(serviceTmpl, {
-      shop: mockShop,
-      siteItemId: DEFAULT_SERVICES[2].id,
-    });
-    expect(resolvedService.bodyWithSiteFields).toContain(DEFAULT_SERVICES[2].name);
-    expect(resolvedService.tokensWithSiteFields.token20).toContain(DEFAULT_SERVICES[2].name);
-
-    const holidayTmpl = getSmsTemplateById("situation-holiday-notice")!;
-    const resolvedHoliday = resolveTemplateSiteFields(holidayTmpl, {
-      shop: mockShop,
-      unavailableTimes: [
-        {
-          id: 99,
-          date: "2026-12-10",
-          time: "all-day",
-          note: "مرخصی",
-          created_at: "2026-12-06T00:00:00Z",
-        },
-      ],
-    });
-    expect(resolvedHoliday.bodyWithSiteFields).toContain("کل روز");
-    expect(resolvedHoliday.bodyWithSiteFields).toContain("مرخصی");
-    expect(resolvedHoliday.tokensWithSiteFields.token20).toContain("مرخصی");
+    const styleTmpl = getSmsTemplateById("style-profile")!;
+    const resolvedStyle = resolveTemplateSiteFields(styleTmpl, { shop: mockShop });
+    expect(resolvedStyle.bodyWithSiteFields).toContain("پرونده سالن مو کات");
+    expect(resolvedStyle.tokensWithSiteFields.token).toBe(mockShop.phone);
   });
 });

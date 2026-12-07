@@ -42,13 +42,12 @@ import {
 import { deleteGalleryImageByUrl } from "@/lib/gallery-images";
 import { parseBirthday } from "@/lib/birthday";
 import { recordAnalyticsEvent } from "@/lib/analytics";
-import { addUnavailableRecords, deleteUnavailableRecord, getUnavailableTimes } from "@/lib/unavailable";
+import { addUnavailableRecords, deleteUnavailableRecord } from "@/lib/unavailable";
 import { dispatchUpcomingReminders, checkRemindersOpportunistically } from "@/lib/reminders";
-import { sendDirectSms, sendDirectPatternSms, getBarberPhones, SMS_SITE_URL } from "@/lib/sms";
+import { sendDirectPatternSms, getBarberPhones, SMS_SITE_URL } from "@/lib/sms";
 import {
   sendBroadcastCampaign,
   interpolateSmsTemplate,
-  type BroadcastPatternConfig,
 } from "@/lib/sms-broadcast";
 import { getSmsTemplateById, resolveTemplateSiteFields } from "@/lib/sms-templates";
 
@@ -930,16 +929,13 @@ export async function triggerManualReminders() {
   redirect(`/admin?tab=appointments&reminded=${result.sentCount}`);
 }
 
-/** Admin: Send Broadcast SMS to filtered customers (strictly via prepacked templates) */
+/** Admin: Send Broadcast SMS to filtered customers (strictly via Kavenegar-approved patterns) */
 export async function sendAdminBroadcastSms(formData: FormData) {
   if (!(await isAdmin())) {
     redirect("/admin");
   }
 
   const templateId = String(formData.get("templateId") ?? "").trim();
-  const siteItemId = String(formData.get("siteItemId") ?? "").trim() || undefined;
-  const sendMode = String(formData.get("sendMode") ?? "direct");
-  const patternNameInput = String(formData.get("patternName") ?? "").trim();
   const filterName = String(formData.get("filterName") ?? "فیلتر سفارشی").trim();
   const recipientsRaw = String(formData.get("recipients") ?? "[]");
 
@@ -974,10 +970,9 @@ export async function sendAdminBroadcastSms(formData: FormData) {
   }
 
   const sql = getSql();
-  const [customerRows, shop, unavailableTimes] = await Promise.all([
+  const [customerRows, shop] = await Promise.all([
     sql`SELECT phone, name FROM customers` as unknown as Promise<Array<{ phone: string; name: string }>>,
     getShopConfig(),
-    tmpl.siteBinding === "unavailable" ? getUnavailableTimes(iranToday()) : Promise.resolve([]),
   ]);
 
   const recipients = customerRows
@@ -991,25 +986,13 @@ export async function sendAdminBroadcastSms(formData: FormData) {
     redirect("/admin?tab=sms&error=no-recipients");
   }
 
-  const resolved = resolveTemplateSiteFields(tmpl, {
-    shop,
-    unavailableTimes,
-    siteItemId,
-  });
+  const resolved = resolveTemplateSiteFields(tmpl, { shop });
+  const patternConfig = {
+    templateName: tmpl.defaultPatternName,
+    ...resolved.tokensWithSiteFields,
+  };
 
-  const effectivePatternName = patternNameInput || tmpl.defaultPatternName;
-  const patternConfig: BroadcastPatternConfig | undefined =
-    sendMode === "pattern"
-      ? {
-          templateName: effectivePatternName,
-          ...resolved.tokensWithSiteFields,
-        }
-      : undefined;
-
-  const logMessage =
-    sendMode === "pattern"
-      ? `[قالب: ${tmpl.title} | الگو: ${effectivePatternName}] ${resolved.bodyWithSiteFields}`
-      : resolved.bodyWithSiteFields;
+  const logMessage = `[الگوی تاییدشده: ${tmpl.defaultPatternName}] ${resolved.bodyWithSiteFields}`;
 
   const result = await sendBroadcastCampaign({
     recipients,
@@ -1025,16 +1008,13 @@ export async function sendAdminBroadcastSms(formData: FormData) {
   redirect(`/admin?tab=sms&sent=${result.sent}&failed=${result.failed}`);
 }
 
-/** Admin: Send quick test SMS to barber's phone (strictly via prepacked templates) */
+/** Admin: Send quick test SMS to barber's phone (strictly via Kavenegar-approved patterns) */
 export async function sendAdminTestSms(formData: FormData) {
   if (!(await isAdmin())) {
     redirect("/admin");
   }
 
   const templateId = String(formData.get("templateId") ?? "").trim();
-  const siteItemId = String(formData.get("siteItemId") ?? "").trim() || undefined;
-  const sendMode = String(formData.get("sendMode") ?? "direct");
-  const patternNameInput = String(formData.get("patternName") ?? "").trim();
   const rawTargetPhone = String(formData.get("phone") ?? "").trim();
   const defaultBarberPhone = getBarberPhones()[0] || "09376802989";
   const targetPhone = cleanIranPhone(rawTargetPhone || defaultBarberPhone);
@@ -1050,16 +1030,8 @@ export async function sendAdminTestSms(formData: FormData) {
     );
   }
 
-  const [shop, unavailableTimes] = await Promise.all([
-    getShopConfig(),
-    tmpl.siteBinding === "unavailable" ? getUnavailableTimes(iranToday()) : Promise.resolve([]),
-  ]);
-
-  const resolved = resolveTemplateSiteFields(tmpl, {
-    shop,
-    unavailableTimes,
-    siteItemId,
-  });
+  const shop = await getShopConfig();
+  const resolved = resolveTemplateSiteFields(tmpl, { shop });
 
   const opts = {
     shopName: shop.name,
@@ -1067,26 +1039,16 @@ export async function sendAdminTestSms(formData: FormData) {
     shopUrl: SMS_SITE_URL,
   };
   const testRecipient = { phone: targetPhone, name: "مدیر سالن" };
+  const t = resolved.tokensWithSiteFields;
 
-  let res: { ok: boolean; error?: string };
-  if (sendMode === "pattern") {
-    const effectivePatternName = patternNameInput || tmpl.defaultPatternName;
-    const t = resolved.tokensWithSiteFields;
-    res = await sendDirectPatternSms(targetPhone, effectivePatternName, {
-      token: interpolateSmsTemplate(t.token, testRecipient, opts),
-      ...(t.token2 && { token2: interpolateSmsTemplate(t.token2, testRecipient, opts) }),
-      ...(t.token3 && { token3: interpolateSmsTemplate(t.token3, testRecipient, opts) }),
-      ...(t.token10 && { token10: interpolateSmsTemplate(t.token10, testRecipient, opts) }),
-      ...(t.token20 && { token20: interpolateSmsTemplate(t.token20, testRecipient, opts) }),
-    });
-  } else {
-    const interpolated = interpolateSmsTemplate(
-      resolved.bodyWithSiteFields,
-      { phone: targetPhone, name: "مدیر سالن (تست)" },
-      opts
-    );
-    res = await sendDirectSms(targetPhone, interpolated);
-  }
+  const res = await sendDirectPatternSms(targetPhone, tmpl.defaultPatternName, {
+    token: interpolateSmsTemplate(t.token, testRecipient, opts),
+    ...(t.token2 && { token2: interpolateSmsTemplate(t.token2, testRecipient, opts) }),
+    ...(t.token3 && { token3: interpolateSmsTemplate(t.token3, testRecipient, opts) }),
+    ...(t.token10 && { token10: interpolateSmsTemplate(t.token10, testRecipient, opts) }),
+    ...(t.token20 && { token20: interpolateSmsTemplate(t.token20, testRecipient, opts) }),
+  });
+
   revalidatePath("/admin");
   if (res.ok) {
     redirect(`/admin?tab=sms&test_sent=1&target=${encodeURIComponent(targetPhone)}`);
