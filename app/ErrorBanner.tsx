@@ -25,9 +25,9 @@ export default function ErrorBanner() {
   return (
     <div
       role="alert"
-      className="mb-6 flex items-center gap-2.5 rounded-2xl border border-red-500/30 bg-red-950/50 p-4 text-sm text-red-200"
+      className="mb-6 flex items-center gap-3 rounded-2xl border border-rose-500/35 bg-rose-950/50 p-4 text-sm font-medium text-rose-200 shadow-lg backdrop-blur-xl"
     >
-      <AlertCircle className="h-4 w-4 shrink-0 text-red-400" aria-hidden="true" />
+      <AlertCircle className="h-5 w-5 shrink-0 text-rose-400" aria-hidden="true" />
       <span>{message}</span>
     </div>
   );

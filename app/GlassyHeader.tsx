@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import BrandLogo from "./BrandLogo";
-import { Phone, CalendarCheck, User } from "lucide-react";
+import { Phone, CalendarCheck, User, Camera } from "lucide-react";
 import { trackClientEvent } from "@/lib/analytics-client";
 
 export default function GlassyHeader({
@@ -17,13 +17,10 @@ export default function GlassyHeader({
 
   useEffect(() => {
     const handleScroll = () => {
-      if (window.scrollY > 120) {
-        setIsScrolled(true);
-      } else {
-        setIsScrolled(false);
-      }
+      setIsScrolled(window.scrollY > 120);
     };
 
+    handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -34,47 +31,59 @@ export default function GlassyHeader({
       inert={!isScrolled}
       className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
         isScrolled
-          ? "opacity-100 translate-y-0 visible backdrop-blur-xl bg-black/85 border-b border-white/10"
-          : "opacity-0 -translate-y-4 invisible pointer-events-none"
+          ? "opacity-100 translate-y-0 visible px-3 sm:px-5 pt-3"
+          : "opacity-0 -translate-y-4 invisible pointer-events-none px-3 sm:px-5 pt-3"
       }`}
     >
-      <div className="mx-auto flex h-16 sm:h-[72px] max-w-4xl items-center justify-between px-4 sm:px-6">
+      <div className="mx-auto flex h-15 sm:h-[68px] max-w-5xl items-center justify-between rounded-2xl border border-[#d4b982]/20 bg-[#0d0d10]/85 px-3.5 sm:px-5 shadow-[0_14px_40px_rgba(0,0,0,0.65)] backdrop-blur-2xl">
         {/* Right side: Logo & Brand Name */}
-        <a href="#" className="flex items-center gap-2.5 group">
+        <a href="#" className="flex items-center gap-2.5 group min-w-0">
           <BrandLogo size="sm" />
-          <span className="font-black text-xl sm:text-2xl tracking-tight text-white group-hover:text-neutral-200 transition">
-            {shopName}
-          </span>
+          <div className="min-w-0">
+            <span className="block truncate font-black text-base sm:text-xl tracking-tight text-[#f4f1ea] group-hover:text-[#e7cfa0] transition">
+              {shopName}
+            </span>
+          </div>
         </a>
 
         {/* Left side: Quick actions */}
-        <nav aria-label="ناوبری سریع" className="flex items-center gap-2.5 sm:gap-3">
+        <nav aria-label="ناوبری سریع" className="flex items-center gap-2 sm:gap-2.5">
+          <Link
+            href="/gallery"
+            className="hidden md:flex h-10 items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 text-xs font-semibold text-[#e6e1d6] hover:border-[#d4b982]/35 hover:text-[#e7cfa0] active:scale-95 transition"
+          >
+            <Camera className="h-4 w-4 text-[#d4b982]" aria-hidden="true" />
+            <span>گالری مدل مو</span>
+          </Link>
+
           <Link
             href="/my"
-            className="flex h-11 items-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-3.5 sm:px-4 text-sm font-semibold text-white shadow-sm backdrop-blur-md hover:border-white/35 hover:bg-white/15 active:scale-95 transition"
+            className="flex h-10 items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 sm:px-3.5 text-xs sm:text-sm font-semibold text-[#f4f1ea] hover:border-[#d4b982]/35 hover:bg-[#d4b982]/10 hover:text-[#e7cfa0] active:scale-95 transition"
             aria-label="نوبت‌های من"
             title="نوبت‌های من"
           >
-            <User className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+            <User className="h-4 w-4 text-[#d4b982] shrink-0" aria-hidden="true" />
             <span className="hidden sm:inline">نوبت‌های من</span>
           </Link>
 
           <a
             href={`tel:${phone}`}
-            onClick={() => trackClientEvent("contact_click", { channel: "phone", location: "header" })}
-            className="flex h-11 w-11 sm:w-auto sm:px-4 items-center justify-center gap-2 rounded-2xl border border-white/20 bg-white/10 text-sm font-semibold text-white shadow-sm backdrop-blur-md hover:border-white/35 hover:bg-white/15 active:scale-95 transition"
+            onClick={() =>
+              trackClientEvent("contact_click", { channel: "phone", location: "header" })
+            }
+            className="flex h-10 w-10 sm:w-auto sm:px-3.5 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] text-xs sm:text-sm font-semibold text-[#f4f1ea] hover:border-[#d4b982]/35 hover:bg-[#d4b982]/10 hover:text-[#e7cfa0] active:scale-95 transition"
             aria-label="تماس مستقیم با سالن"
             title="تماس مستقیم"
           >
-            <Phone className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
-            <span className="hidden md:inline">تماس</span>
+            <Phone className="h-4 w-4 text-[#d4b982] shrink-0" aria-hidden="true" />
+            <span className="hidden lg:inline">تماس</span>
           </a>
 
           <a
             href="#booking"
-            className="flex h-11 items-center gap-2 rounded-2xl bg-white px-4.5 sm:px-6 text-sm font-extrabold text-black shadow-[0_0_24px_rgba(255,255,255,0.22)] hover:bg-neutral-200 active:scale-[0.98] transition"
+            className="champagne-btn flex h-10 items-center gap-1.5 rounded-xl px-4 sm:px-5 text-xs sm:text-sm font-black active:scale-[0.98] transition"
           >
-            <CalendarCheck className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+            <CalendarCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>رزرو نوبت</span>
           </a>
         </nav>

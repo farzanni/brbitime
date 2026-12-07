@@ -7,33 +7,102 @@
 }
 
 :root {
-  --background: #070707;
-  --foreground: #ededed;
+  --background: #0a0a0b;
+  --foreground: #f4f1ea;
+  --obsidian: #0a0a0b;
+  --obsidian-card: #121215;
+  --obsidian-elevated: #18181d;
+  --champagne: #d4b982;
+  --champagne-bright: #e7cfa0;
+  --champagne-soft: rgba(212, 185, 130, 0.14);
+  --hairline: rgba(212, 185, 130, 0.16);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-obsidian: var(--obsidian);
+  --color-obsidian-card: var(--obsidian-card);
+  --color-obsidian-elevated: var(--obsidian-elevated);
+  --color-champagne: var(--champagne);
+  --color-champagne-bright: var(--champagne-bright);
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(212, 185, 130, 0.08), transparent 65%),
+    radial-gradient(ellipse 50% 35% at 85% 25%, rgba(212, 185, 130, 0.03), transparent 70%);
   color: var(--foreground);
-  /* System font stack — no Google Fonts fetch (blocked/slow in Iran),
-     native Persian shaping on every device */
+  /* System Persian font stack — zero Google Fonts fetch (blocked/slow in Iran),
+     crisp native Persian shaping and instant first paint on every device.
+     If self-hosting Vazirmatn WOFF2 in /public/fonts, declare @font-face here. */
   font-family:
-    "Vazirmatn", "Segoe UI", Tahoma, "Iranian Sans", system-ui, -apple-system,
-    sans-serif;
+    "Vazirmatn", "IRANSansX", "Segoe UI", Tahoma, "Iranian Sans", system-ui,
+    -apple-system, sans-serif;
   text-wrap: pretty;
+  font-feature-settings: "ss01";
 }
 
 h1, h2, h3, h4, h5, h6 {
   text-wrap: balance;
 }
 
+/* Luxury surface helpers */
+.luxury-card {
+  background: linear-gradient(
+    180deg,
+    rgba(24, 24, 29, 0.88) 0%,
+    rgba(16, 16, 19, 0.94) 100%
+  );
+  border: 1px solid rgba(212, 185, 130, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+.luxury-card-hover {
+  transition:
+    border-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.luxury-card-hover:hover {
+  border-color: rgba(212, 185, 130, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(231, 207, 160, 0.12),
+    0 22px 55px rgba(0, 0, 0, 0.72),
+    0 0 28px rgba(212, 185, 130, 0.07);
+}
+
+.champagne-btn {
+  background: linear-gradient(135deg, #e7cfa0 0%, #d4b982 52%, #bfa065 100%);
+  color: #0a0a0b;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 10px 30px rgba(212, 185, 130, 0.22);
+}
+
+.champagne-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #f0dcaf 0%, #dfc48e 52%, #c9ab70 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 12px 36px rgba(212, 185, 130, 0.32);
+}
+
+.hairline-gold {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(212, 185, 130, 0.35) 50%,
+    transparent 100%
+  );
+}
+
 /* Consistent accessible focus indicator across keyboard-navigable elements */
 :where(a[href], button, input, select, textarea, summary):focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.9);
+  outline: 2px solid rgba(212, 185, 130, 0.9);
   outline-offset: 2px;
 }
 
@@ -45,8 +114,8 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background-color: rgba(0, 0, 0, 0.82);
-  backdrop-filter: blur(8px);
+  background-color: rgba(6, 6, 8, 0.84);
+  backdrop-filter: blur(10px);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -81,13 +150,13 @@ dialog::backdrop {
   }
 
   .animate-fadeIn {
-    animation: fadeInUp 200ms ease-out both;
+    animation: fadeInUp 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   @keyframes fadeInUp {
     from {
       opacity: 0;
-      transform: translateY(4px);
+      transform: translateY(6px);
     }
     to {
       opacity: 1;
@@ -97,23 +166,22 @@ dialog::backdrop {
 }
 
 /* ==========================================================================
-   DayPicker Luxury Dark Theme (Persian Jalali Calendar)
-   Unified with site's sleek black & glass aesthetic
+   DayPicker Obsidian & Champagne Theme (Persian Jalali Calendar)
    ========================================================================== */
 
 .rdp-root {
-  --rdp-accent-color: #ffffff;
-  --rdp-accent-background-color: rgba(255, 255, 255, 0.08);
+  --rdp-accent-color: #d4b982;
+  --rdp-accent-background-color: rgba(212, 185, 130, 0.12);
   --rdp-day-height: 40px;
   --rdp-day-width: 40px;
   --rdp-day_button-height: 38px;
   --rdp-day_button-width: 38px;
   --rdp-day_button-border-radius: 12px;
-  --rdp-today-color: #ffffff;
+  --rdp-today-color: #e7cfa0;
   --rdp-nav-height: 2.5rem;
   --rdp-nav_button-height: 2.125rem;
   --rdp-nav_button-width: 2.125rem;
-  color: #ededed;
+  color: #f4f1ea;
   font-family: inherit;
   width: 100%;
   max-width: 320px;
@@ -130,7 +198,6 @@ dialog::backdrop {
   position: relative;
 }
 
-/* Header & Month Caption */
 .rdp-month_caption {
   display: flex !important;
   align-items: center !important;
@@ -142,19 +209,18 @@ dialog::backdrop {
 .rdp-caption_label {
   font-size: 0.875rem !important;
   font-weight: 700 !important;
-  color: #ffffff !important;
+  color: #f4f1ea !important;
   letter-spacing: -0.01em !important;
   display: inline-flex !important;
   align-items: center !important;
   gap: 0.4rem !important;
-  padding: 0.3rem 0.9rem !important;
+  padding: 0.3rem 0.95rem !important;
   border-radius: 9999px !important;
-  background: rgba(255, 255, 255, 0.03) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: rgba(212, 185, 130, 0.08) !important;
+  border: 1px solid rgba(212, 185, 130, 0.22) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
 }
 
-/* Navigation Buttons (Prev / Next) */
 .rdp-button_previous,
 .rdp-button_next,
 .rdp-nav button {
@@ -163,9 +229,9 @@ dialog::backdrop {
   width: 32px !important;
   height: 32px !important;
   border-radius: 10px !important;
-  background-color: rgba(255, 255, 255, 0.04) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  color: #d4d4d4 !important;
+  background-color: rgba(212, 185, 130, 0.06) !important;
+  border: 1px solid rgba(212, 185, 130, 0.2) !important;
+  color: #e7cfa0 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -186,8 +252,8 @@ dialog::backdrop {
 .rdp-button_previous:hover:not([disabled]):not([aria-disabled="true"]),
 .rdp-button_next:hover:not([disabled]):not([aria-disabled="true"]),
 .rdp-nav button:hover:not([disabled]):not([aria-disabled="true"]) {
-  background-color: rgba(255, 255, 255, 0.12) !important;
-  border-color: rgba(255, 255, 255, 0.28) !important;
+  background-color: rgba(212, 185, 130, 0.16) !important;
+  border-color: rgba(212, 185, 130, 0.48) !important;
   color: #ffffff !important;
   transform: scale(1.05) !important;
 }
@@ -202,7 +268,7 @@ dialog::backdrop {
 .rdp-button_previous[aria-disabled="true"],
 .rdp-button_next:disabled,
 .rdp-button_next[aria-disabled="true"] {
-  opacity: 0.18 !important;
+  opacity: 0.2 !important;
   cursor: not-allowed !important;
   pointer-events: none !important;
   border-color: rgba(255, 255, 255, 0.04) !important;
@@ -222,9 +288,8 @@ dialog::backdrop {
   display: block !important;
 }
 
-/* Weekday column headers */
 .rdp-weekdays {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-bottom: 1px solid rgba(212, 185, 130, 0.14) !important;
   padding-bottom: 0.4rem !important;
   margin-bottom: 0.4rem !important;
 }
@@ -232,17 +297,15 @@ dialog::backdrop {
 .rdp-weekday {
   font-size: 0.75rem !important;
   font-weight: 600 !important;
-  color: #888888 !important;
+  color: #9e9a92 !important;
   text-align: center !important;
   padding: 0.25rem 0 !important;
 }
 
-/* Iranian Friday (جمعه) accent */
 .rdp-weekday:last-child {
-  color: rgba(248, 113, 113, 0.8) !important;
+  color: rgba(248, 113, 113, 0.85) !important;
 }
 
-/* Grid & Weeks Table */
 .rdp-month_grid {
   width: 100% !important;
   table-layout: fixed !important;
@@ -258,18 +321,17 @@ dialog::backdrop {
   height: auto !important;
 }
 
-/* Day Buttons */
 .rdp-day_button {
   width: 100% !important;
   max-width: 38px !important;
   height: 38px !important;
   border-radius: 12px !important;
-  color: #ededed !important;
+  color: #f4f1ea !important;
   font-size: 0.85rem !important;
   font-weight: 500 !important;
   font-family: inherit !important;
   background-color: rgba(255, 255, 255, 0.02) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -278,10 +340,9 @@ dialog::backdrop {
   transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
-/* Hover on available days */
 .rdp-day_button:hover:not([disabled]):not([aria-disabled="true"]) {
-  background-color: rgba(255, 255, 255, 0.08) !important;
-  border-color: rgba(255, 255, 255, 0.28) !important;
+  background-color: rgba(212, 185, 130, 0.12) !important;
+  border-color: rgba(212, 185, 130, 0.42) !important;
   color: #ffffff !important;
   transform: translateY(-1px) !important;
 }
@@ -290,21 +351,19 @@ dialog::backdrop {
   transform: scale(0.95) !important;
 }
 
-/* Selected Day: Crisp white fill with dark text and luxury glow */
 .rdp-selected .rdp-day_button {
-  background-color: #ffffff !important;
-  border-color: #ffffff !important;
-  color: #000000 !important;
+  background: linear-gradient(135deg, #e7cfa0 0%, #d4b982 100%) !important;
+  border-color: #e7cfa0 !important;
+  color: #0a0a0b !important;
   font-weight: 800 !important;
-  box-shadow: 0 0 16px rgba(255, 255, 255, 0.3), 0 2px 6px rgba(0, 0, 0, 0.5) !important;
+  box-shadow: 0 0 18px rgba(212, 185, 130, 0.35), 0 2px 6px rgba(0, 0, 0, 0.5) !important;
   transform: translateY(-1px) scale(1.02) !important;
 }
 
-/* Today (when not selected): subtle border and luminous dot */
 .rdp-today:not(.rdp-selected) .rdp-day_button {
-  border-color: rgba(255, 255, 255, 0.45) !important;
-  background-color: rgba(255, 255, 255, 0.06) !important;
-  color: #ffffff !important;
+  border-color: rgba(212, 185, 130, 0.5) !important;
+  background-color: rgba(212, 185, 130, 0.08) !important;
+  color: #e7cfa0 !important;
   font-weight: 700 !important;
 }
 
@@ -315,11 +374,10 @@ dialog::backdrop {
   width: 4px;
   height: 4px;
   border-radius: 9999px;
-  background-color: #ffffff;
-  box-shadow: 0 0 4px rgba(255, 255, 255, 0.8);
+  background-color: #d4b982;
+  box-shadow: 0 0 6px rgba(212, 185, 130, 0.9);
 }
 
-/* Disabled days (e.g. past dates) */
 .rdp-disabled .rdp-day_button,
 .rdp-day_button:disabled,
 .rdp-day_button[aria-disabled="true"] {
@@ -332,7 +390,6 @@ dialog::backdrop {
   transform: none !important;
 }
 
-/* Outside/hidden days */
 .rdp-outside .rdp-day_button,
 .rdp-hidden {
   visibility: hidden !important;
@@ -340,10 +397,9 @@ dialog::backdrop {
   pointer-events: none !important;
 }
 
-/* Accessible focus ring */
 .rdp-day_button:focus-visible,
 .rdp-button_previous:focus-visible,
 .rdp-button_next:focus-visible {
-  outline: 2px solid #ffffff !important;
+  outline: 2px solid #d4b982 !important;
   outline-offset: 2px !important;
 }

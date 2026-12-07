@@ -75,10 +75,12 @@ export default function CustomerPortalClient({
   const [manualLoading, setManualLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<"upcoming" | "history">("upcoming");
   const [cancellingAppt, setCancellingAppt] = useState<CustomerPortalAppointment | null>(null);
-  const [actionMessage, setActionMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [actionMessage, setActionMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  // Name editing state
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameInput, setNameInput] = useState("");
 
@@ -121,7 +123,6 @@ export default function CustomerPortalClient({
     });
   }
 
-  // Load appointments whenever active phone changes
   useEffect(() => {
     if (!phone) return;
 
@@ -236,17 +237,20 @@ export default function CustomerPortalClient({
   });
 
   return (
-    <div dir="rtl" className="relative min-h-screen bg-[#070707] text-neutral-100 flex flex-col selection:bg-white/20 selection:text-white">
+    <div
+      dir="rtl"
+      className="relative min-h-screen bg-[#0a0a0b] text-[#f4f1ea] flex flex-col selection:bg-[#d4b982] selection:text-[#0a0a0b]"
+    >
       <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute -top-32 left-1/2 -translate-x-1/2 h-[420px] w-[700px] rounded-full bg-white/[0.03] blur-3xl" />
+        <div className="absolute -top-36 left-1/2 -translate-x-1/2 h-[440px] w-[740px] rounded-full bg-[#d4b982]/[0.05] blur-3xl" />
       </div>
 
       {/* Top Glass Navbar */}
-      <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-black/80 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-[#d4b982]/15 bg-[#0a0a0b]/85 backdrop-blur-2xl">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5 group">
             <BrandLogo size="sm" />
-            <span className="font-extrabold text-sm tracking-wide text-white group-hover:text-neutral-200 transition">
+            <span className="font-black text-sm tracking-wide text-[#f8f5ee] group-hover:text-[#e7cfa0] transition">
               {shopName}
             </span>
           </Link>
@@ -254,17 +258,17 @@ export default function CustomerPortalClient({
           <nav aria-label="ناوبری پنل مشتری" className="flex items-center gap-3">
             <Link
               href="/#booking"
-              className="flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md hover:bg-white/15 transition active:scale-95"
+              className="champagne-btn flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-black transition active:scale-95"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>رزرو جدید</span>
             </Link>
             <Link
               href="/"
-              className="flex items-center gap-1 text-xs text-neutral-300 hover:text-white transition"
+              className="flex items-center gap-1.5 text-xs font-semibold text-[#c7c2b7] hover:text-[#e7cfa0] transition"
               title="بازگشت به سایت"
             >
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowRight className="h-4 w-4 text-[#d4b982]" aria-hidden="true" />
               <span className="hidden sm:inline">صفحه اصلی</span>
             </Link>
           </nav>
@@ -272,15 +276,14 @@ export default function CustomerPortalClient({
       </header>
 
       {/* Main Content Area */}
-      <main className="relative flex-1 mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">
-        {/* Banner Alert Toast */}
+      <main className="relative flex-1 mx-auto w-full max-w-4xl px-4 py-10 sm:px-6">
         {actionMessage && (
           <div
             role="alert"
             className={`mb-6 flex items-center justify-between gap-3 rounded-2xl border p-4 text-sm font-medium backdrop-blur-xl ${
               actionMessage.type === "success"
-                ? "border-emerald-500/30 bg-emerald-950/40 text-emerald-300"
-                : "border-rose-500/30 bg-rose-950/40 text-rose-300"
+                ? "border-emerald-500/35 bg-emerald-950/45 text-emerald-300"
+                : "border-rose-500/35 bg-rose-950/45 text-rose-300"
             }`}
           >
             <div className="flex items-center gap-2.5">
@@ -301,17 +304,24 @@ export default function CustomerPortalClient({
           </div>
         )}
 
-        {/* View 1: If Phone is NOT provided yet */}
+        {/* View 1: Phone Lookup */}
         {!phone ? (
-          <div className="mx-auto max-w-md mt-10 text-center">
-            <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.03] mb-5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]" aria-hidden="true">
-              <User className="h-8 w-8 text-neutral-300" />
+          <div className="luxury-card relative mx-auto max-w-md mt-8 rounded-3xl p-7 sm:p-9 text-center overflow-hidden">
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 h-px hairline-gold"
+              aria-hidden="true"
+            />
+            <div
+              className="inline-flex h-16 w-16 items-center justify-center rounded-2xl border border-[#d4b982]/30 bg-[#d4b982]/10 text-[#e7cfa0] mb-5"
+              aria-hidden="true"
+            >
+              <User className="h-8 w-8" />
             </div>
 
-            <h1 className="text-2xl font-black tracking-tight text-white mb-2">
+            <h1 className="text-2xl font-black tracking-tight text-[#f8f5ee] mb-2">
               مشاهده و مدیریت نوبت‌ها
             </h1>
-            <p className="text-sm text-neutral-300 mb-8 leading-relaxed">
+            <p className="text-sm text-[#a8a49c] mb-7 leading-relaxed">
               شماره موبایلی را که با آن رزرو کرده‌اید وارد کنید تا لیست نوبت‌های فعال و تاریخچه شما نمایش داده شود.
             </p>
 
@@ -333,28 +343,35 @@ export default function CustomerPortalClient({
                     if (actionMessage) setActionMessage(null);
                   }}
                   placeholder="09123456789"
-                  className="w-full rounded-2xl border border-white/15 bg-white/[0.04] px-4 py-3.5 text-center font-mono text-base tracking-wider text-white placeholder-neutral-500 shadow-inner focus:border-white/40 focus:bg-white/[0.08] focus-visible:ring-2 focus-visible:ring-white focus:outline-none transition"
+                  className="w-full rounded-2xl border border-[#d4b982]/25 bg-[#0b0b0d] px-4 py-4 text-center font-mono text-base tracking-wider text-[#f4f1ea] placeholder-[#68645d] shadow-inner focus:border-[#d4b982] focus:ring-1 focus:ring-[#d4b982] focus:outline-none transition"
                   autoFocus
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full rounded-2xl border border-white/20 bg-white py-3.5 font-bold text-sm text-black shadow-[0_10px_25px_rgba(255,255,255,0.15)] hover:bg-neutral-200 transition active:scale-[0.98]"
+                className="champagne-btn w-full rounded-2xl py-4 font-black text-sm transition active:scale-[0.98]"
               >
                 مشاهده نوبت‌های من
               </button>
             </form>
           </div>
         ) : (
-          /* View 2: Customer Loaded with Appointments */
-          <div className="space-y-6">
+          /* View 2: Loaded Customer Portal */
+          <div className="space-y-7">
             {/* Customer Profile Header Slab */}
-            <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-6 backdrop-blur-2xl shadow-[0_20px_40px_rgba(0,0,0,0.6)]">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="luxury-card relative overflow-hidden rounded-3xl p-6 sm:p-7">
+              <div
+                className="pointer-events-none absolute inset-x-0 top-0 h-px hairline-gold"
+                aria-hidden="true"
+              />
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
                 <div className="flex items-center gap-4">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/5 text-white shadow-inner" aria-hidden="true">
-                    <Scissors className="h-7 w-7 text-neutral-200" />
+                  <div
+                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#d4b982]/30 bg-[#d4b982]/10 text-[#e7cfa0]"
+                    aria-hidden="true"
+                  >
+                    <Scissors className="h-7 w-7" />
                   </div>
                   <div>
                     {isEditingName ? (
@@ -370,14 +387,14 @@ export default function CustomerPortalClient({
                           value={nameInput}
                           onChange={(e) => setNameInput(e.target.value)}
                           placeholder="نام و نام خانوادگی"
-                          className="rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-sm font-bold text-white outline-none focus:border-white focus:ring-1 focus:ring-white transition"
+                          className="rounded-xl border border-[#d4b982]/35 bg-[#0b0b0d] px-3 py-1.5 text-sm font-bold text-[#f4f1ea] outline-none focus:border-[#d4b982] transition"
                           autoFocus
                         />
                         <button
                           type="button"
                           onClick={handleNameSave}
                           disabled={isPending}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-black hover:bg-neutral-200 transition active:scale-95 disabled:opacity-50"
+                          className="champagne-btn flex h-8 w-8 items-center justify-center rounded-lg transition active:scale-95 disabled:opacity-50"
                           aria-label="ذخیره نام"
                           title="ذخیره نام"
                         >
@@ -387,7 +404,7 @@ export default function CustomerPortalClient({
                           type="button"
                           onClick={() => setIsEditingName(false)}
                           disabled={isPending}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-neutral-300 hover:text-white transition"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-[#c7c2b7] hover:text-white transition"
                           aria-label="انصراف از ویرایش نام"
                           title="انصراف"
                         >
@@ -395,14 +412,14 @@ export default function CustomerPortalClient({
                         </button>
                       </div>
                     ) : (
-                      <div className="flex items-center gap-2">
-                        <h1 className="text-xl font-black text-white">
+                      <div className="flex items-center gap-2.5">
+                        <h1 className="text-xl font-black text-[#f8f5ee]">
                           {data?.customer?.name ? `${data.customer.name} عزیز` : "خوش آمدید"}
                         </h1>
                         <button
                           type="button"
                           onClick={startEditingName}
-                          className="flex items-center gap-1 rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[11px] text-neutral-300 hover:text-white hover:border-white/25 transition"
+                          className="flex items-center gap-1 rounded-lg border border-[#d4b982]/25 bg-[#d4b982]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#e7cfa0] hover:bg-[#d4b982]/20 transition"
                           title="ویرایش نام"
                         >
                           <Edit3 className="h-3 w-3" aria-hidden="true" />
@@ -410,7 +427,7 @@ export default function CustomerPortalClient({
                         </button>
                       </div>
                     )}
-                    <div className="flex items-center gap-2 mt-1 text-xs text-neutral-400 font-mono">
+                    <div className="flex items-center gap-2 mt-1.5 text-xs text-[#9e9a92] font-mono">
                       <span dir="ltr">{phone}</span>
                       <span aria-hidden="true">•</span>
                       <button
@@ -420,7 +437,7 @@ export default function CustomerPortalClient({
                           setData(null);
                           setLoadedForPhone("");
                         }}
-                        className="text-neutral-300 hover:text-white underline transition"
+                        className="text-[#d4b982] hover:text-[#f0dcaf] underline underline-offset-4 transition font-sans"
                       >
                         تغییر شماره
                       </button>
@@ -428,12 +445,14 @@ export default function CustomerPortalClient({
                   </div>
                 </div>
 
-                {/* Loyalty & Visits Badge */}
+                {/* Loyalty & Birthday Badges */}
                 <div className="flex flex-wrap items-center gap-3">
                   {data?.customer?.total_visits ? (
-                    <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2 text-right">
-                      <span className="block text-[10px] text-emerald-300 font-semibold">مشتری وفادار</span>
-                      <span className="text-xs font-bold text-emerald-200">
+                    <div className="rounded-xl border border-[#d4b982]/30 bg-[#d4b982]/10 px-3.5 py-2 text-right">
+                      <span className="block text-[10px] text-[#d4b982] font-bold">
+                        مشتری وفادار
+                      </span>
+                      <span className="text-xs font-black text-[#f8f5ee]">
                         {toPersianDigits(String(data.customer.total_visits))} نوبت ثبت شده
                       </span>
                     </div>
@@ -447,18 +466,23 @@ export default function CustomerPortalClient({
 
                     if (bStatus.isBirthdayWeek) {
                       return (
-                        <div className="flex items-center gap-1.5 rounded-xl border border-purple-500/40 bg-purple-500/20 px-3 py-2 text-xs text-purple-200 font-bold shadow-[0_0_15px_rgba(168,85,247,0.25)]">
-                          <Sparkles className="h-4 w-4 text-purple-300 motion-safe:animate-pulse" aria-hidden="true" />
-                          <span>هفته تولد شما ({toPersianDigits(bStatus.formattedDate)}) — ۵۰٪ تخفیف فعال</span>
+                        <div className="flex items-center gap-1.5 rounded-xl border border-[#d4b982]/45 bg-[#d4b982]/18 px-3.5 py-2 text-xs text-[#f5e3ba] font-bold shadow-[0_0_20px_rgba(212,185,130,0.2)]">
+                          <Sparkles className="h-4 w-4 text-[#e7cfa0] motion-safe:animate-pulse" aria-hidden="true" />
+                          <span>
+                            هفته تولد شما ({toPersianDigits(bStatus.formattedDate)}) — ۵۰٪ تخفیف فعال
+                          </span>
                         </div>
                       );
                     }
 
                     return (
-                      <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs text-neutral-300 font-medium">
-                        <Gift className="h-3.5 w-3.5 text-purple-400" aria-hidden="true" />
+                      <div className="flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.04] px-3 py-2 text-xs text-[#c7c2b7] font-medium">
+                        <Gift className="h-3.5 w-3.5 text-[#d4b982]" aria-hidden="true" />
                         <span>تولد: {toPersianDigits(bStatus.formattedDate)}</span>
-                        <span className="text-[10px] text-neutral-400 mr-1 flex items-center gap-0.5 font-normal" title="تاریخ تولد غیرقابل تغییر است">
+                        <span
+                          className="text-[10px] text-[#8d8980] mr-1 flex items-center gap-0.5 font-normal"
+                          title="تاریخ تولد غیرقابل تغییر است"
+                        >
                           <Lock className="h-2.5 w-2.5" aria-hidden="true" />
                           قفل
                         </span>
@@ -470,18 +494,25 @@ export default function CustomerPortalClient({
                     type="button"
                     onClick={() => refreshData(phone)}
                     disabled={isLoading}
-                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-neutral-300 hover:text-white hover:border-white/25 transition active:scale-95 disabled:opacity-50"
+                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#d4b982]/25 bg-[#15151a] text-[#d4b982] hover:border-[#d4b982]/55 hover:text-[#f0dcaf] transition active:scale-95 disabled:opacity-50"
                     aria-label="به‌روزرسانی لیست نوبت‌ها"
                     title="به‌روزرسانی"
                   >
-                    <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} aria-hidden="true" />
+                    <RefreshCw
+                      className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`}
+                      aria-hidden="true"
+                    />
                   </button>
                 </div>
               </div>
             </div>
 
             {/* Navigation Tabs */}
-            <div role="tablist" aria-label="مدیریت نوبت‌ها" className="flex gap-2 border-b border-white/[0.08] pb-1">
+            <div
+              role="tablist"
+              aria-label="مدیریت نوبت‌ها"
+              className="flex gap-2 border-b border-[#d4b982]/15 pb-1"
+            >
               <button
                 ref={upcomingTabRef}
                 id="tab-upcoming"
@@ -492,18 +523,18 @@ export default function CustomerPortalClient({
                 tabIndex={activeTab === "upcoming" ? 0 : -1}
                 onClick={() => setActiveTab("upcoming")}
                 onKeyDown={handleTabKeyDown}
-                className={`relative px-4 py-2.5 text-sm font-bold transition rounded-xl ${
+                className={`relative px-4 py-2.5 text-sm font-black transition rounded-xl ${
                   activeTab === "upcoming"
-                    ? "text-white"
-                    : "text-neutral-400 hover:text-neutral-200"
+                    ? "text-[#e7cfa0]"
+                    : "text-[#8d8980] hover:text-[#c7c2b7]"
                 }`}
               >
                 <span>نوبت‌های پیش‌رو</span>
-                <span className="mr-2 rounded-full border border-white/10 bg-white/10 px-2 py-0.5 text-xs font-mono">
+                <span className="mr-2 rounded-full border border-[#d4b982]/25 bg-[#d4b982]/10 px-2 py-0.5 text-xs font-mono text-[#e7cfa0]">
                   {toPersianDigits(String(upcomingAppointments.length))}
                 </span>
                 {activeTab === "upcoming" && (
-                  <span className="absolute bottom-0 inset-x-2 h-0.5 bg-white rounded-full shadow-[0_0_12px_rgba(255,255,255,0.8)]" />
+                  <span className="absolute bottom-0 inset-x-2 h-0.5 bg-[#d4b982] rounded-full shadow-[0_0_12px_rgba(212,185,130,0.8)]" />
                 )}
               </button>
 
@@ -517,18 +548,18 @@ export default function CustomerPortalClient({
                 tabIndex={activeTab === "history" ? 0 : -1}
                 onClick={() => setActiveTab("history")}
                 onKeyDown={handleTabKeyDown}
-                className={`relative px-4 py-2.5 text-sm font-bold transition rounded-xl ${
+                className={`relative px-4 py-2.5 text-sm font-black transition rounded-xl ${
                   activeTab === "history"
-                    ? "text-white"
-                    : "text-neutral-400 hover:text-neutral-200"
+                    ? "text-[#e7cfa0]"
+                    : "text-[#8d8980] hover:text-[#c7c2b7]"
                 }`}
               >
                 <span>تاریخچه و لغو شده‌ها</span>
-                <span className="mr-2 rounded-full border border-white/10 bg-white/10 px-2 py-0.5 text-xs font-mono">
+                <span className="mr-2 rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-xs font-mono text-[#c7c2b7]">
                   {toPersianDigits(String(pastAppointments.length))}
                 </span>
                 {activeTab === "history" && (
-                  <span className="absolute bottom-0 inset-x-2 h-0.5 bg-white rounded-full shadow-[0_0_12px_rgba(255,255,255,0.8)]" />
+                  <span className="absolute bottom-0 inset-x-2 h-0.5 bg-[#d4b982] rounded-full shadow-[0_0_12px_rgba(212,185,130,0.8)]" />
                 )}
               </button>
             </div>
@@ -542,22 +573,28 @@ export default function CustomerPortalClient({
                 className="space-y-4"
               >
                 {isLoading ? (
-                  <div role="status" className="py-16 text-center text-sm text-neutral-400">
-                    <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 text-neutral-300" aria-hidden="true" />
+                  <div role="status" className="py-16 text-center text-sm text-[#a8a49c]">
+                    <RefreshCw
+                      className="h-6 w-6 animate-spin mx-auto mb-2 text-[#d4b982]"
+                      aria-hidden="true"
+                    />
                     <span>در حال بارگذاری نوبت‌های شما...</span>
                   </div>
                 ) : upcomingAppointments.length === 0 ? (
-                  <div className="rounded-3xl border border-white/[0.08] bg-white/[0.02] p-12 text-center">
-                    <Calendar className="h-10 w-10 text-neutral-500 mx-auto mb-3" aria-hidden="true" />
-                    <h2 className="text-base font-bold text-white mb-1">
+                  <div className="luxury-card rounded-3xl p-12 text-center">
+                    <Calendar
+                      className="h-10 w-10 text-[#d4b982]/60 mx-auto mb-3"
+                      aria-hidden="true"
+                    />
+                    <h2 className="text-base font-black text-[#f8f5ee] mb-1.5">
                       نوبت فعالی ندارید
                     </h2>
-                    <p className="text-xs text-neutral-300 mb-6 max-w-sm mx-auto">
+                    <p className="text-xs text-[#a8a49c] mb-6 max-w-sm mx-auto leading-relaxed">
                       در حال حاضر نوبت رزرو شده‌ای برای این شماره ثبت نشده است. می‌توانید به سادگی نوبت جدید رزرو کنید.
                     </p>
                     <Link
                       href="/#booking"
-                      className="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-white px-5 py-2.5 text-xs font-bold text-black shadow-lg hover:bg-neutral-200 transition active:scale-95"
+                      className="champagne-btn inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-xs font-black transition active:scale-95"
                     >
                       <Plus className="h-4 w-4" aria-hidden="true" />
                       <span>رزرو آنلاین نوبت</span>
@@ -567,52 +604,55 @@ export default function CustomerPortalClient({
                   upcomingAppointments.map((appt) => (
                     <article
                       key={appt.public_id}
-                      className="group relative overflow-hidden rounded-3xl border border-white/15 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-5 sm:p-6 backdrop-blur-xl transition hover:border-white/30"
+                      className="luxury-card luxury-card-hover group relative overflow-hidden rounded-3xl p-5 sm:p-6"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
                         <div className="space-y-3">
-                          {/* Service and Status Badge */}
                           <div className="flex items-center gap-2.5">
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-400">
-                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 motion-safe:animate-pulse" aria-hidden="true" />
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-300">
+                              <span
+                                className="h-1.5 w-1.5 rounded-full bg-emerald-400 motion-safe:animate-pulse"
+                                aria-hidden="true"
+                              />
                               رزرو شده و معتبر
                             </span>
-                            <span className="text-xs text-neutral-300">
+                            <span className="text-xs text-[#a8a49c]">
                               ثبت شده برای {appt.customer_name}
                             </span>
                           </div>
 
-                          {/* Service Title */}
-                          <h2 className="text-lg font-black text-white">
+                          <h2 className="text-lg font-black text-[#f8f5ee]">
                             {getServiceName(appt.service)}
                           </h2>
 
-                          {/* Date and Time Details */}
-                          <div className="flex flex-wrap items-center gap-4 text-xs text-neutral-200">
+                          <div className="flex flex-wrap items-center gap-4 text-xs text-[#e6e1d6]">
                             <div className="flex items-center gap-1.5">
-                              <Calendar className="h-4 w-4 text-neutral-400" aria-hidden="true" />
-                              <span className="font-medium">
+                              <Calendar className="h-4 w-4 text-[#d4b982]" aria-hidden="true" />
+                              <span className="font-semibold">
                                 {formatPersianDate(appt.appointment_date)}
                               </span>
                             </div>
                             <div className="flex items-center gap-1.5">
-                              <Clock className="h-4 w-4 text-neutral-400" aria-hidden="true" />
-                              <span className="font-bold font-mono tracking-wider text-white">
+                              <Clock className="h-4 w-4 text-[#d4b982]" aria-hidden="true" />
+                              <span className="font-black font-mono tracking-wider text-[#e7cfa0]">
                                 ساعت {appt.appointment_time}
                               </span>
                             </div>
                           </div>
 
                           {shopAddress && (
-                            <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-400">
-                              <MapPin className="h-3.5 w-3.5 text-neutral-400 shrink-0" aria-hidden="true" />
+                            <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#9e9a92]">
+                              <MapPin
+                                className="h-3.5 w-3.5 text-[#d4b982] shrink-0"
+                                aria-hidden="true"
+                              />
                               <span>آدرس: {shopAddress}</span>
                               {safeMapUrl && (
                                 <a
                                   href={safeMapUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="mr-1 text-neutral-300 hover:text-white underline underline-offset-2 transition"
+                                  className="mr-1 text-[#d4b982] hover:text-[#f0dcaf] underline underline-offset-2 transition"
                                 >
                                   (مسیریابی روی نقشه)
                                 </a>
@@ -621,12 +661,11 @@ export default function CustomerPortalClient({
                           )}
                         </div>
 
-                        {/* Action Buttons: Cancel and Call */}
                         <div className="flex sm:flex-col items-center sm:items-end gap-2.5 pt-3 sm:pt-0 border-t sm:border-t-0 border-white/10">
                           <button
                             type="button"
                             onClick={() => setCancellingAppt(appt)}
-                            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/20 hover:border-rose-500/50 transition active:scale-95"
+                            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-2.5 text-xs font-bold text-rose-300 hover:bg-rose-500/20 hover:border-rose-500/55 transition active:scale-95"
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>لغو این نوبت</span>
@@ -634,9 +673,9 @@ export default function CustomerPortalClient({
 
                           <a
                             href={`tel:${shopPhone}`}
-                            className="flex items-center justify-center gap-1 text-[11px] text-neutral-300 hover:text-white transition py-1"
+                            className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[#c7c2b7] hover:text-[#e7cfa0] transition py-1"
                           >
-                            <Phone className="h-3 w-3" aria-hidden="true" />
+                            <Phone className="h-3.5 w-3.5 text-[#d4b982]" aria-hidden="true" />
                             <span>تماس با سالن</span>
                           </a>
                         </div>
@@ -656,12 +695,15 @@ export default function CustomerPortalClient({
                 className="space-y-3"
               >
                 {isLoading ? (
-                  <div role="status" className="py-16 text-center text-sm text-neutral-400">
-                    <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 text-neutral-300" aria-hidden="true" />
+                  <div role="status" className="py-16 text-center text-sm text-[#a8a49c]">
+                    <RefreshCw
+                      className="h-6 w-6 animate-spin mx-auto mb-2 text-[#d4b982]"
+                      aria-hidden="true"
+                    />
                     <span>در حال بارگذاری...</span>
                   </div>
                 ) : pastAppointments.length === 0 ? (
-                  <div className="rounded-3xl border border-white/[0.08] bg-white/[0.02] p-12 text-center text-xs text-neutral-400">
+                  <div className="luxury-card rounded-3xl p-12 text-center text-xs text-[#9e9a92]">
                     هیچ سابقه قبلی یا نوبت لغو شده‌ای یافت نشد.
                   </div>
                 ) : (
@@ -670,25 +712,25 @@ export default function CustomerPortalClient({
                     return (
                       <article
                         key={appt.public_id}
-                        className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4 text-xs text-neutral-300 backdrop-blur-md flex items-center justify-between gap-4"
+                        className="rounded-2xl border border-white/[0.08] bg-[#131317] p-4.5 text-xs text-[#c7c2b7] flex items-center justify-between gap-4 hover:border-[#d4b982]/25 transition"
                       >
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-white text-sm">
+                            <span className="font-bold text-[#f8f5ee] text-sm">
                               {getServiceName(appt.service)}
                             </span>
                             {isCancelled ? (
-                              <span className="inline-flex items-center gap-1 rounded-md border border-rose-500/20 bg-rose-500/10 px-2 py-0.5 text-[10px] text-rose-300 font-semibold">
+                              <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/25 bg-rose-500/10 px-2.5 py-0.5 text-[10px] text-rose-300 font-semibold">
                                 <XCircle className="h-3 w-3" aria-hidden="true" />
                                 لغو شده
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 rounded-md border border-neutral-700 bg-neutral-800/60 px-2 py-0.5 text-[10px] text-neutral-300">
+                              <span className="inline-flex items-center gap-1 rounded-full border border-[#d4b982]/25 bg-[#d4b982]/10 px-2.5 py-0.5 text-[10px] text-[#e7cfa0]">
                                 انجام شده
                               </span>
                             )}
                           </div>
-                          <div className="flex items-center gap-3 text-neutral-400">
+                          <div className="flex items-center gap-3 text-[#9e9a92]">
                             <span>{formatPersianDate(appt.appointment_date)}</span>
                             <span aria-hidden="true">•</span>
                             <span className="font-mono">ساعت {appt.appointment_time}</span>
@@ -697,7 +739,7 @@ export default function CustomerPortalClient({
 
                         <Link
                           href={`/?service=${encodeURIComponent(appt.service)}#booking`}
-                          className="shrink-0 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-neutral-200 hover:bg-white/10 hover:text-white transition"
+                          className="shrink-0 rounded-xl border border-[#d4b982]/30 bg-[#d4b982]/10 px-3.5 py-2 text-xs font-bold text-[#e7cfa0] hover:bg-[#d4b982] hover:text-[#0a0a0b] transition"
                         >
                           رزرو مجدد
                         </Link>
@@ -711,7 +753,7 @@ export default function CustomerPortalClient({
         )}
       </main>
 
-      {/* Confirmation Modal for Zero-Friction Cancellation */}
+      {/* Confirmation Modal */}
       <ModalDialog
         open={Boolean(cancellingAppt)}
         onClose={() => {
@@ -723,42 +765,47 @@ export default function CustomerPortalClient({
         {cancellingAppt && (
           <div
             dir="rtl"
-            className="relative w-full overflow-hidden rounded-3xl border border-white/20 bg-neutral-950 p-6 shadow-2xl text-center space-y-4"
+            className="luxury-card relative w-full overflow-hidden rounded-3xl p-6 shadow-2xl text-center space-y-4"
           >
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-500/30 bg-rose-500/10 text-rose-400" aria-hidden="true">
+            <div
+              className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-500/35 bg-rose-500/10 text-rose-400"
+              aria-hidden="true"
+            >
               <AlertCircle className="h-7 w-7" />
             </div>
 
-            <h1 id="cancel-dialog-title" className="text-lg font-black text-white">
+            <h1 id="cancel-dialog-title" className="text-lg font-black text-[#f8f5ee]">
               آیا از لغو نوبت اطمینان دارید؟
             </h1>
 
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-xs text-neutral-300 space-y-1.5 text-right font-medium">
+            <div className="rounded-2xl border border-[#d4b982]/18 bg-[#0d0d10] p-3.5 text-xs text-[#c7c2b7] space-y-2 text-right font-medium">
               <div className="flex justify-between">
-                <span className="text-neutral-400">سرویس:</span>
-                <span className="font-bold text-white">{getServiceName(cancellingAppt.service)}</span>
+                <span className="text-[#9e9a92]">سرویس:</span>
+                <span className="font-bold text-[#f8f5ee]">
+                  {getServiceName(cancellingAppt.service)}
+                </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-neutral-400">تاریخ:</span>
+                <span className="text-[#9e9a92]">تاریخ:</span>
                 <span>{formatPersianDate(cancellingAppt.appointment_date)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-neutral-400">ساعت:</span>
-                <span className="font-mono">{cancellingAppt.appointment_time}</span>
+                <span className="text-[#9e9a92]">ساعت:</span>
+                <span className="font-mono text-[#e7cfa0]">{cancellingAppt.appointment_time}</span>
               </div>
             </div>
 
-            <p className="text-[11px] text-neutral-400 leading-relaxed">
+            <p className="text-[11px] text-[#9e9a92] leading-relaxed">
               با لغو نوبت، این ساعت برای سایر مشتریان آزاد خواهد شد و پیامک اطلاع‌رسانی لغو برای سالن ارسال می‌شود.
             </p>
 
-            <div className="flex items-center gap-2 pt-2">
+            <div className="flex items-center gap-2.5 pt-2">
               <button
                 type="button"
                 autoFocus
                 onClick={() => setCancellingAppt(null)}
                 disabled={isPending}
-                className="flex-1 rounded-xl border border-white/15 bg-white/5 py-2.5 text-xs font-semibold text-neutral-200 hover:bg-white/10 hover:text-white transition"
+                className="flex-1 rounded-xl border border-white/15 bg-white/5 py-3 text-xs font-semibold text-[#e6e1d6] hover:bg-white/10 transition"
               >
                 انصراف
               </button>
@@ -767,7 +814,7 @@ export default function CustomerPortalClient({
                 type="button"
                 onClick={handleCancelConfirm}
                 disabled={isPending}
-                className="flex-1 rounded-xl border border-rose-500/40 bg-rose-600 py-2.5 text-xs font-bold text-white shadow-lg shadow-rose-950 hover:bg-rose-500 transition active:scale-95 disabled:opacity-50"
+                className="flex-1 rounded-xl border border-rose-500/40 bg-rose-600 py-3 text-xs font-bold text-white shadow-lg shadow-rose-950 hover:bg-rose-500 transition active:scale-95 disabled:opacity-50"
               >
                 {isPending ? "در حال لغو..." : "بله، لغو شود"}
               </button>

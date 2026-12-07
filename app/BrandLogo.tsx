@@ -9,7 +9,7 @@ export default function BrandLogo({
   className?: string;
   priority?: boolean;
 }) {
-  const dim = size === "sm" ? 38 : size === "md" ? 56 : size === "lg" ? 116 : 152;
+  const dim = size === "sm" ? 38 : size === "md" ? 58 : size === "lg" ? 118 : 152;
   const src = size === "sm" ? "/emblem.webp" : "/logo.webp";
 
   return (
@@ -22,7 +22,7 @@ export default function BrandLogo({
         alt="لوگو مو کات"
         fill
         sizes={`${dim}px`}
-        className="object-contain object-center drop-shadow-[0_2px_16px_rgba(255,255,255,0.18)]"
+        className="object-contain object-center drop-shadow-[0_4px_22px_rgba(212,185,130,0.28)]"
         priority={priority}
       />
     </div>
