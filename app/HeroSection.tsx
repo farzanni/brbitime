@@ -52,56 +52,55 @@ export default function HeroSection({
         </div>
 
         {/* Brand Title */}
-        <h1 className="text-3xl font-black tracking-tight sm:text-5xl text-white leading-tight drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)]">
-          {name || "مو کات"}
+        <h1 className="mx-auto max-w-2xl text-3xl sm:text-5xl md:text-6xl font-black tracking-tight text-white leading-snug drop-shadow-[0_4px_28px_rgba(0,0,0,0.9)]">
+          {tagline || "مجموعه سالن تخصصی مو کات"}
         </h1>
 
-        {/* Short, crisp tagline */}
-        <p className="mx-auto mt-3 max-w-md text-sm text-neutral-300">
-          {tagline || "پیرایش و استایل موی آقایان"}
-        </p>
+        {/* Clean Actions: Primary Booking CTA + Symmetrical Secondary Grid */}
+        <nav aria-label="دسترسی سریع صفحه اصلی" className="mt-8 mx-auto max-w-2xl space-y-3.5">
+          <div className="flex justify-center">
+            <a
+              href="#booking"
+              className="flex w-full sm:w-auto sm:min-w-[260px] items-center justify-center gap-2.5 rounded-2xl bg-white px-8 py-4 text-base font-black text-black shadow-[0_0_32px_rgba(255,255,255,0.28)] hover:bg-neutral-200 active:scale-[0.98] transition"
+            >
+              <Scissors className="h-5 w-5" aria-hidden="true" />
+              <span>رزرو وقت</span>
+            </a>
+          </div>
 
-        {/* Clean Actions: Booking, Haircuts Gallery, Discounts, Products, My appointments */}
-        <nav aria-label="دسترسی سریع صفحه اصلی" className="mt-7 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
-          <a
-            href="#booking"
-            className="flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 sm:px-6 sm:py-3 text-sm font-bold text-black shadow-[0_0_25px_rgba(255,255,255,0.2)] hover:bg-neutral-200 active:scale-[0.98] transition"
-          >
-            <Scissors className="h-4 w-4" aria-hidden="true" />
-            <span>رزرو وقت</span>
-          </a>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+            <Link
+              href="/gallery"
+              className="flex items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/[0.08] px-4 py-3.5 text-sm font-semibold text-white shadow-sm backdrop-blur-md hover:bg-white/15 hover:border-white/30 active:scale-[0.98] transition"
+            >
+              <Camera className="h-4 w-4 text-neutral-300 shrink-0" aria-hidden="true" />
+              <span>گالری مدل مو</span>
+            </Link>
 
-          <Link
-            href="/gallery"
-            className="flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 sm:px-5 sm:py-3 text-sm font-medium text-white hover:bg-white/20 hover:border-white/35 transition backdrop-blur-md active:scale-95 shadow-sm"
-          >
-            <Camera className="h-4 w-4 text-neutral-300" aria-hidden="true" />
-            <span>گالری مدل مو</span>
-          </Link>
+            <Link
+              href="/my"
+              className="flex items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/[0.08] px-4 py-3.5 text-sm font-semibold text-white shadow-sm backdrop-blur-md hover:bg-white/15 hover:border-white/30 active:scale-[0.98] transition"
+            >
+              <User className="h-4 w-4 text-neutral-300 shrink-0" aria-hidden="true" />
+              <span>نوبت‌های من</span>
+            </Link>
 
-          <a
-            href="#discounts"
-            className="flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 sm:px-5 sm:py-3 text-sm font-medium text-white hover:bg-white/15 transition backdrop-blur-md active:scale-95"
-          >
-            <Tag className="h-4 w-4" aria-hidden="true" />
-            <span>تخفیف‌ها</span>
-          </a>
+            <a
+              href="#discounts"
+              className="flex items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/[0.08] px-4 py-3.5 text-sm font-semibold text-white shadow-sm backdrop-blur-md hover:bg-white/15 hover:border-white/30 active:scale-[0.98] transition"
+            >
+              <Tag className="h-4 w-4 text-neutral-300 shrink-0" aria-hidden="true" />
+              <span>تخفیف‌ها</span>
+            </a>
 
-          <a
-            href="#products"
-            className="flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 sm:px-5 sm:py-3 text-sm font-medium text-white hover:bg-white/15 transition backdrop-blur-md active:scale-95"
-          >
-            <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-            <span>محصولات</span>
-          </a>
-
-          <Link
-            href="/my"
-            className="flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 sm:px-5 sm:py-3 text-sm font-medium text-white hover:bg-white/15 transition backdrop-blur-md active:scale-95"
-          >
-            <User className="h-4 w-4" aria-hidden="true" />
-            <span>نوبت‌های من</span>
-          </Link>
+            <a
+              href="#products"
+              className="flex items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/[0.08] px-4 py-3.5 text-sm font-semibold text-white shadow-sm backdrop-blur-md hover:bg-white/15 hover:border-white/30 active:scale-[0.98] transition"
+            >
+              <ShoppingBag className="h-4 w-4 text-neutral-300 shrink-0" aria-hidden="true" />
+              <span>محصولات</span>
+            </a>
+          </div>
         </nav>
 
         {/* Location */}
