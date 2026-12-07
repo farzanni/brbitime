@@ -236,7 +236,7 @@ export default function CustomerPortalClient({
   });
 
   return (
-    <div dir="rtl" className="relative min-h-screen bg-[#070707] text-neutral-100 flex flex-col selection:bg-white/20 selection:text-white">
+    <div dir="rtl" className="relative min-h-screen bg-transparent text-neutral-100 flex flex-col selection:bg-white/20 selection:text-white">
       <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
         <div className="absolute -top-32 left-1/2 -translate-x-1/2 h-[420px] w-[700px] rounded-full bg-white/[0.03] blur-3xl" />
       </div>
@@ -254,7 +254,7 @@ export default function CustomerPortalClient({
           <nav aria-label="ناوبری پنل مشتری" className="flex items-center gap-3">
             <Link
               href="/#booking"
-              className="flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md hover:bg-white/15 transition active:scale-95"
+              className="flex items-center gap-1.5 rounded-xl border carrara-btn px-4 py-2 text-xs font-black transition active:scale-95"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>رزرو جدید</span>
@@ -340,7 +340,7 @@ export default function CustomerPortalClient({
 
               <button
                 type="submit"
-                className="w-full rounded-2xl border border-white/20 bg-white py-3.5 font-bold text-sm text-black shadow-[0_10px_25px_rgba(255,255,255,0.15)] hover:bg-neutral-200 transition active:scale-[0.98]"
+                className="w-full rounded-2xl border carrara-btn py-4 font-black text-sm transition active:scale-[0.98]"
               >
                 مشاهده نوبت‌های من
               </button>
@@ -350,7 +350,7 @@ export default function CustomerPortalClient({
           /* View 2: Customer Loaded with Appointments */
           <div className="space-y-6">
             {/* Customer Profile Header Slab */}
-            <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-6 backdrop-blur-2xl shadow-[0_20px_40px_rgba(0,0,0,0.6)]">
+            <div className="relative overflow-hidden marble-slab rounded-[30px] p-6 sm:p-7 backdrop-blur-2xl">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/5 text-white shadow-inner" aria-hidden="true">
@@ -547,7 +547,7 @@ export default function CustomerPortalClient({
                     <span>در حال بارگذاری نوبت‌های شما...</span>
                   </div>
                 ) : upcomingAppointments.length === 0 ? (
-                  <div className="rounded-3xl border border-white/[0.08] bg-white/[0.02] p-12 text-center">
+                  <div className="marble-slab rounded-[28px] p-12 text-center">
                     <Calendar className="h-10 w-10 text-neutral-500 mx-auto mb-3" aria-hidden="true" />
                     <h2 className="text-base font-bold text-white mb-1">
                       نوبت فعالی ندارید
@@ -557,7 +557,7 @@ export default function CustomerPortalClient({
                     </p>
                     <Link
                       href="/#booking"
-                      className="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-white px-5 py-2.5 text-xs font-bold text-black shadow-lg hover:bg-neutral-200 transition active:scale-95"
+                      className="inline-flex items-center gap-2 rounded-2xl border carrara-btn px-6 py-3 text-xs font-black transition active:scale-95"
                     >
                       <Plus className="h-4 w-4" aria-hidden="true" />
                       <span>رزرو آنلاین نوبت</span>
@@ -567,7 +567,7 @@ export default function CustomerPortalClient({
                   upcomingAppointments.map((appt) => (
                     <article
                       key={appt.public_id}
-                      className="group relative overflow-hidden rounded-3xl border border-white/15 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-5 sm:p-6 backdrop-blur-xl transition hover:border-white/30"
+                      className="group relative overflow-hidden marble-slab marble-slab-hover rounded-[28px] p-5 sm:p-6 backdrop-blur-2xl"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
                         <div className="space-y-3">
@@ -661,7 +661,7 @@ export default function CustomerPortalClient({
                     <span>در حال بارگذاری...</span>
                   </div>
                 ) : pastAppointments.length === 0 ? (
-                  <div className="rounded-3xl border border-white/[0.08] bg-white/[0.02] p-12 text-center text-xs text-neutral-400">
+                  <div className="marble-slab rounded-[28px] p-12 text-center text-xs text-neutral-400">
                     هیچ سابقه قبلی یا نوبت لغو شده‌ای یافت نشد.
                   </div>
                 ) : (
@@ -723,7 +723,7 @@ export default function CustomerPortalClient({
         {cancellingAppt && (
           <div
             dir="rtl"
-            className="relative w-full overflow-hidden rounded-3xl border border-white/20 bg-neutral-950 p-6 shadow-2xl text-center space-y-4"
+            className="relative w-full overflow-hidden marble-slab rounded-[28px] p-6 shadow-2xl text-center space-y-4"
           >
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-500/30 bg-rose-500/10 text-rose-400" aria-hidden="true">
               <AlertCircle className="h-7 w-7" />

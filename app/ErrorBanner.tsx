@@ -3,11 +3,6 @@
 import { useSearchParams } from "next/navigation";
 import { AlertCircle } from "lucide-react";
 
-/**
- * Reads the ?error= flag from the URL on the client so that the home page
- * itself stays statically renderable (a server-side `await searchParams`
- * would opt the whole route into dynamic rendering and disable edge caching).
- */
 export default function ErrorBanner() {
   const error = useSearchParams().get("error");
 
@@ -25,9 +20,9 @@ export default function ErrorBanner() {
   return (
     <div
       role="alert"
-      className="mb-6 flex items-center gap-2.5 rounded-2xl border border-red-500/30 bg-red-950/50 p-4 text-sm text-red-200"
+      className="mb-6 flex items-center gap-3 rounded-2xl border border-rose-500/35 bg-rose-950/55 p-4 text-sm font-medium text-rose-200 shadow-xl backdrop-blur-xl"
     >
-      <AlertCircle className="h-4 w-4 shrink-0 text-red-400" aria-hidden="true" />
+      <AlertCircle className="h-5 w-5 shrink-0 text-rose-400" aria-hidden="true" />
       <span>{message}</span>
     </div>
   );

@@ -101,7 +101,7 @@ export default function GalleryClient({
   }, [allStyles, selectedCategory]);
 
   return (
-    <div dir="rtl" className="min-h-screen flex flex-col bg-[#070707] text-white selection:bg-white selection:text-black">
+    <div dir="rtl" className="min-h-screen flex flex-col bg-transparent text-white selection:bg-white selection:text-black">
       {/* Top Header */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-black/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
@@ -130,7 +130,7 @@ export default function GalleryClient({
             </Link>
             <Link
               href="/#booking"
-              className="flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-black shadow-sm hover:bg-neutral-200 active:scale-95 transition"
+              className="flex items-center gap-1.5 rounded-xl carrara-btn px-4 py-2 text-xs font-black active:scale-95 transition"
             >
               <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
               <span>رزرو نوبت</span>
@@ -144,7 +144,7 @@ export default function GalleryClient({
         {/* Hero Section of Gallery */}
         <div className="text-center space-y-3.5 max-w-2xl mx-auto pt-4">
           <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-neutral-300 backdrop-blur-md">
-            <Sparkles className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+            <Sparkles className="h-3.5 w-3.5 text-white" aria-hidden="true" />
             <span>ژورنال تخصصی مدل مو و نمونه کارها</span>
           </div>
 
@@ -174,7 +174,7 @@ export default function GalleryClient({
                 onClick={() => setSelectedCategory(cat.id)}
                 className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition active:scale-95 ${
                   isActive
-                    ? "bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.2)]"
+                    ? "carrara-btn font-black"
                     : "border border-white/10 bg-white/[0.03] text-neutral-300 hover:border-white/25 hover:text-white"
                 }`}
               >
@@ -196,7 +196,7 @@ export default function GalleryClient({
           {filteredStyles.map((item) => (
             <article
               key={item.id}
-              className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.01] transition-all duration-300 hover:border-white/30 hover:shadow-[0_12px_40px_rgba(0,0,0,0.8)]"
+              className="group relative flex flex-col overflow-hidden rounded-3xl border marble-slab marble-slab-hover"
             >
               {/* Image Container with 4:5 aspect ratio */}
               <button
@@ -226,7 +226,7 @@ export default function GalleryClient({
                     {item.categoryLabel}
                   </span>
                   {item.tag && (
-                    <span className="rounded-full border border-amber-500/30 bg-amber-500/20 px-2 py-0.5 text-[10px] font-medium text-amber-300 backdrop-blur-md">
+                    <span className="rounded-full border carrara-surface px-2.5 py-0.5 text-[10px] font-black text-black backdrop-blur-md">
                       {item.tag}
                     </span>
                   )}
@@ -234,7 +234,7 @@ export default function GalleryClient({
 
                 {/* Bottom Overlay Info */}
                 <div className="absolute bottom-3 inset-x-3 space-y-1">
-                  <h2 className="text-sm font-bold text-white leading-snug drop-shadow-md group-hover:text-amber-200 transition">
+                  <h2 className="text-sm font-bold text-white leading-snug drop-shadow-md group-hover:text-zinc-200 transition">
                     {item.title}
                   </h2>
                   <p className="text-[11px] text-neutral-300/90 line-clamp-2 leading-relaxed">
@@ -265,7 +265,7 @@ export default function GalleryClient({
         </div>
 
         {/* Bottom CTA Banner */}
-        <div className="relative overflow-hidden rounded-3xl border border-white/15 bg-gradient-to-r from-neutral-900 via-black to-neutral-900 p-8 sm:p-10 text-center shadow-2xl">
+        <div className="relative overflow-hidden marble-slab rounded-[32px] p-8 sm:p-12 text-center shadow-2xl">
           <div className="mx-auto max-w-lg space-y-4">
             <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-white/5 text-white mb-2 shadow-inner" aria-hidden="true">
               <Scissors className="h-6 w-6 text-white" />
@@ -282,7 +282,7 @@ export default function GalleryClient({
             <div className="pt-2">
               <Link
                 href="/#booking"
-                className="inline-flex items-center gap-2 rounded-2xl bg-white px-7 py-3 text-sm font-bold text-black shadow-[0_0_30px_rgba(255,255,255,0.25)] hover:bg-neutral-200 active:scale-95 transition"
+                className="inline-flex items-center gap-2 rounded-2xl carrara-btn px-8 py-3.5 text-sm font-black active:scale-95 transition"
               >
                 <Scissors className="h-4 w-4" aria-hidden="true" />
                 <span>رزرو آنلاین وقت در سالن</span>
@@ -302,7 +302,7 @@ export default function GalleryClient({
         {activeModalItem && (
           <div
             dir="rtl"
-            className="relative w-full overflow-hidden rounded-3xl border border-white/15 bg-[#0c0c0c] shadow-2xl"
+            className="relative w-full overflow-hidden marble-slab rounded-[30px] shadow-2xl"
           >
             {/* Close Button */}
             <button
@@ -338,7 +338,7 @@ export default function GalleryClient({
                   {activeModalItem.categoryLabel}
                 </span>
                 {activeModalItem.tag && (
-                  <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-xs text-amber-300">
+                  <span className="rounded-full border carrara-surface px-2.5 py-0.5 text-xs font-black text-black">
                     {activeModalItem.tag}
                   </span>
                 )}
@@ -366,7 +366,7 @@ export default function GalleryClient({
                 <Link
                   href={getBookingHref(activeModalItem)}
                   onClick={() => setActiveModalItem(null)}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-white py-3 text-xs sm:text-sm font-bold text-black hover:bg-neutral-200 transition active:scale-95 shadow-md"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-2xl carrara-btn py-3.5 text-xs sm:text-sm font-black transition active:scale-95"
                 >
                   <Scissors className="h-4 w-4" aria-hidden="true" />
                   <span>رزرو وقت برای این مدل</span>

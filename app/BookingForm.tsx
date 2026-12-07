@@ -155,7 +155,7 @@ function SlotGroup({
               onClick={() => onSelect(slot.time)}
               className={`flex min-h-[48px] flex-col items-center justify-center rounded-xl border p-2 font-mono text-xs transition-all ${
                 isSelected
-                  ? "border-white bg-white font-bold text-black shadow-[0_0_15px_rgba(255,255,255,0.3)] scale-105"
+                  ? "carrara-btn font-black scale-[1.03]"
                   : slot.isUnavailable
                   ? "border-red-500/20 bg-red-500/5 text-neutral-400 line-through cursor-not-allowed opacity-50"
                   : slot.isBooked
@@ -538,8 +538,10 @@ export default function BookingForm({ minDate }: { minDate: string }) {
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="rounded-3xl border border-white/10 bg-[#0c0c0c]/90 p-4 sm:p-7 shadow-2xl backdrop-blur-2xl"
+        className="marble-slab relative overflow-hidden rounded-[30px] p-4 sm:p-8 shadow-2xl backdrop-blur-2xl"
       >
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px hairline-vein" aria-hidden="true" />
+
         {/* Wizard Header & Breadcrumbs */}
         <div className="mb-6 border-b border-white/10 pb-5">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -574,7 +576,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                   disabled={s.num > step}
                   className={`group relative flex items-center justify-center sm:justify-start gap-2 rounded-xl px-2 sm:px-3 py-2 text-xs transition-all ${
                     isCurrent
-                      ? "bg-white text-black font-bold shadow-[0_0_15px_rgba(255,255,255,0.25)]"
+                      ? "carrara-btn font-black"
                       : isCompleted
                       ? "bg-white/10 text-white hover:bg-white/15 cursor-pointer"
                       : "bg-white/[0.02] text-neutral-400 cursor-not-allowed opacity-60"
@@ -601,6 +603,35 @@ export default function BookingForm({ minDate }: { minDate: string }) {
               );
             })}
           </nav>
+
+          {/* Live Marble Selection Summary Ribbon */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/12 bg-black/65 px-4 py-3 text-xs backdrop-blur-md">
+            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-zinc-300">
+              <span className="inline-flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5 text-white" aria-hidden="true" />
+                <strong className="text-white">
+                  {selectedDayInfo?.fullPersian || formatPersianDate(activeDate)}
+                </strong>
+              </span>
+              <span className="text-white/20" aria-hidden="true">•</span>
+              <span className="inline-flex items-center gap-1.5">
+                <Scissors className="h-3.5 w-3.5 text-white" aria-hidden="true" />
+                <strong className="text-white">{currentServiceObj.name}</strong>
+              </span>
+              {activeSelectedTime && (
+                <>
+                  <span className="text-white/20" aria-hidden="true">•</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock className="h-3.5 w-3.5 text-white" aria-hidden="true" />
+                    <strong className="font-mono text-white">ساعت {activeSelectedTime}</strong>
+                  </span>
+                </>
+              )}
+            </div>
+            <span className="carrara-surface rounded-full px-3 py-0.5 font-mono text-xs font-black text-black">
+              {currentServiceObj.price}
+            </span>
+          </div>
         </div>
 
         {/* ========================================================================= */}
@@ -681,7 +712,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                     onClick={() => handleSelectDate(d.isoDate)}
                     className={`relative flex flex-col items-center justify-center rounded-2xl border p-3.5 text-center transition-all ${
                       isSelected
-                        ? "border-white bg-white text-black font-bold shadow-[0_0_20px_rgba(255,255,255,0.25)] scale-[1.02]"
+                        ? "carrara-surface font-black scale-[1.03]"
                         : "border-white/10 bg-white/[0.03] text-neutral-300 hover:border-white/30 hover:bg-white/[0.06]"
                     }`}
                   >
@@ -762,7 +793,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                 type="button"
                 onClick={() => goToStep(2)}
                 disabled={!activeDate}
-                className="flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 text-xs font-bold text-black shadow-lg hover:bg-neutral-200 transition active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed"
+                className="flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl carrara-btn px-7 py-3.5 text-xs sm:text-sm font-black transition active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 <span>مرحله بعد: انتخاب خدمت</span>
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -903,7 +934,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
               <button
                 type="button"
                 onClick={() => goToStep(3)}
-                className="flex items-center gap-2 rounded-xl bg-white px-6 py-2.5 text-xs font-bold text-black shadow-lg hover:bg-neutral-200 transition active:scale-95"
+                className="flex items-center gap-2 rounded-xl carrara-btn px-7 py-3 text-xs sm:text-sm font-black transition active:scale-95"
               >
                 <span>مرحله بعد: انتخاب ساعت</span>
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -995,7 +1026,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                 </div>
                 {currentAvailability?.allDayNote && (
                   <div className="w-full max-w-md rounded-xl border border-white/10 bg-black/60 p-3 text-xs text-neutral-200">
-                    <span className="font-bold text-amber-400 block mb-1">
+                    <span className="font-bold text-white block mb-1">
                       پیام آرایشگر:
                     </span>
                     <span>{currentAvailability.allDayNote}</span>
@@ -1015,14 +1046,14 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                 {activeDate === iranNow.date &&
                   slots.length > 0 &&
                   slots.every((s) => s.isBooked || s.isPassed || s.isUnavailable) && (
-                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3.5 text-center sm:text-right text-xs text-amber-200">
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xl border border-white/25 bg-white/10 p-3.5 text-center sm:text-right text-xs text-white">
                       <span>
                         تمامی نوبت‌های امروز به پایان رسیده یا رزرو شده‌اند.
                       </span>
                       <button
                         type="button"
                         onClick={handleSelectTomorrow}
-                        className="shrink-0 rounded-lg bg-amber-400 px-3 py-1.5 text-[11px] font-bold text-black hover:bg-amber-300 transition"
+                        className="shrink-0 rounded-lg bg-white px-3 py-1.5 text-[11px] font-bold text-black hover:bg-zinc-200 transition"
                       >
                         انتخاب فردا
                       </button>
@@ -1048,7 +1079,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                 {/* Notes for specific blocked hours */}
                 {slots.some((s) => s.isUnavailable && s.unavailableNote) && (
                   <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 text-xs space-y-2">
-                    <div className="flex items-center gap-1.5 font-bold text-amber-400">
+                    <div className="flex items-center gap-1.5 font-bold text-white">
                       <Info className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>یادداشت آرایشگر برای ساعات این روز:</span>
                     </div>
@@ -1057,7 +1088,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                         .filter((s) => s.isUnavailable && s.unavailableNote)
                         .map((s) => (
                           <div key={s.hour} className="text-neutral-300 text-[11px] flex items-start gap-1">
-                            <span className="font-mono text-amber-300 shrink-0">• ساعت {s.time}:</span>
+                            <span className="font-mono text-zinc-200 shrink-0">• ساعت {s.time}:</span>
                             <span>{s.unavailableNote}</span>
                           </div>
                         ))}
@@ -1082,7 +1113,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                 type="button"
                 onClick={() => goToStep(4)}
                 disabled={!activeSelectedTime}
-                className="flex items-center gap-2 rounded-xl bg-white px-6 py-2.5 text-xs font-bold text-black shadow-lg hover:bg-neutral-200 transition active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed"
+                className="flex items-center gap-2 rounded-xl carrara-btn px-7 py-3 text-xs sm:text-sm font-black transition active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 <span>مرحله بعد: مشخصات و ثبت</span>
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -1335,7 +1366,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
               <button
                 type="submit"
                 disabled={isPending || !activeSelectedTime || !activeDate}
-                className="flex w-full sm:flex-1 items-center justify-center rounded-2xl bg-white py-3.5 text-sm font-bold text-black shadow-[0_0_25px_rgba(255,255,255,0.2)] hover:bg-neutral-200 active:scale-[0.99] disabled:opacity-30 disabled:cursor-not-allowed transition"
+                className="flex w-full sm:flex-1 items-center justify-center rounded-2xl carrara-btn py-4 text-sm font-black active:scale-[0.99] disabled:opacity-30 disabled:cursor-not-allowed transition"
               >
                 <span>
                   {isPending ? "در حال ثبت نوبت..." : "تایید و ثبت نهایی نوبت"}

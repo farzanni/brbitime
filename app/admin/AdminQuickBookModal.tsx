@@ -237,12 +237,12 @@ export default function AdminQuickBookModal({
     >
       <div
         dir="rtl"
-        className="max-h-[90vh] overflow-y-auto rounded-3xl border border-neutral-800 bg-neutral-950 p-5 sm:p-7 text-white shadow-2xl"
+        className="max-h-[90vh] overflow-y-auto marble-slab rounded-[30px] p-5 sm:p-7 text-white shadow-2xl"
       >
         {/* Header */}
-        <div className="mb-5 flex items-center justify-between border-b border-neutral-800 pb-4">
+        <div className="mb-5 flex items-center justify-between border-b border-white/12 pb-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-400 border border-amber-400/25">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl carrara-surface text-black">
               <Phone className="h-5 w-5" />
             </div>
             <div>
@@ -259,7 +259,7 @@ export default function AdminQuickBookModal({
             type="button"
             onClick={onClose}
             aria-label="بستن پنجره"
-            className="rounded-xl border border-neutral-800 bg-neutral-900 p-2 text-neutral-400 hover:text-white hover:border-neutral-700 transition"
+            className="rounded-xl border border-white/12 bg-white/[0.05] p-2 text-neutral-400 hover:text-white hover:border-neutral-700 transition"
           >
             <X className="h-5 w-5" />
           </button>
@@ -287,9 +287,9 @@ export default function AdminQuickBookModal({
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Step 1: Customer Info with Instant Autocomplete */}
-          <div className="rounded-2xl border border-neutral-800/90 bg-neutral-900/50 p-4 space-y-3">
+          <div className="rounded-2xl border border-white/12/90 bg-white/[0.05]/50 p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 text-xs font-bold text-amber-400">
+              <span className="flex items-center gap-2 text-xs font-bold text-white">
                 <User className="h-4 w-4" />
                 ۱. مشخصات مشتری
               </span>
@@ -297,7 +297,7 @@ export default function AdminQuickBookModal({
                 <button
                   type="button"
                   onClick={() => setShowCustomerSuggestions((prev) => !prev)}
-                  className="inline-flex items-center gap-1 text-[11px] text-neutral-400 hover:text-amber-300 transition"
+                  className="inline-flex items-center gap-1 text-[11px] text-neutral-400 hover:text-white transition"
                 >
                   <Search className="h-3 w-3" />
                   <span>{showCustomerSuggestions ? "بستن لیست مشتریان" : "انتخاب از مشتریان قبلی"}</span>
@@ -322,7 +322,7 @@ export default function AdminQuickBookModal({
                     if (customers.length > 0) setShowCustomerSuggestions(true);
                   }}
                   placeholder="مثلاً: علی رضایی"
-                  className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-3 text-sm text-white placeholder-neutral-500 outline-none focus:border-amber-400"
+                  className="w-full rounded-xl border border-white/12 bg-black/80 px-3.5 py-3 text-sm text-white placeholder-neutral-500 outline-none focus:border-white"
                 />
               </div>
 
@@ -338,13 +338,13 @@ export default function AdminQuickBookModal({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="09123456789"
-                  className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-3 text-left font-mono text-sm text-white placeholder-neutral-500 outline-none focus:border-amber-400"
+                  className="w-full rounded-xl border border-white/12 bg-black/80 px-3.5 py-3 text-left font-mono text-sm text-white placeholder-neutral-500 outline-none focus:border-white"
                 />
               </div>
             </div>
 
             {showCustomerSuggestions && matchingCustomers.length > 0 && (
-              <div className="rounded-xl border border-neutral-800 bg-neutral-950 p-2 space-y-1 max-h-40 overflow-y-auto">
+              <div className="rounded-xl border border-white/12 bg-black/80 p-2 space-y-1 max-h-40 overflow-y-auto">
                 <p className="px-2 py-1 text-[10px] font-semibold text-neutral-500">
                   مشتریان ثبت‌شده (برای پر کردن خودکار کلیک کنید):
                 </p>
@@ -353,12 +353,12 @@ export default function AdminQuickBookModal({
                     key={c.id}
                     type="button"
                     onClick={() => handleSelectCustomer(c)}
-                    className="w-full flex items-center justify-between rounded-lg px-2.5 py-2 text-right text-xs hover:bg-neutral-900 transition"
+                    className="w-full flex items-center justify-between rounded-lg px-2.5 py-2 text-right text-xs hover:bg-white/[0.05] transition"
                   >
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-white">{c.name}</span>
                       {c.total_visits > 0 && (
-                        <span className="rounded bg-amber-400/10 px-1.5 py-0.5 text-[10px] text-amber-300">
+                        <span className="rounded bg-white/12 px-1.5 py-0.5 text-[10px] text-white">
                           {toPersianDigits(String(c.total_visits))} مراجعه
                         </span>
                       )}
@@ -374,7 +374,7 @@ export default function AdminQuickBookModal({
 
           {/* Step 2: Service */}
           <div className="space-y-2.5">
-            <span className="flex items-center gap-2 text-xs font-bold text-amber-400">
+            <span className="flex items-center gap-2 text-xs font-bold text-white">
               <Scissors className="h-4 w-4" />
               ۲. انتخاب خدمت
             </span>
@@ -388,8 +388,8 @@ export default function AdminQuickBookModal({
                     onClick={() => setService(s.id)}
                     className={`rounded-xl border p-2.5 text-right transition ${
                       active
-                        ? "border-amber-400 bg-amber-400/15 text-white shadow-sm shadow-amber-400/10"
-                        : "border-neutral-800 bg-neutral-900/70 text-neutral-300 hover:border-neutral-700"
+                        ? "carrara-surface text-black font-black"
+                        : "border-white/12 bg-white/[0.04] text-neutral-300 hover:border-neutral-700"
                     }`}
                   >
                     <div className="text-xs font-bold leading-snug">{s.name}</div>
@@ -405,14 +405,14 @@ export default function AdminQuickBookModal({
           {/* Step 3: Date */}
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="flex items-center gap-2 text-xs font-bold text-amber-400">
+              <span className="flex items-center gap-2 text-xs font-bold text-white">
                 <Calendar className="h-4 w-4" />
                 ۳. انتخاب تاریخ ({formatPersianDate(date)})
               </span>
               <button
                 type="button"
                 onClick={() => setShowFullCalendar((v) => !v)}
-                className="text-xs font-semibold text-neutral-300 hover:text-amber-300 underline-offset-4 hover:underline transition"
+                className="text-xs font-semibold text-neutral-300 hover:text-white underline-offset-4 hover:underline transition"
               >
                 {showFullCalendar ? "بستن تقویم" : "انتخاب از تقویم کامل"}
               </button>
@@ -431,8 +431,8 @@ export default function AdminQuickBookModal({
                     }}
                     className={`rounded-xl border px-3 py-2.5 text-center transition ${
                       active
-                        ? "border-amber-400 bg-amber-400 text-neutral-950 font-black"
-                        : "border-neutral-800 bg-neutral-900 text-neutral-200 hover:border-neutral-700 font-semibold"
+                        ? "carrara-btn font-black"
+                        : "border-white/12 bg-white/[0.05] text-neutral-200 hover:border-neutral-700 font-semibold"
                     }`}
                   >
                     <div className="text-sm">{d.label}</div>
@@ -445,7 +445,7 @@ export default function AdminQuickBookModal({
             </div>
 
             {showFullCalendar && (
-              <div className="flex justify-center rounded-2xl border border-neutral-800 bg-neutral-900/60 p-3">
+              <div className="flex justify-center rounded-2xl border border-white/12 bg-black/65 p-3">
                 <DayPicker
                   mode="single"
                   locale={faIR}
@@ -470,13 +470,13 @@ export default function AdminQuickBookModal({
           {/* Step 4: Time Slot */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 text-xs font-bold text-amber-400">
+              <span className="flex items-center gap-2 text-xs font-bold text-white">
                 <Clock className="h-4 w-4" />
                 ۴. انتخاب ساعت
               </span>
               {availabilityLoading && (
                 <span className="inline-flex items-center gap-1.5 text-[11px] text-neutral-400">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-white" />
                   در حال بررسی ساعت‌های خالی...
                 </span>
               )}
@@ -503,10 +503,10 @@ export default function AdminQuickBookModal({
                       onClick={() => setSelectedTime(slot.time)}
                       className={`relative rounded-xl border py-2.5 px-2 text-center transition ${
                         disabled
-                          ? "border-neutral-800/60 bg-neutral-900/30 text-neutral-600 cursor-not-allowed line-through"
+                          ? "border-white/12/60 bg-white/[0.05]/30 text-neutral-600 cursor-not-allowed line-through"
                           : isSelected
-                          ? "border-amber-400 bg-amber-400 text-neutral-950 font-black shadow-lg shadow-amber-400/20"
-                          : "border-neutral-800 bg-neutral-900 text-white hover:border-amber-400/50 hover:bg-neutral-800 font-bold"
+                          ? "carrara-btn font-black"
+                          : "border-white/12 bg-white/[0.05] text-white hover:border-white/45 hover:bg-white/[0.12] font-bold"
                       }`}
                     >
                       <div className="font-mono text-base">{slot.time}</div>
@@ -516,7 +516,7 @@ export default function AdminQuickBookModal({
                         ) : slot.isBooked ? (
                           <span className="text-neutral-500">پر شده</span>
                         ) : slot.isPassed ? (
-                          <span className={isSelected ? "text-neutral-800" : "text-amber-400/80"}>
+                          <span className={isSelected ? "text-neutral-800" : "text-zinc-300"}>
                             گذشته (آزاد)
                           </span>
                         ) : (
@@ -533,7 +533,7 @@ export default function AdminQuickBookModal({
           </div>
 
           {/* Optional Note & SMS Toggle */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center rounded-2xl border border-neutral-800/80 bg-neutral-900/40 p-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center rounded-2xl border border-white/12/80 bg-white/[0.05]/40 p-3.5">
             <div>
               <label htmlFor="quick-note" className="mb-1 flex items-center gap-1.5 text-xs text-neutral-300">
                 <FileText className="h-3.5 w-3.5 text-neutral-400" />
@@ -544,35 +544,35 @@ export default function AdminQuickBookModal({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="مثلاً: فید متوسط، رزرو تلفنی..."
-                className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-xs text-white placeholder-neutral-500 outline-none focus:border-amber-400"
+                className="w-full rounded-xl border border-white/12 bg-black/80 px-3 py-2 text-xs text-white placeholder-neutral-500 outline-none focus:border-white"
               />
             </div>
 
-            <label className="flex items-center gap-2.5 cursor-pointer rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-xs text-neutral-200 hover:border-neutral-700 transition sm:mt-5">
+            <label className="flex items-center gap-2.5 cursor-pointer rounded-xl border border-white/12 bg-black/80 px-3.5 py-2.5 text-xs text-neutral-200 hover:border-neutral-700 transition sm:mt-5">
               <input
                 type="checkbox"
                 checked={sendSms}
                 onChange={(e) => setSendSms(e.target.checked)}
-                className="h-4 w-4 rounded accent-amber-400"
+                className="h-4 w-4 rounded accent-white"
               />
-              <MessageSquare className="h-4 w-4 text-amber-400 shrink-0" />
+              <MessageSquare className="h-4 w-4 text-white shrink-0" />
               <span>ارسال پیامک تایید برای مشتری</span>
             </label>
           </div>
 
           {/* Submit */}
-          <div className="flex items-center justify-end gap-3 pt-2 border-t border-neutral-800">
+          <div className="flex items-center justify-end gap-3 pt-2 border-t border-white/12">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-neutral-800 bg-neutral-900 px-5 py-3 text-sm font-semibold text-neutral-300 hover:bg-neutral-800 transition"
+              className="rounded-xl border border-white/12 bg-white/[0.05] px-5 py-3 text-sm font-semibold text-neutral-300 hover:bg-white/[0.12] transition"
             >
               انصراف
             </button>
             <button
               type="submit"
               disabled={isPending || !effectiveSelectedTime || isAllDayUnavailable}
-              className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-6 py-3 text-sm font-black text-neutral-950 shadow-lg shadow-amber-400/20 hover:bg-amber-300 disabled:opacity-40 disabled:cursor-not-allowed transition active:scale-[0.99]"
+              className="inline-flex items-center gap-2 rounded-xl carrara-btn px-6 py-3 text-sm font-black disabled:opacity-40 disabled:cursor-not-allowed transition active:scale-[0.99]"
             >
               {isPending ? (
                 <>

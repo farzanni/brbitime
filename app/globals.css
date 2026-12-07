@@ -7,37 +7,145 @@
 }
 
 :root {
-  --background: #070707;
-  --foreground: #ededed;
+  --background: #050507;
+  --foreground: #f6f6f4;
+  --nero-deep: #050507;
+  --nero-slab: #0c0c10;
+  --nero-elevated: #14141a;
+  --carrara: #f7f6f3;
+  --carrara-vein: #e5e3dd;
+  --platinum: #d4d4d8;
+  --stone-muted: #9a9aa2;
+  --vein-border: rgba(255, 255, 255, 0.14);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-nero: var(--nero-deep);
+  --color-carrara: var(--carrara);
+  --color-platinum: var(--platinum);
 }
 
+/* ==========================================================================
+   NERO MARQUINA & CARRARA MARBLED STONE SURFACES
+   100% pure CSS + inline SVG mineral veining (zero external CDN/font fetches)
+   ========================================================================== */
+
 body {
-  background: var(--background);
+  background-color: var(--nero-deep);
+  background-image:
+    radial-gradient(ellipse 90% 50% at 50% -15%, rgba(255, 255, 255, 0.085), transparent 65%),
+    radial-gradient(ellipse 55% 45% at 12% 35%, rgba(255, 255, 255, 0.035), transparent 65%),
+    radial-gradient(ellipse 50% 40% at 88% 75%, rgba(255, 255, 255, 0.03), transparent 65%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 1200' preserveAspectRatio='none'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M-60,180 C160,140 280,260 470,220 C670,175 810,45 1040,120 C1140,155 1210,130 1260,100' stroke='rgba(255,255,255,0.065)' stroke-width='1.4'/%3E%3Cpath d='M-40,192 C175,152 295,274 480,235 C685,190 830,68 1065,136' stroke='rgba(255,255,255,0.028)' stroke-width='4.5'/%3E%3Cpath d='M-80,610 C120,560 270,470 430,540 C620,625 760,440 970,490 C1090,520 1170,470 1270,430' stroke='rgba(255,255,255,0.055)' stroke-width='1.1'/%3E%3Cpath d='M320,-40 C390,140 520,250 495,430 C465,640 610,790 540,1020 C515,1100 545,1170 570,1240' stroke='rgba(255,255,255,0.045)' stroke-width='1'/%3E%3Cpath d='M910,-30 C840,160 710,270 760,470 C815,690 660,860 725,1110' stroke='rgba(255,255,255,0.04)' stroke-width='0.9'/%3E%3Cpath d='M-50,990 C190,910 380,1040 590,950 C810,855 960,960 1260,860' stroke='rgba(255,255,255,0.05)' stroke-width='1.2'/%3E%3C/g%3E%3C/svg%3E");
+  background-attachment: fixed;
+  background-size: auto, auto, auto, 1200px 1200px;
   color: var(--foreground);
-  /* System font stack — no Google Fonts fetch (blocked/slow in Iran),
-     native Persian shaping on every device */
   font-family:
-    "Vazirmatn", "Segoe UI", Tahoma, "Iranian Sans", system-ui, -apple-system,
-    sans-serif;
+    "Vazirmatn", "IRANSansX", "Segoe UI", Tahoma, "Iranian Sans", system-ui,
+    -apple-system, sans-serif;
   text-wrap: pretty;
+  font-feature-settings: "ss01";
 }
 
 h1, h2, h3, h4, h5, h6 {
   text-wrap: balance;
 }
 
-/* Consistent accessible focus indicator across keyboard-navigable elements */
+/* Polished Nero Marquina Dark Marble Slab */
+.marble-slab {
+  background-color: #0b0b0f;
+  background-image:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.015) 38%, rgba(0, 0, 0, 0.35) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 400' preserveAspectRatio='none'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M-20,310 C110,260 190,190 310,210 C420,230 510,120 630,90' stroke='rgba(255,255,255,0.075)' stroke-width='1.1'/%3E%3Cpath d='M-15,318 C118,268 196,202 315,220 C425,240 515,132 630,102' stroke='rgba(255,255,255,0.025)' stroke-width='4'/%3E%3Cpath d='M80,-20 C160,80 230,130 295,215 C365,305 450,340 570,420' stroke='rgba(255,255,255,0.045)' stroke-width='0.8'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, cover;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    0 22px 55px rgba(0, 0, 0, 0.65);
+}
+
+.marble-slab-hover {
+  transition:
+    border-color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.marble-slab-hover:hover {
+  border-color: rgba(255, 255, 255, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 26px 65px rgba(0, 0, 0, 0.8),
+    0 0 32px rgba(255, 255, 255, 0.06);
+}
+
+/* Sculpted Carrara White Marble Surface (High-Contrast Monolith) */
+.carrara-surface {
+  background-color: #f6f5f2;
+  background-image:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.92) 0%, rgba(242, 240, 236, 0.88) 55%, rgba(228, 226, 220, 0.92) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 400' preserveAspectRatio='none'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M-20,90 C110,140 200,80 330,150 C445,212 515,175 630,240' stroke='rgba(20,20,25,0.11)' stroke-width='1.3'/%3E%3Cpath d='M-10,100 C120,150 205,94 335,162 C448,224 520,188 630,252' stroke='rgba(20,20,25,0.045)' stroke-width='5'/%3E%3Cpath d='M140,420 C210,300 295,250 375,145 C430,75 490,30 570,-20' stroke='rgba(20,20,25,0.08)' stroke-width='0.9'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, cover;
+  color: #09090b;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 18px 46px rgba(0, 0, 0, 0.55),
+    0 0 36px rgba(255, 255, 255, 0.12);
+}
+
+/* Carrara White Marble Button */
+.carrara-btn {
+  background-color: #f8f7f4;
+  background-image:
+    linear-gradient(135deg, #ffffff 0%, #f1f0ec 54%, #e3e1db 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 100' preserveAspectRatio='none'%3E%3Cpath d='M-10,75 C60,40 120,65 190,30 C245,5 280,25 320,10' fill='none' stroke='rgba(15,15,20,0.12)' stroke-width='1.1'/%3E%3C/svg%3E");
+  color: #070709;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 10px 30px rgba(255, 255, 255, 0.16),
+    0 14px 32px rgba(0, 0, 0, 0.5);
+}
+
+.carrara-btn:hover:not(:disabled) {
+  background-image:
+    linear-gradient(135deg, #ffffff 0%, #f8f7f4 55%, #eceae4 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 100' preserveAspectRatio='none'%3E%3Cpath d='M-10,75 C60,40 120,65 190,30 C245,5 280,25 320,10' fill='none' stroke='rgba(15,15,20,0.09)' stroke-width='1.1'/%3E%3C/svg%3E");
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 12px 36px rgba(255, 255, 255, 0.26),
+    0 16px 38px rgba(0, 0, 0, 0.6);
+}
+
+/* Hairline Luminous Quartz Vein Divider */
+.hairline-vein {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 100%
+  );
+}
+
+/* Dramatic Desk Showcase Marble Stage */
+.marble-stage {
+  background-color: #050507;
+  background-image:
+    radial-gradient(ellipse 75% 55% at 50% 0%, rgba(255, 255, 255, 0.12), transparent 65%),
+    radial-gradient(ellipse 55% 45% at 85% 95%, rgba(255, 255, 255, 0.06), transparent 65%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1400 900' preserveAspectRatio='none'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M-40,740 C190,650 360,490 610,520 C840,545 1030,270 1440,160' stroke='rgba(255,255,255,0.13)' stroke-width='1.7'/%3E%3Cpath d='M-30,752 C205,662 372,506 620,535 C852,562 1045,286 1440,176' stroke='rgba(255,255,255,0.04)' stroke-width='7'/%3E%3Cpath d='M160,-30 C280,170 430,260 520,460 C600,635 790,740 1010,930' stroke='rgba(255,255,255,0.085)' stroke-width='1.1'/%3E%3Cpath d='M980,-40 C900,140 770,220 715,380 C665,520 510,610 380,930' stroke='rgba(255,255,255,0.06)' stroke-width='0.9'/%3E%3Cpath d='M-50,230 C160,260 310,160 510,210 C710,260 880,110 1160,140' stroke='rgba(255,255,255,0.055)' stroke-width='0.85'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, cover;
+}
+
+/* Consistent accessible focus indicator */
 :where(a[href], button, input, select, textarea, summary):focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.9);
+  outline: 2px solid rgba(255, 255, 255, 0.92);
   outline-offset: 2px;
 }
 
-/* Native top-layer modal dialogs: prevent background scroll chaining */
 dialog:modal {
   overscroll-behavior: contain;
 }
@@ -45,8 +153,8 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background-color: rgba(0, 0, 0, 0.82);
-  backdrop-filter: blur(8px);
+  background-color: rgba(4, 4, 6, 0.86);
+  backdrop-filter: blur(12px);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -81,29 +189,43 @@ dialog::backdrop {
   }
 
   .animate-fadeIn {
-    animation: fadeInUp 200ms ease-out both;
+    animation: fadeInUp 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .marble-ambient-drift {
+    animation: marbleDrift 16s ease-in-out infinite alternate;
   }
 
   @keyframes fadeInUp {
     from {
       opacity: 0;
-      transform: translateY(4px);
+      transform: translateY(6px);
     }
     to {
       opacity: 1;
       transform: translateY(0);
     }
   }
+
+  @keyframes marbleDrift {
+    0% {
+      transform: translate3d(-2%, -1%, 0) scale(1);
+      opacity: 0.7;
+    }
+    100% {
+      transform: translate3d(2%, 2%, 0) scale(1.06);
+      opacity: 1;
+    }
+  }
 }
 
 /* ==========================================================================
-   DayPicker Luxury Dark Theme (Persian Jalali Calendar)
-   Unified with site's sleek black & glass aesthetic
+   DayPicker Nero Marquina & Carrara Theme (Persian Jalali Calendar)
    ========================================================================== */
 
 .rdp-root {
   --rdp-accent-color: #ffffff;
-  --rdp-accent-background-color: rgba(255, 255, 255, 0.08);
+  --rdp-accent-background-color: rgba(255, 255, 255, 0.1);
   --rdp-day-height: 40px;
   --rdp-day-width: 40px;
   --rdp-day_button-height: 38px;
@@ -113,7 +235,7 @@ dialog::backdrop {
   --rdp-nav-height: 2.5rem;
   --rdp-nav_button-height: 2.125rem;
   --rdp-nav_button-width: 2.125rem;
-  color: #ededed;
+  color: #f6f6f4;
   font-family: inherit;
   width: 100%;
   max-width: 320px;
@@ -130,7 +252,6 @@ dialog::backdrop {
   position: relative;
 }
 
-/* Header & Month Caption */
 .rdp-month_caption {
   display: flex !important;
   align-items: center !important;
@@ -141,20 +262,19 @@ dialog::backdrop {
 
 .rdp-caption_label {
   font-size: 0.875rem !important;
-  font-weight: 700 !important;
+  font-weight: 800 !important;
   color: #ffffff !important;
   letter-spacing: -0.01em !important;
   display: inline-flex !important;
   align-items: center !important;
   gap: 0.4rem !important;
-  padding: 0.3rem 0.9rem !important;
+  padding: 0.3rem 0.95rem !important;
   border-radius: 9999px !important;
-  background: rgba(255, 255, 255, 0.03) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
 }
 
-/* Navigation Buttons (Prev / Next) */
 .rdp-button_previous,
 .rdp-button_next,
 .rdp-nav button {
@@ -163,9 +283,9 @@ dialog::backdrop {
   width: 32px !important;
   height: 32px !important;
   border-radius: 10px !important;
-  background-color: rgba(255, 255, 255, 0.04) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  color: #d4d4d4 !important;
+  background-color: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  color: #f4f4f5 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -186,16 +306,10 @@ dialog::backdrop {
 .rdp-button_previous:hover:not([disabled]):not([aria-disabled="true"]),
 .rdp-button_next:hover:not([disabled]):not([aria-disabled="true"]),
 .rdp-nav button:hover:not([disabled]):not([aria-disabled="true"]) {
-  background-color: rgba(255, 255, 255, 0.12) !important;
-  border-color: rgba(255, 255, 255, 0.28) !important;
-  color: #ffffff !important;
+  background-color: #ffffff !important;
+  border-color: #ffffff !important;
+  color: #050507 !important;
   transform: scale(1.05) !important;
-}
-
-.rdp-button_previous:active:not([disabled]):not([aria-disabled="true"]),
-.rdp-button_next:active:not([disabled]):not([aria-disabled="true"]),
-.rdp-nav button:active:not([disabled]):not([aria-disabled="true"]) {
-  transform: scale(0.95) !important;
 }
 
 .rdp-button_previous:disabled,
@@ -222,9 +336,8 @@ dialog::backdrop {
   display: block !important;
 }
 
-/* Weekday column headers */
 .rdp-weekdays {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
   padding-bottom: 0.4rem !important;
   margin-bottom: 0.4rem !important;
 }
@@ -232,17 +345,15 @@ dialog::backdrop {
 .rdp-weekday {
   font-size: 0.75rem !important;
   font-weight: 600 !important;
-  color: #888888 !important;
+  color: #a1a1aa !important;
   text-align: center !important;
   padding: 0.25rem 0 !important;
 }
 
-/* Iranian Friday (جمعه) accent */
 .rdp-weekday:last-child {
-  color: rgba(248, 113, 113, 0.8) !important;
+  color: rgba(248, 113, 113, 0.88) !important;
 }
 
-/* Grid & Weeks Table */
 .rdp-month_grid {
   width: 100% !important;
   table-layout: fixed !important;
@@ -258,17 +369,16 @@ dialog::backdrop {
   height: auto !important;
 }
 
-/* Day Buttons */
 .rdp-day_button {
   width: 100% !important;
   max-width: 38px !important;
   height: 38px !important;
   border-radius: 12px !important;
-  color: #ededed !important;
+  color: #f4f4f5 !important;
   font-size: 0.85rem !important;
   font-weight: 500 !important;
   font-family: inherit !important;
-  background-color: rgba(255, 255, 255, 0.02) !important;
+  background-color: rgba(255, 255, 255, 0.025) !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
   display: flex !important;
   align-items: center !important;
@@ -278,32 +388,25 @@ dialog::backdrop {
   transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
-/* Hover on available days */
 .rdp-day_button:hover:not([disabled]):not([aria-disabled="true"]) {
-  background-color: rgba(255, 255, 255, 0.08) !important;
-  border-color: rgba(255, 255, 255, 0.28) !important;
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.4) !important;
   color: #ffffff !important;
   transform: translateY(-1px) !important;
 }
 
-.rdp-day_button:active:not([disabled]):not([aria-disabled="true"]) {
-  transform: scale(0.95) !important;
-}
-
-/* Selected Day: Crisp white fill with dark text and luxury glow */
 .rdp-selected .rdp-day_button {
-  background-color: #ffffff !important;
+  background: linear-gradient(135deg, #ffffff 0%, #eceae4 100%) !important;
   border-color: #ffffff !important;
-  color: #000000 !important;
-  font-weight: 800 !important;
-  box-shadow: 0 0 16px rgba(255, 255, 255, 0.3), 0 2px 6px rgba(0, 0, 0, 0.5) !important;
-  transform: translateY(-1px) scale(1.02) !important;
+  color: #050507 !important;
+  font-weight: 900 !important;
+  box-shadow: 0 0 20px rgba(255, 255, 255, 0.35), 0 4px 10px rgba(0, 0, 0, 0.6) !important;
+  transform: translateY(-1px) scale(1.03) !important;
 }
 
-/* Today (when not selected): subtle border and luminous dot */
 .rdp-today:not(.rdp-selected) .rdp-day_button {
-  border-color: rgba(255, 255, 255, 0.45) !important;
-  background-color: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.5) !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
   color: #ffffff !important;
   font-weight: 700 !important;
 }
@@ -316,15 +419,14 @@ dialog::backdrop {
   height: 4px;
   border-radius: 9999px;
   background-color: #ffffff;
-  box-shadow: 0 0 4px rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
 }
 
-/* Disabled days (e.g. past dates) */
 .rdp-disabled .rdp-day_button,
 .rdp-day_button:disabled,
 .rdp-day_button[aria-disabled="true"] {
   opacity: 0.18 !important;
-  color: #777777 !important;
+  color: #71717a !important;
   background-color: transparent !important;
   border-color: transparent !important;
   cursor: not-allowed !important;
@@ -332,7 +434,6 @@ dialog::backdrop {
   transform: none !important;
 }
 
-/* Outside/hidden days */
 .rdp-outside .rdp-day_button,
 .rdp-hidden {
   visibility: hidden !important;
@@ -340,7 +441,6 @@ dialog::backdrop {
   pointer-events: none !important;
 }
 
-/* Accessible focus ring */
 .rdp-day_button:focus-visible,
 .rdp-button_previous:focus-visible,
 .rdp-button_next:focus-visible {

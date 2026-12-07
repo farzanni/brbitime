@@ -109,49 +109,44 @@ function ModalContent({
   return (
     <div
       dir="rtl"
-      className="relative w-full overflow-hidden rounded-3xl border border-white/15 bg-[#0c0c0c] p-6 shadow-2xl"
+      className="marble-slab relative w-full overflow-hidden rounded-[28px] p-6 shadow-2xl"
     >
-      {/* Header & Steps */}
-      <div className="mb-5 flex items-center justify-between border-b border-white/10 pb-3">
-        <div className="flex items-center gap-2">
-          <Scissors className="h-4 w-4 text-white" aria-hidden="true" />
-          <h1 id="onboarding-modal-title" className="text-xs font-bold text-white">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px hairline-vein" aria-hidden="true" />
+
+      <div className="mb-5 flex items-center justify-between border-b border-white/12 pb-3.5">
+        <div className="flex items-center gap-2.5">
+          <div className="carrara-surface flex h-8 w-8 items-center justify-center rounded-xl">
+            <Scissors className="h-3.5 w-3.5 text-black" aria-hidden="true" />
+          </div>
+          <h1 id="onboarding-modal-title" className="text-sm font-black text-white">
             مشخصات نوبت
           </h1>
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 text-xs font-mono" aria-label={`مرحله ${toPersianDigits(String(step))} از ۳`}>
-            <span
-              className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
-                step >= 1 ? "bg-white text-black" : "bg-white/10 text-neutral-400"
-              }`}
-            >
-              ۱
-            </span>
-            <span className="text-neutral-700" aria-hidden="true">─</span>
-            <span
-              className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
-                step >= 2 ? "bg-white text-black" : "bg-white/10 text-neutral-400"
-              }`}
-            >
-              ۲
-            </span>
-            <span className="text-neutral-700" aria-hidden="true">─</span>
-            <span
-              className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
-                step === 3 ? "bg-white text-black" : "bg-white/10 text-neutral-400"
-              }`}
-            >
-              ۳
-            </span>
+          <div
+            className="flex items-center gap-1.5 text-xs font-mono"
+            aria-label={`مرحله ${toPersianDigits(String(step))} از ۳`}
+          >
+            {[1, 2, 3].map((n) => (
+              <span
+                key={n}
+                className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-black transition ${
+                  step >= n
+                    ? "bg-white text-black shadow-[0_0_12px_rgba(255,255,255,0.4)]"
+                    : "bg-white/10 text-zinc-400"
+                }`}
+              >
+                {toPersianDigits(String(n))}
+              </span>
+            ))}
           </div>
 
           <button
             type="button"
             onClick={onClose}
             aria-label="بستن پنجره مشخصات"
-            className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-white/5 text-neutral-300 hover:bg-white/15 hover:text-white transition"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/5 text-zinc-300 hover:bg-white hover:text-black transition"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -161,22 +156,21 @@ function ModalContent({
       {errorMsg && (
         <div
           role="alert"
-          className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 p-2.5 text-xs text-red-200"
+          className="mb-4 rounded-xl border border-rose-500/35 bg-rose-500/10 p-3 text-xs text-rose-200"
         >
           {errorMsg}
         </div>
       )}
 
-      {/* STEP 1: Phone */}
       {step === 1 && (
         <form onSubmit={handleNextStep1} className="space-y-4">
           <div>
-            <div className="mb-1 flex items-center justify-between gap-1.5">
+            <div className="mb-1.5 flex items-center justify-between gap-1.5">
               <label htmlFor="modal-phone" className="flex items-center gap-1.5 text-xs font-bold text-white">
-                <Phone className="h-3.5 w-3.5 text-neutral-300" aria-hidden="true" />
+                <Phone className="h-3.5 w-3.5 text-zinc-300" aria-hidden="true" />
                 <span>شماره موبایل</span>
               </label>
-              <span id="modal-phone-hint" className="text-[11px] font-mono text-neutral-400" dir="ltr">
+              <span id="modal-phone-hint" className="text-[11px] font-mono text-zinc-400" dir="ltr">
                 09123456789
               </span>
             </div>
@@ -197,13 +191,13 @@ function ModalContent({
                 setPhoneInput(e.target.value);
                 if (errorMsg) setErrorMsg("");
               }}
-              className="w-full rounded-xl border border-white/15 bg-black/60 p-3 text-left font-mono text-sm text-white placeholder-neutral-500 outline-none focus:border-white focus:ring-1 focus:ring-white transition"
+              className="w-full rounded-xl border border-white/15 bg-black/80 p-3.5 text-left font-mono text-sm text-white placeholder-zinc-500 outline-none focus:border-white focus:ring-1 focus:ring-white transition"
             />
           </div>
 
           <button
             type="submit"
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-white p-3 font-bold text-xs text-black hover:bg-neutral-200 active:scale-[0.99] transition"
+            className="carrara-btn flex w-full items-center justify-center gap-2 rounded-xl p-3.5 font-black text-xs active:scale-[0.99] transition"
           >
             <span>مرحله بعد</span>
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -211,12 +205,11 @@ function ModalContent({
         </form>
       )}
 
-      {/* STEP 2: Name */}
       {step === 2 && (
         <form onSubmit={handleNextStep2} className="space-y-4">
           <div>
-            <div className="mb-1 flex items-center gap-1.5">
-              <User className="h-3.5 w-3.5 text-neutral-300" aria-hidden="true" />
+            <div className="mb-1.5 flex items-center gap-1.5">
+              <User className="h-3.5 w-3.5 text-zinc-300" aria-hidden="true" />
               <label htmlFor="modal-name" className="text-xs font-bold text-white">
                 نام و نام خانوادگی
               </label>
@@ -236,7 +229,7 @@ function ModalContent({
                 setNameInput(e.target.value);
                 if (errorMsg) setErrorMsg("");
               }}
-              className="w-full rounded-xl border border-white/15 bg-black/60 p-3 text-sm text-white placeholder-neutral-500 outline-none focus:border-white focus:ring-1 focus:ring-white transition"
+              className="w-full rounded-xl border border-white/15 bg-black/80 p-3.5 text-sm text-white placeholder-zinc-500 outline-none focus:border-white focus:ring-1 focus:ring-white transition"
             />
           </div>
 
@@ -248,13 +241,13 @@ function ModalContent({
                 setStep(1);
               }}
               aria-label="بازگشت به مرحله شماره موبایل"
-              className="flex items-center justify-center rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 text-xs text-neutral-300 hover:text-white transition"
+              className="flex items-center justify-center rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 text-xs text-zinc-300 hover:border-white/35 hover:text-white transition"
             >
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
             <button
               type="submit"
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-white p-3 font-bold text-xs text-black hover:bg-neutral-200 active:scale-[0.99] transition"
+              className="carrara-btn flex flex-1 items-center justify-center gap-2 rounded-xl p-3.5 font-black text-xs active:scale-[0.99] transition"
             >
               <span>مرحله بعد</span>
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -263,32 +256,31 @@ function ModalContent({
         </form>
       )}
 
-      {/* STEP 3: Birthday */}
       {step === 3 && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
-              <Gift className="h-3.5 w-3.5 text-neutral-300" aria-hidden="true" />
+              <Gift className="h-3.5 w-3.5 text-white" aria-hidden="true" />
               <span className="text-xs font-bold text-white">
                 تاریخ تولد (اختیاری)
               </span>
             </div>
-            <span className="text-[10px] text-purple-300 font-semibold">
+            <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[10px] text-white font-bold">
               ۵۰٪ تخفیف هفته تولد
             </span>
           </div>
 
           {profile.birthday ? (
-            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 text-right space-y-1">
+            <div className="rounded-2xl border border-white/12 bg-black/50 p-3.5 text-right space-y-1">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-neutral-400">ثبت‌شده:</span>
-                <span className="inline-flex items-center gap-1 text-[10px] text-neutral-400">
+                <span className="text-zinc-400">ثبت‌شده:</span>
+                <span className="inline-flex items-center gap-1 text-[10px] text-zinc-400">
                   <Lock className="h-3 w-3" aria-hidden="true" />
                   قفل شده
                 </span>
               </div>
               <p className="font-bold text-sm text-white flex items-center gap-1.5">
-                <Gift className="h-3.5 w-3.5 text-purple-400" aria-hidden="true" />
+                <Gift className="h-3.5 w-3.5 text-white" aria-hidden="true" />
                 {toPersianDigits(parseBirthday(profile.birthday)?.formatted || profile.birthday)}
               </p>
             </div>
@@ -307,7 +299,7 @@ function ModalContent({
                 setStep(2);
               }}
               aria-label="بازگشت به مرحله نام"
-              className="flex items-center justify-center rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 text-xs text-neutral-300 hover:text-white transition"
+              className="flex items-center justify-center rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 text-xs text-zinc-300 hover:border-white/35 hover:text-white transition"
             >
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -315,7 +307,7 @@ function ModalContent({
               type="button"
               disabled={isPending}
               onClick={handleCompleteSubscription}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-white p-3 font-bold text-xs text-black hover:bg-neutral-200 transition disabled:opacity-40"
+              className="carrara-btn flex flex-1 items-center justify-center gap-2 rounded-xl p-3.5 font-black text-xs transition disabled:opacity-40"
             >
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
               <span>{isPending ? "در حال ثبت..." : "تأیید و ذخیره"}</span>
