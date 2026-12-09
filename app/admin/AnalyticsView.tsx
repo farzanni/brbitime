@@ -454,7 +454,7 @@ export default function AnalyticsView({
               رویدادهای زنده و اخیر سایت (Live Activity Stream)
             </h3>
             <p className="mt-1 text-xs text-neutral-400">
-              آخرین تعاملات ثبت شده در وبسایت به تفکیک زمان و دستگاه
+              آخرین تعاملات ثبت‌شده در وب‌سایت، به تفکیک زمان و دستگاه
             </p>
           </div>
         </div>

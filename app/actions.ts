@@ -975,7 +975,7 @@ export async function updateCustomerName(rawPhone: string, newName: string) {
     return { success: true };
   } catch (error) {
     console.error("[updateCustomerName] Error:", error);
-    return { success: false, error: "خطا در بروزرسانی نام. لطفاً دوباره تلاش کنید." };
+    return { success: false, error: "خطا در به‌روزرسانی نام. لطفاً دوباره تلاش کنید." };
   }
 }
 
@@ -1053,7 +1053,7 @@ export async function sendAdminBroadcastSms(formData: FormData) {
     ...resolved.tokensWithSiteFields,
   };
 
-  const logMessage = `[الگوی تاییدشده: ${tmpl.defaultPatternName}] ${resolved.bodyWithSiteFields}`;
+  const logMessage = `[الگوی تأییدشده: ${tmpl.defaultPatternName}] ${resolved.bodyWithSiteFields}`;
 
   const result = await sendBroadcastCampaign({
     recipients,

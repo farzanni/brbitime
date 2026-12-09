@@ -346,7 +346,7 @@ export default function AdminQuickBookModal({
             {showCustomerSuggestions && matchingCustomers.length > 0 && (
               <div className="rounded-xl border border-neutral-800 bg-neutral-950 p-2 space-y-1 max-h-40 overflow-y-auto">
                 <p className="px-2 py-1 text-[10px] font-semibold text-neutral-500">
-                  مشتریان ثبت‌شده (برای پر کردن خودکار کلیک کنید):
+                  مشتریان ثبت‌شده (برای تکمیل خودکار فرم کلیک کنید):
                 </p>
                 {matchingCustomers.map((c) => (
                   <button
@@ -556,7 +556,7 @@ export default function AdminQuickBookModal({
                 className="h-4 w-4 rounded accent-amber-400"
               />
               <MessageSquare className="h-4 w-4 text-amber-400 shrink-0" />
-              <span>ارسال پیامک تایید برای مشتری</span>
+              <span>ارسال پیامک تأیید برای مشتری</span>
             </label>
           </div>
 

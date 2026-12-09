@@ -88,7 +88,7 @@ export default function GalleryClient({
           category,
           categoryLabel: item.categoryLabel?.trim() || GALLERY_CATEGORY_LABELS[category],
           tag: item.tag?.trim() || "",
-          description: item.subtitle?.trim() || "از نمونه کارهای انجام شده در سالن",
+          description: item.subtitle?.trim() || "از نمونه‌کارهای انجام‌شده در سالن",
           imageUrl: item.imageUrl,
           bookingService: item.bookingService,
         };
@@ -145,7 +145,7 @@ export default function GalleryClient({
         <div className="text-center space-y-3.5 max-w-2xl mx-auto pt-4">
           <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-neutral-300 backdrop-blur-md">
             <Sparkles className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
-            <span>ژورنال تخصصی مدل مو و نمونه کارها</span>
+            <span>ژورنال تخصصی مدل مو و نمونه‌کارها</span>
           </div>
 
           <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
@@ -153,7 +153,7 @@ export default function GalleryClient({
           </h1>
 
           <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-            مجموعه‌ای از برترین مدل‌های اصلاح موی مردانه، فیدهای میلی‌متری، کراپ، استایل کلاسیک و فرم‌دهی ریش. مدل مورد علاقه خود را انتخاب کرده و مستقیم رزرو نمایید.
+            مجموعه‌ای از مدل‌های برتر اصلاح موی مردانه، فیدهای میلی‌متری، کراپ، استایل کلاسیک و فرم‌دهی ریش. مدل مورد علاقه‌تان را انتخاب کنید و مستقیم نوبت بگیرید.
           </p>
         </div>
 

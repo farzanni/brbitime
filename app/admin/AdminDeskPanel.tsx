@@ -307,11 +307,11 @@ export default function AdminDeskPanel({
             type="button"
             onClick={handleManualRefresh}
             disabled={isRefreshing}
-            title="بروزرسانی لیست نوبت‌ها"
+            title="به‌روزرسانی لیست نوبت‌ها"
             className="inline-flex items-center gap-2 rounded-2xl border border-white/[0.08] bg-neutral-950/70 px-4 py-3 text-xs font-semibold text-neutral-200 hover:border-white/20 hover:text-white transition"
           >
             <RefreshCw className={`h-4 w-4 text-amber-400 ${isRefreshing ? "animate-spin" : ""}`} />
-            <span>{isRefreshing ? "همگام‌سازی..." : "بروزرسانی"}</span>
+            <span>{isRefreshing ? "همگام‌سازی..." : "به‌روزرسانی"}</span>
           </button>
 
           <form action={triggerManualReminders}>
@@ -411,7 +411,7 @@ export default function AdminDeskPanel({
             {toPersianDigits(String(birthdayTodayCount))}
           </div>
           <div className="mt-1.5 text-xs text-neutral-400">
-            {birthdayTodayCount > 0 ? "مشممین هدیه اصلاح رایگان" : "هیچ مشتری تولدی امروز نیست"}
+            {birthdayTodayCount > 0 ? "مشمول هدیهٔ اصلاح رایگان" : "هیچ مشتری تولدی امروز نیست"}
           </div>
         </div>
       </div>
@@ -938,7 +938,7 @@ export default function AdminDeskPanel({
                                     type="submit"
                                     className="rounded-xl bg-red-500 px-3.5 py-2 text-xs font-bold text-white hover:bg-red-400 transition"
                                   >
-                                    تایید لغو
+                                    تأیید لغو
                                   </button>
                                 </form>
                                 <button

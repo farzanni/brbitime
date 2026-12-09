@@ -65,7 +65,7 @@ export const DEFAULT_SERVICES: ServiceItem[] = [
   { id: "beard", name: "اصلاح ریش", price: "۲۵۰ تا ۳۵۰ هزار تومان", duration: "۲۰ دقیقه" },
   { id: "vip-package", name: "پکیج اصلاح و پاکسازی VIP", price: "۱٬۴۰۰ تا ۱٬۸۰۰ هزار تومان", duration: "۵۵ دقیقه" },
   { id: "vip", name: "اصلاح تخصصی VIP", price: "۵۵۰ تا ۷۵۰ هزار تومان", duration: "۵۵ دقیقه" },
-  { id: "lineup", name: "خط گیری سر و ریش", price: "۱۲۰٬۰۰۰ تومان" },
+  { id: "lineup", name: "خط‌گیری سر و ریش", price: "۱۲۰٬۰۰۰ تومان" },
   { id: "styling", name: "سشوار و استایل", price: "۱۰۰٬۰۰۰ تومان" },
   { id: "cleansing", name: "پاکسازی", price: "۹۵۰ تا ۱٬۲۰۰ هزار تومان", duration: "۴۵ دقیقه" },
   { id: "wax", name: "وکس", price: "۱۵۰٬۰۰۰ تومان" },
@@ -74,7 +74,7 @@ export const DEFAULT_SERVICES: ServiceItem[] = [
 export const DEFAULT_PRODUCTS: ProductItem[] = [
   {
     id: "clay",
-    title: "مات چسب مو (Hair Clay)",
+    title: "خمیر موی مات (Hair Clay)",
     price: "۳۵۰٬۰۰۰ تومان",
     description: "ماندگاری ۲۴ ساعته با جلوه مات طبیعی، بدون سفیدک",
     tag: "پیشنهاد آرایشگر",
@@ -225,7 +225,7 @@ export const DEFAULT_GALLERY: GalleryItem[] = [
     category: "salon",
     categoryLabel: "محیط سالن",
     tag: "بهداشت کامل",
-    subtitle: "استفاده از پک‌های بهداشتی یکبارمصرف و استریلیزاسیون ماوراءبنفش کلیه ادوات پیرایش",
+    subtitle: "استفاده از پک‌های بهداشتی یک‌بارمصرف و ابزارهای استریل‌شده با اشعهٔ فرابنفش",
     imageUrl: "https://images.unsplash.com/photo-1512690459411-b9245aed614b?auto=format&fit=crop&w=800&q=80",
   },
 ];

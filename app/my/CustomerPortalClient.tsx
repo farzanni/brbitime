@@ -645,7 +645,7 @@ export default function CustomerPortalClient({
                               </span>
                             )}
                             <span className="text-xs text-neutral-300">
-                              ثبت شده برای {appt.customer_name}
+                              به نام {appt.customer_name}
                             </span>
                           </div>
 

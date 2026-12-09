@@ -126,7 +126,7 @@ export default async function AdminPage({
               <BrandLogo size="md" />
             </div>
             <h1 className="text-2xl font-black tracking-tight">میز کار آرایشگر</h1>
-            <p className="mt-1.5 text-xs text-neutral-400">برای مدیریت نوبت‌ها و وبسایت وارد شوید</p>
+            <p className="mt-1.5 text-xs text-neutral-400">برای مدیریت نوبت‌ها و وب‌سایت وارد شوید</p>
           </div>
 
           {error === "login" && (
@@ -890,7 +890,7 @@ export default async function AdminPage({
             <div>
               <h2 className="text-lg font-bold">تنظیم زمان‌های عدم حضور و مرخصی آرایشگر</h2>
               <p className="text-xs text-neutral-400 mt-1">
-                در این بخش می‌توانید روزها و ساعت‌هایی را که در سالن حضور ندارید مشخص کنید تا مشتریان در سایت نتوانند آن ساعت‌ها را رزرو کنند، و در صورت تمایل پیامی برای نمایش به آنها درج فرمایید.
+                در این بخش، روزها و ساعت‌هایی را که در سالن حضور ندارید مشخص کنید تا امکان رزرو آن‌ها برای مشتریان غیرفعال شود. در صورت تمایل، پیامی هم برای نمایش به مشتریان بنویسید.
               </p>
             </div>
 
@@ -913,7 +913,7 @@ export default async function AdminPage({
 
               {unavailableTimes.length === 0 ? (
                 <div className="rounded-3xl border border-dashed border-neutral-800 bg-neutral-900/30 p-12 text-center text-sm text-neutral-500">
-                  در حال حاضر هیچ زمان عدم حضوری ثبت نشده است و تمام ساعات کاری سالن فعال هستند.
+                  در حال حاضر هیچ بازهٔ مرخصی یا عدم حضور ثبت نشده است و همهٔ ساعت‌های کاری سالن فعال هستند.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

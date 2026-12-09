@@ -5,14 +5,14 @@ import GalleryClient from "./GalleryClient";
 export const revalidate = 600;
 
 export const metadata: Metadata = {
-  title: "گالری مدل مو و نمونه کارهای تخصصی",
+  title: "گالری مدل مو و نمونه‌کارهای تخصصی",
   description:
     "مشاهده آلبوم تخصصی انواع مدل موی مردانه، فید، کراپ، پامپادور و استایل ریش در سالن مو کات",
   alternates: {
     canonical: "/gallery",
   },
   openGraph: {
-    title: "گالری مدل مو و نمونه کارهای تخصصی | مو کات",
+    title: "گالری مدل مو و نمونه‌کارهای تخصصی | مو کات",
     description:
       "مشاهده آلبوم تخصصی انواع مدل موی مردانه، فید، کراپ، پامپادور و استایل ریش در سالن مو کات",
     type: "website",

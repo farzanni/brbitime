@@ -137,7 +137,7 @@ export default async function SuccessPage({
           <>
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-4 py-1.5 text-xs font-bold text-emerald-300 shadow-[0_0_24px_rgba(16,185,129,0.18)] mb-4">
               <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-              <span>رزرو با موفقیت تایید شد</span>
+              <span>رزرو با موفقیت تأیید شد</span>
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
@@ -211,14 +211,14 @@ export default async function SuccessPage({
             </div>
 
             <p className="mt-5 text-xs leading-6 text-neutral-400">
-              پیامک تایید برات ارسال شد. هر زمان خواستی می‌تونی نوبتت رو در پنل کاربری ببینی یا تغییر بدی.
+              پیامک تأیید برات ارسال شد. هر زمان خواستی می‌تونی نوبتت رو در پنل کاربری ببینی یا تغییر بدی.
             </p>
           </>
         ) : (
           <>
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-4 py-1.5 text-xs font-bold text-emerald-300 mb-4">
               <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-              <span>رزرو با موفقیت تایید شد</span>
+              <span>رزرو با موفقیت تأیید شد</span>
             </div>
             <h1 className="text-2xl font-bold">نوبت شما ثبت شد</h1>
 

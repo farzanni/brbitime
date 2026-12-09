@@ -240,7 +240,7 @@ export default function AdminSmsSection({
         label: "تولد امروز",
         count: enrichedCustomers.filter((c) => c.bStatus?.isBirthdayToday).length,
         icon: "🎂",
-        desc: "مشممین هدیه اصلاح رایگان در روز تولد",
+        desc: "متولدین امروز که مشمول هدیهٔ اصلاح رایگان هستند",
       },
       has_notes: {
         label: "دارای یادداشت آرایشگر",
@@ -264,7 +264,7 @@ export default function AdminSmsSection({
     );
     setSelectedPhones(new Set(matching.map((c) => c.phone)));
     setAutoFillNotice(
-      `الگوی تاییدشده «${tmpl.title}» (${tmpl.defaultPatternName}) انتخاب شد و مخاطبان (${PRESET_LABELS[tmpl.recommendedFilter].label}: ${toPersianDigits(String(matching.length))} مشتری) به‌صورت خودکار پر شدند.`
+      `الگوی تأییدشده «${tmpl.title}» (${tmpl.defaultPatternName}) انتخاب شد و مخاطبان (${PRESET_LABELS[tmpl.recommendedFilter].label}: ${toPersianDigits(String(matching.length))} مشتری) به‌صورت خودکار پر شدند.`
     );
   };
 
@@ -405,14 +405,14 @@ export default function AdminSmsSection({
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <MessageSquare className="h-6 w-6 text-amber-400" />
-            <h2 className="text-xl font-black text-white">ارسال پیامک با الگوهای تاییدشده کاوه‌نگار</h2>
+            <h2 className="text-xl font-black text-white">ارسال پیامک با الگوهای تأییدشده کاوه‌نگار</h2>
             <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
               <Lock className="h-3 w-3" />
-              فقط الگوهای فعال و تاییدشده (بدون نیاز به خرید خط)
+              فقط الگوهای فعال و تأییدشده (بدون نیاز به خرید خط)
             </span>
           </div>
           <p className="mt-1 text-xs text-neutral-400">
-            تنها الگوهای تاییدشده در پنل کاوه‌نگار نمایش داده می‌شوند و پیامک‌ها از طریق سرویس اعتبارسنجی (با عبور از بلک‌لیست مخابرات) ارسال می‌شوند.
+            تنها الگوهای تأییدشده در پنل کاوه‌نگار نمایش داده می‌شوند و پیامک‌ها از طریق سرویس اعتبارسنجی (با عبور از بلک‌لیست مخابرات) ارسال می‌شوند.
           </p>
         </div>
 
@@ -465,7 +465,7 @@ export default function AdminSmsSection({
           <AlertCircle className="h-5 w-5 shrink-0 text-red-400" />
           <span>
             {error === "invalid-template" &&
-              "ارسال پیامک فقط از طریق الگوهای تاییدشده کاوه‌نگار مجاز است."}
+              "ارسال پیامک فقط از طریق الگوهای تأییدشده کاوه‌نگار مجاز است."}
             {error === "no-recipients" && "هیچ مخاطبی از بانک مشتریان برای ارسال پیامک انتخاب نشده است."}
             {error === "invalid-recipients" && "داده‌های مخاطبان نامعتبر است."}
           </span>
@@ -496,7 +496,7 @@ export default function AdminSmsSection({
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-amber-400" />
             <h3 className="text-base font-bold text-white">
-              مرحله ۱: انتخاب الگوی فعال کاوه‌نگار و پیش‌نمایش ({toPersianDigits(String(PREPACKED_SMS_TEMPLATES.length))} الگوی تاییدشده)
+              مرحله ۱: انتخاب الگوی فعال کاوه‌نگار و پیش‌نمایش ({toPersianDigits(String(PREPACKED_SMS_TEMPLATES.length))} الگوی تأییدشده)
             </h3>
           </div>
           <span className="text-xs text-neutral-400">
@@ -904,7 +904,7 @@ export default function AdminSmsSection({
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-neutral-300">
-                  متن تاییدشده الگو (غیرقابل تغییر دستی):
+                  متن تأییدشده الگو (غیرقابل تغییر دستی):
                 </span>
                 <span className="text-[11px] text-neutral-500">
                   برای تغییر متن، الگوی دیگری را در مرحله ۱ انتخاب کنید
@@ -1075,7 +1075,7 @@ export default function AdminSmsSection({
           <div className="flex items-center gap-3 text-amber-400">
             <AlertCircle className="h-6 w-6" aria-hidden="true" />
             <h1 id="sms-confirm-title" className="text-base font-bold text-white">
-              تایید نهایی ارسال پیامک
+              تأیید نهایی ارسال پیامک
             </h1>
           </div>
 

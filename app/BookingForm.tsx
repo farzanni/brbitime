@@ -1131,7 +1131,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                 <span>مشخصات و ثبت نهایی نوبت</span>
               </h3>
               <p className="text-[11px] text-neutral-400 mt-1">
-                اطلاعات نوبت خود را بررسی و مشخصات تماس را جهت دریافت پیامک تایید وارد نمایید.
+                اطلاعات نوبت را بررسی کنید و برای دریافت پیامک تأیید، مشخصات تماس خود را وارد کنید.
               </p>
             </div>
 
@@ -1366,7 +1366,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
             )}
 
             <p className="text-[11px] text-neutral-400 text-center sm:text-right">
-              تاییدیه نوبت و یادآوری ۳۰ دقیقه قبل به شماره موبایل شما پیامک می‌شود.
+              تأیید نوبت و یادآوری ۳۰ دقیقه پیش از آن، به شمارهٔ همراه شما پیامک می‌شود.
             </p>
 
             {/* Navigation & Submit CTA */}
@@ -1386,7 +1386,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                 className="flex w-full sm:flex-1 items-center justify-center rounded-2xl bg-white py-3.5 text-sm font-bold text-black shadow-[0_0_25px_rgba(255,255,255,0.2)] hover:bg-neutral-200 active:scale-[0.99] disabled:opacity-30 disabled:cursor-not-allowed transition"
               >
                 <span>
-                  {isPending ? "در حال ثبت نوبت..." : "تایید و ثبت نهایی نوبت"}
+                  {isPending ? "در حال ثبت نوبت..." : "تأیید و ثبت نهایی نوبت"}
                 </span>
               </button>
             </div>

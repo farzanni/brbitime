@@ -47,7 +47,7 @@ export const PREPACKED_SMS_TEMPLATES: readonly SmsTemplateDefinition[] = [
   {
     id: "new-followup",
     title: "پروفایل مشتریان جدید (بعد از اولین حضور)",
-    badge: "تاییدشده کاوه‌نگار • مشتریان جدید",
+    badge: "تأییدشده کاوه‌نگار • مشتریان جدید",
     icon: "🆕",
     description: "ارسال پس از فعال‌سازی پروفایل مشتری جدید و دعوت به نوبت بعدی.",
     recommendedFilter: "new",
@@ -62,7 +62,7 @@ export const PREPACKED_SMS_TEMPLATES: readonly SmsTemplateDefinition[] = [
   {
     id: "loyal-club",
     title: "باشگاه مشتریان وفادار",
-    badge: "تاییدشده کاوه‌نگار • وفادار",
+    badge: "تأییدشده کاوه‌نگار • وفادار",
     icon: "💎",
     description: "اعلام فعال بودن عضویت باشگاه مشتریان وفادار و باز شدن ساعت‌های هفته.",
     recommendedFilter: "loyal",
@@ -77,7 +77,7 @@ export const PREPACKED_SMS_TEMPLATES: readonly SmsTemplateDefinition[] = [
   {
     id: "style-profile",
     title: "پرونده اختصاصی مدل مو و فرم ریش",
-    badge: "تاییدشده کاوه‌نگار • دارای یادداشت",
+    badge: "تأییدشده کاوه‌نگار • دارای یادداشت",
     icon: "📝",
     description: "اطلاع‌رسانی ذخیره شدن جزئیات دقیق مدل مو و ریش در پرونده سالن.",
     recommendedFilter: "has_notes",
