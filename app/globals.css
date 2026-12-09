@@ -6,6 +6,15 @@
   }
 }
 
+html:has(.admin-desk-panel) {
+  scroll-snap-type: y proximity;
+}
+
+.admin-desk-screen {
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
 :root {
   --background: #070707;
   --foreground: #ededed;
