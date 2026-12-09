@@ -471,7 +471,7 @@ export default async function AdminPage({
                         return (
                           <div className="flex items-center gap-1.5 rounded-xl border border-purple-500/40 bg-purple-500/20 px-3 py-1.5 text-xs text-purple-200 font-bold animate-pulse">
                             <Sparkles className="h-3.5 w-3.5 text-purple-300" />
-                            <span>🎂 تولد امروز مشتری ({bStatus.formattedDate}) — موخوره رایج</span>
+                            <span>🎂 تولد امروز مشتری ({bStatus.formattedDate}) — اصلاح رایگان</span>
                           </div>
                         );
                       }

@@ -113,7 +113,7 @@ export function resolveTemplateSiteFields(
     raw
       .replace(/\{آدرس\}/g, shop.address || "آدرس سالن در سایت")
       .replace(/\{تلفن\}/g, shop.phone || "09103785097")
-      .replace(/\{تخفیف_تولد\}/g, shop.birthdayPromoText || "موخوره رایج در روز تولد");
+      .replace(/\{تخفیف_تولد\}/g, shop.birthdayPromoText || "اصلاح رایگان در روز تولد");
 
   return {
     bodyWithSiteFields: applyFields(template.bodyTemplate),

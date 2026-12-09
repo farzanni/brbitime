@@ -411,7 +411,7 @@ export default function AdminDeskPanel({
             {toPersianDigits(String(birthdayTodayCount))}
           </div>
           <div className="mt-1.5 text-xs text-neutral-400">
-            {birthdayTodayCount > 0 ? "مشممین هدیه موخوره رایج" : "هیچ مشتری تولدی امروز نیست"}
+            {birthdayTodayCount > 0 ? "مشممین هدیه اصلاح رایگان" : "هیچ مشتری تولدی امروز نیست"}
           </div>
         </div>
       </div>
@@ -884,7 +884,7 @@ export default function AdminDeskPanel({
                                   {bStatus?.isBirthdayToday ? (
                                     <div className="inline-flex items-center gap-1.5 rounded-xl border border-purple-400/40 bg-purple-500/20 px-3 py-1.5 text-xs font-bold text-purple-200">
                                       <Sparkles className="h-3.5 w-3.5 text-purple-300" />
-                                      <span>🎂 تولد امروز ({bStatus.formattedDate}) — موخوره رایج</span>
+                                      <span>🎂 تولد امروز ({bStatus.formattedDate}) — اصلاح رایگان</span>
                                     </div>
                                   ) : bStatus ? (
                                     <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.06] bg-white/[0.03] px-2.5 py-1 text-xs text-neutral-300">
@@ -898,8 +898,8 @@ export default function AdminDeskPanel({
                                       <Gift className="h-3.5 w-3.5 text-amber-300" />
                                       <span>
                                         {appointment.loyalty_redeemed
-                                          ? "🎁 نوبت رایج (کارت وفاداری)"
-                                          : "🎁 نوبت رایج (تولد)"}
+                                          ? "🎁 نوبت رایگان (کارت وفاداری)"
+                                          : "🎁 نوبت رایگان (تولد)"}
                                       </span>
                                     </div>
                                   ) : null}

@@ -440,7 +440,7 @@ export default function CustomerPortalClient({
                       return (
                         <div className="flex items-center gap-1.5 rounded-xl border border-purple-500/40 bg-purple-500/20 px-3 py-2 text-xs text-purple-200 font-bold shadow-[0_0_15px_rgba(168,85,247,0.25)]">
                           <Sparkles className="h-4 w-4 text-purple-300 motion-safe:animate-pulse" aria-hidden="true" />
-                          <span>🎂 تولد امروز ({toPersianDigits(bStatus.formattedDate)}) — موخوره رایج</span>
+                          <span>🎂 تولد امروز ({toPersianDigits(bStatus.formattedDate)}) — اصلاح رایگان</span>
                         </div>
                       );
                     }
@@ -482,7 +482,7 @@ export default function CustomerPortalClient({
                     <div>
                       <h2 className="text-sm font-black text-white">کارت وفاداری</h2>
                       <p className="text-[11px] text-neutral-400">
-                        یک موخوره رایج به ازای هر ۵ موخوره پولی
+                        یک اصلاح رایگان به ازای هر ۵ اصلاح پولی
                       </p>
                     </div>
                   </div>
@@ -500,7 +500,7 @@ export default function CustomerPortalClient({
                     {data.loyalty.hasFreeHaircut && (
                       <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/40 bg-amber-400/20 px-3 py-1 text-[11px] font-bold text-amber-100">
                         <Gift className="h-3.5 w-3.5" aria-hidden="true" />
-                        موخوره رایج در دسترس
+                        اصلاح رایگان در دسترس
                       </span>
                     )}
                   </div>
@@ -529,13 +529,13 @@ export default function CustomerPortalClient({
                 </div>
 
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-300">
-                  <span>{data.loyalty.completedHaircuts} موخوره پولی انجامشده</span>
+                  <span>{data.loyalty.completedHaircuts} اصلاح پولی انجامشده</span>
                   {data.loyalty.hasFreeHaircut ? (
                     <span className="font-bold text-amber-300">
-                      نوبت بعدی موخوره رایج است
+                      نوبت بعدی اصلاح رایگان است
                     </span>
                   ) : (
-                    <span>{data.loyalty.haircutsUntilFree} نوبت تا موخوره رایج بعدی</span>
+                    <span>{data.loyalty.haircutsUntilFree} نوبت تا اصلاح رایگان بعدی</span>
                   )}
                 </div>
               </div>
@@ -641,7 +641,7 @@ export default function CustomerPortalClient({
                             {appt.loyalty_free && (
                               <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-1 text-xs font-bold text-amber-200">
                                 <Gift className="h-3.5 w-3.5" aria-hidden="true" />
-                                نوبت رایج
+                                نوبت رایگان
                               </span>
                             )}
                             <span className="text-xs text-neutral-300">
@@ -752,7 +752,7 @@ export default function CustomerPortalClient({
                             ) : appt.loyalty_free ? (
                               <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] text-amber-200 font-semibold">
                                 <Gift className="h-3 w-3" aria-hidden="true" />
-                                نوبت رایج
+                                نوبت رایگان
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 rounded-md border border-neutral-700 bg-neutral-800/60 px-2 py-0.5 text-[10px] text-neutral-300">

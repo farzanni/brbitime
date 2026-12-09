@@ -156,7 +156,7 @@ export default async function SuccessPage({
               {appointment.loyalty_free ? (
                 <div className="mt-3 flex items-center justify-center gap-2 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-2.5 text-xs font-bold text-amber-200">
                   <Gift className="h-4 w-4 text-amber-300" aria-hidden="true" />
-                  🎁 این نوبت رایج است{" "}
+                  🎁 این نوبت رایگان است{" "}
                   {appointment.loyalty_redeemed ? "(کارت وفاداری)" : "(تولد)"}
                 </div>
               ) : null}

@@ -240,7 +240,7 @@ export default function AdminSmsSection({
         label: "تولد امروز",
         count: enrichedCustomers.filter((c) => c.bStatus?.isBirthdayToday).length,
         icon: "🎂",
-        desc: "مشممین هدیه موخوره رایج در روز تولد",
+        desc: "مشممین هدیه اصلاح رایگان در روز تولد",
       },
       has_notes: {
         label: "دارای یادداشت آرایشگر",

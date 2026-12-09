@@ -269,7 +269,7 @@ export const DEFAULT_SHOP: ShopConfig = {
   instagram: "muucut.ir",
   address: "خیابان احمدپور، قبل از مینمندی نیا",
   mapUrl: "https://maps.app.goo.gl/U3Qv1DMGiSSPbGyg8",
-  birthdayPromoText: "با ثبت تاریخ تولد، در روز تولدتان موخوره رایج به شما تعلق می‌گیرد.",
+  birthdayPromoText: "با ثبت تاریخ تولد، در روز تولدتان اصلاح رایگان به شما تعلق می‌گیرد.",
   services: DEFAULT_SERVICES,
   products: DEFAULT_PRODUCTS,
   events: DEFAULT_EVENTS,

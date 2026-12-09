@@ -1217,7 +1217,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                   {birthdayStatus?.isBirthdayToday && isHaircutService(selectedService) && (
                     <div className="mt-1 flex items-center gap-1.5 text-xs font-bold text-purple-300">
                       <Sparkles className="h-3.5 w-3.5 text-purple-400 motion-safe:animate-pulse" aria-hidden="true" />
-                      <span>🎂 موخوره شما در روز تولد رایج است!</span>
+                      <span>🎂 اصلاح شما در روز تولد رایگان است!</span>
                     </div>
                   )}
 
@@ -1226,19 +1226,19 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                       {activeLoyalty.hasFreeHaircut ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-400/15 px-2.5 py-1 font-bold text-amber-200">
                           <Gift className="h-3.5 w-3.5" aria-hidden="true" />
-                          موخوره رایج در دسترس
+                          اصلاح رایگان در دسترس
                         </span>
                       ) : (
                         <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-neutral-300">
                           کارت وفاداری: {toPersianDigits(String(activeLoyalty.completedHaircuts % 5))} / ۵
-                          {" "}— {activeLoyalty.haircutsUntilFree} تا موخوره رایج
+                          {" "}— {activeLoyalty.haircutsUntilFree} تا اصلاح رایگان
                         </span>
                       )}
                       {activeLoyalty.hasFreeHaircut &&
                         isHaircutService(selectedService) &&
                         !birthdayStatus?.isBirthdayToday && (
                           <span className="font-bold text-amber-300">
-                            این نوبت با کارت وفاداری رایج می‌شود
+                            این نوبت با کارت وفاداری رایگان می‌شود
                           </span>
                         )}
                     </div>
@@ -1325,7 +1325,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                       className="flex items-center gap-1.5 text-xs text-neutral-300 hover:text-white transition"
                     >
                       <Gift className="h-3.5 w-3.5 text-purple-400" aria-hidden="true" />
-                      <span>افزودن تاریخ تولد (موخوره رایج در روز تولد)</span>
+                      <span>افزودن تاریخ تولد (اصلاح رایگان در روز تولد)</span>
                       <ChevronDown className="h-3 w-3" aria-hidden="true" />
                     </button>
                   ) : (
