@@ -8,12 +8,14 @@ import {
   isVipService,
 } from "@/lib/booking";
 import { getShopConfig, safeExternalHref } from "@/lib/shop";
+import { ensureLoyaltyInfrastructure } from "@/lib/loyalty";
 import BrandLogo from "../BrandLogo";
 import {
   Bell,
   Calendar,
   CheckCircle2,
   Clock,
+  Gift,
   MapPin,
   Navigation,
   Scissors,
@@ -35,6 +37,8 @@ type Appointment = {
   appointment_date: string;
   appointment_time: string;
   customer_name: string;
+  loyalty_free: boolean;
+  loyalty_redeemed: boolean;
 };
 
 const UUID_PATTERN =
@@ -77,6 +81,9 @@ export default async function SuccessPage({
   const shop = await getShopConfig();
   const safeMapUrl = safeExternalHref(shop.mapUrl);
 
+  // Ensure the loyalty column exists before reading it below.
+  await ensureLoyaltyInfrastructure();
+
   let appointment: Appointment | null = null;
 
   if (id && UUID_PATTERN.test(id)) {
@@ -87,6 +94,8 @@ export default async function SuccessPage({
         appointment_date::text AS appointment_date,
         appointment_time,
         customer_name,
+        loyalty_free,
+        loyalty_redeemed,
         status
       FROM appointments
       WHERE public_id = ${id}
@@ -143,6 +152,14 @@ export default async function SuccessPage({
                 <Scissors className="h-4.5 w-4.5 text-amber-300" aria-hidden="true" />
                 <span>{serviceName}</span>
               </div>
+
+              {appointment.loyalty_free ? (
+                <div className="mt-3 flex items-center justify-center gap-2 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-2.5 text-xs font-bold text-amber-200">
+                  <Gift className="h-4 w-4 text-amber-300" aria-hidden="true" />
+                  🎁 این نوبت رایج است{" "}
+                  {appointment.loyalty_redeemed ? "(کارت وفاداری)" : "(تولد)"}
+                </div>
+              ) : null}
 
               <div className="rounded-2xl border border-white/10 bg-black/35 px-4 py-4 space-y-1.5">
                 <div className="flex items-center justify-center gap-1.5 text-sm text-neutral-300">

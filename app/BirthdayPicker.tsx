@@ -170,14 +170,14 @@ export default function BirthdayPicker({
             </span>
           </div>
 
-          {birthdayStatus.isBirthdayWeek ? (
+          {birthdayStatus.isBirthdayToday ? (
             <div className="mt-2 flex items-center gap-1.5 rounded-lg border border-purple-500/30 bg-purple-500/10 px-2.5 py-1.5 text-[11px] font-bold text-purple-300">
               <Sparkles className="h-3.5 w-3.5 text-purple-400 motion-safe:animate-pulse" aria-hidden="true" />
-              <span>هفته تولد شماست! ۵۰٪ تخفیف ویژه برای شما فعال شد.</span>
+              <span>روز تولد شماست! موخوره رایج شما فعال شد.</span>
             </div>
           ) : (
             <p className="mt-1 text-[10px] text-neutral-400">
-              در هفته مصادف با {toPersianDigits(birthdayStatus.formattedDate)}، ۵۰٪ تخفیف روی خدمات سالن به شما تعلق می‌گیرد.
+              در روز مصادف با {toPersianDigits(birthdayStatus.formattedDate)}، موخوره‌ای رایج به شما تعلق می‌گیرد.
             </p>
           )}
         </div>

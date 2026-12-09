@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import BrandLogo from "./BrandLogo";
-import { Phone, CalendarCheck, User } from "lucide-react";
+import { Phone, CalendarCheck, User, Camera } from "lucide-react";
 import { trackClientEvent } from "@/lib/analytics-client";
 
 export default function GlassyHeader({
@@ -49,6 +49,16 @@ export default function GlassyHeader({
 
         {/* Left side: Quick actions */}
         <nav aria-label="ناوبری سریع" className="flex items-center gap-2.5 sm:gap-3">
+          <Link
+            href="/gallery"
+            className="hidden lg:inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-300 hover:text-white transition"
+            aria-label="گالری مدل مو"
+            title="گالری مدل مو"
+          >
+            <Camera className="h-4 w-4" aria-hidden="true" />
+            گالری مدل مو
+          </Link>
+
           <Link
             href="/my"
             className="flex h-11 items-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-3.5 sm:px-4 text-sm font-semibold text-white shadow-sm backdrop-blur-md hover:border-white/35 hover:bg-white/15 active:scale-95 transition"

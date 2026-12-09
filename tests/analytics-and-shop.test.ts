@@ -155,19 +155,31 @@ describe("getSlotsForService & isSlotPast", () => {
 });
 
 describe("checkBirthdayStatus", () => {
-  it("grants 50% birthday week discount within ±3 days including Persian year wraparound", () => {
-    // 2026-03-21 is 1405-01-01 (1 Farvardin). 12-29 is within 3 days before 01-01.
-    const status = checkBirthdayStatus("1375-12-29", "2026-03-21");
-    expect(status.isRegistered).toBe(true);
-    expect(status.isBirthdayWeek).toBe(true);
-    expect(status.discountEligible).toBe(true);
-    expect(status.discountPercent).toBe(50);
+  it("grants a free haircut only on the exact birthday, not during a birthday week", () => {
+    // 2026-03-21 is 1405-01-01; 2026-03-24 is 1405-01-04.
+    const dayBefore = checkBirthdayStatus("1375-01-04", "2026-03-23");
+    expect(dayBefore.isRegistered).toBe(true);
+    expect(dayBefore.isBirthdayToday).toBe(false);
+    expect(dayBefore.freeHaircutEligible).toBe(false);
+    expect(dayBefore.discountEligible).toBe(false);
+    expect(dayBefore.discountPercent).toBe(0);
+
+    const birthday = checkBirthdayStatus("1375-01-04", "2026-03-24");
+    expect(birthday.isBirthdayToday).toBe(true);
+    expect(birthday.freeHaircutEligible).toBe(true);
+    expect(birthday.discountEligible).toBe(true);
+    expect(birthday.discountPercent).toBe(100);
+
+    const dayAfter = checkBirthdayStatus("1375-01-04", "2026-03-25");
+    expect(dayAfter.isBirthdayToday).toBe(false);
+    expect(dayAfter.freeHaircutEligible).toBe(false);
   });
 
-  it("does not grant discount outside the birthday week window", () => {
+  it("does not grant anything for a birthday on another date", () => {
     const status = checkBirthdayStatus("1375-06-15", "2026-11-26");
     expect(status.isRegistered).toBe(true);
-    expect(status.isBirthdayWeek).toBe(false);
+    expect(status.isBirthdayToday).toBe(false);
+    expect(status.freeHaircutEligible).toBe(false);
     expect(status.discountPercent).toBe(0);
   });
 });

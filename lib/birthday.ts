@@ -37,9 +37,12 @@ export interface BirthdayStatus {
   day: number;
   year: number | null;
   isBirthdayToday: boolean;
-  isBirthdayWeek: boolean;
   isBirthdayMonth: boolean;
+  /** Exact birthday: customer is owed a free haircut (haircut services only). */
+  freeHaircutEligible: boolean;
+  /** Kept for callers that still read a discount shape; equals freeHaircutEligible. */
   discountEligible: boolean;
+  /** Kept for callers that still read a discount shape; 100 on the exact birthday. */
   discountPercent: number;
 }
 
@@ -62,15 +65,6 @@ export function getIranShamsi(date: Date = new Date()): { year: number; month: n
   } catch {
     return { year: 1403, month: 1, day: 1 };
   }
-}
-
-/** Convert day and month into day-of-year index (1..365) in Persian calendar */
-export function getPersianDayOfYear(month: number, day: number): number {
-  let count = 0;
-  for (let m = 1; m < month; m++) {
-    count += m <= 6 ? 31 : 30;
-  }
-  return count + day;
 }
 
 /** Standardize month, day, and optional year into canonical string: YYYY-MM-DD or MM-DD */
@@ -140,8 +134,8 @@ export function parseBirthday(raw: string | null | undefined): ParsedBirthday | 
 }
 
 /**
- * Check if the customer's birthday qualifies for the salon's 50% birthday promo.
- * A customer is eligible during their birthday week (within +/- 3 days of birthday).
+ * Check if the customer's birthday is today (exact day, Shamsi calendar).
+ * On that day a haircut is free; there is no week-long or percentage discount.
  */
 export function checkBirthdayStatus(
   birthdayRaw: string | null | undefined,
@@ -156,8 +150,8 @@ export function checkBirthdayStatus(
       day: 0,
       year: null,
       isBirthdayToday: false,
-      isBirthdayWeek: false,
       isBirthdayMonth: false,
+      freeHaircutEligible: false,
       discountEligible: false,
       discountPercent: 0,
     };
@@ -171,17 +165,8 @@ export function checkBirthdayStatus(
 
   const currentShamsi = getIranShamsi(baseDate);
 
-  const customerDayOfYear = getPersianDayOfYear(parsed.month, parsed.day);
-  const currentDayOfYear = getPersianDayOfYear(currentShamsi.month, currentShamsi.day);
-
-  // Calculate shortest circular difference on 365-day calendar
-  let diff = Math.abs(customerDayOfYear - currentDayOfYear);
-  if (diff > 182) {
-    diff = 365 - diff;
-  }
-
-  const isBirthdayToday = parsed.month === currentShamsi.month && parsed.day === currentShamsi.day;
-  const isBirthdayWeek = diff <= 3; // Within 3 days before or after birthday
+  const isBirthdayToday =
+    parsed.month === currentShamsi.month && parsed.day === currentShamsi.day;
   const isBirthdayMonth = parsed.month === currentShamsi.month;
 
   return {
@@ -191,9 +176,9 @@ export function checkBirthdayStatus(
     day: parsed.day,
     year: parsed.year,
     isBirthdayToday,
-    isBirthdayWeek,
     isBirthdayMonth,
-    discountEligible: isBirthdayWeek,
-    discountPercent: isBirthdayWeek ? 50 : 0,
+    freeHaircutEligible: isBirthdayToday,
+    discountEligible: isBirthdayToday,
+    discountPercent: isBirthdayToday ? 100 : 0,
   };
 }

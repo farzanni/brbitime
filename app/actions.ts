@@ -40,9 +40,15 @@ import {
   type GalleryCategory,
 } from "@/lib/shop";
 import { deleteGalleryImageByUrl } from "@/lib/gallery-images";
-import { parseBirthday } from "@/lib/birthday";
+import { parseBirthday, checkBirthdayStatus } from "@/lib/birthday";
 import { recordAnalyticsEvent } from "@/lib/analytics";
 import { addUnavailableRecords, deleteUnavailableRecord } from "@/lib/unavailable";
+import {
+  getLoyaltyStatus,
+  releaseLoyaltyCreditForAppointment,
+  resolveBookingLoyalty,
+  type LoyaltyStatus,
+} from "@/lib/loyalty";
 import { dispatchUpcomingReminders, checkRemindersOpportunistically } from "@/lib/reminders";
 import { sendDirectPatternSms, getBarberPhones, SMS_SITE_URL } from "@/lib/sms";
 import {
@@ -130,6 +136,17 @@ export async function bookAppointment(formData: FormData) {
     redirect("/?error=slot-taken");
   }
 
+  // Loyalty / birthday benefit for this specific booking.
+  const loyalty = await getLoyaltyStatus(phone);
+  const birthdayToday = Boolean(
+    birthday && checkBirthdayStatus(birthday, date).isBirthdayToday
+  );
+  const bookingLoyalty = resolveBookingLoyalty({
+    service,
+    birthdayToday,
+    creditsRemaining: loyalty.creditsRemaining,
+  });
+
   const publicId = randomUUID();
 
   try {
@@ -141,7 +158,9 @@ export async function bookAppointment(formData: FormData) {
         appointment_time,
         customer_name,
         phone,
-        customer_birthday
+        customer_birthday,
+        loyalty_free,
+        loyalty_redeemed
       )
       VALUES (
         ${publicId},
@@ -150,7 +169,9 @@ export async function bookAppointment(formData: FormData) {
         ${time},
         ${name},
         ${phone},
-        ${birthday || null}
+        ${birthday || null},
+        ${bookingLoyalty.free},
+        ${bookingLoyalty.redeemLoyaltyCredit}
       )
     `;
   } catch (error) {
@@ -161,6 +182,14 @@ export async function bookAppointment(formData: FormData) {
     }
 
     throw error;
+  }
+
+  if (bookingLoyalty.redeemLoyaltyCredit) {
+    await sql`
+      UPDATE customers
+      SET loyalty_redeemed = loyalty_redeemed + 1, updated_at = NOW()
+      WHERE phone = ${phone}
+    `;
   }
 
   after(async () => {
@@ -217,6 +246,15 @@ export async function bookAppointment(formData: FormData) {
   redirect(`/success?id=${publicId}`);
 }
 
+/** Loyalty status for the booking flow (informational; the server enforces the benefit). */
+export async function getCustomerLoyalty(
+  rawPhone: string
+): Promise<LoyaltyStatus | null> {
+  const phone = cleanIranPhone(rawPhone);
+  if (!/^09\d{9}$/.test(phone)) return null;
+  return getLoyaltyStatus(phone);
+}
+
 export async function loginAdmin(formData: FormData) {
   const password = String(formData.get("password") ?? "");
 
@@ -251,11 +289,12 @@ export async function cancelAppointment(formData: FormData) {
     SET status = 'cancelled'
     WHERE id = ${id}
       AND status = 'booked'
-    RETURNING phone
+    RETURNING phone, loyalty_free, loyalty_redeemed
   `;
 
   if (rows && rows.length > 0) {
     const cancelledPhone = String(rows[0].phone);
+    const releasesLoyaltyCredit = Boolean(rows[0].loyalty_redeemed);
     after(async () => {
       await Promise.allSettled([
         sql`
@@ -263,6 +302,10 @@ export async function cancelAppointment(formData: FormData) {
           SET total_visits = GREATEST(0, total_visits - 1), updated_at = NOW()
           WHERE phone = ${cancelledPhone}
         `,
+        releaseLoyaltyCreditForAppointment(
+          releasesLoyaltyCredit,
+          cancelledPhone
+        ),
         recordAnalyticsEvent({
           eventName: "booking_cancelled",
           eventData: { id, cancelledBy: "admin" },
@@ -291,12 +334,13 @@ export async function cancelMyBooking(formData: FormData) {
     SET status = 'cancelled'
     WHERE public_id = ${publicId}
       AND status = 'booked'
-    RETURNING service, appointment_date::text AS appointment_date, appointment_time, customer_name, phone
+    RETURNING service, appointment_date::text AS appointment_date, appointment_time, customer_name, phone, loyalty_free, loyalty_redeemed
   `;
 
   if (rows && rows.length > 0) {
     const appt = rows[0];
     const cancelledPhone = String(appt.phone);
+    const releasesLoyaltyCredit = Boolean(appt.loyalty_redeemed);
     after(async () => {
       await Promise.allSettled([
         sql`
@@ -304,6 +348,10 @@ export async function cancelMyBooking(formData: FormData) {
           SET total_visits = GREATEST(0, total_visits - 1), updated_at = NOW()
           WHERE phone = ${cancelledPhone}
         `,
+        releaseLoyaltyCreditForAppointment(
+          releasesLoyaltyCredit,
+          cancelledPhone
+        ),
         recordAnalyticsEvent({
           eventName: "booking_cancelled",
           eventData: { publicId, cancelledBy: "customer" },
@@ -749,6 +797,8 @@ export interface CustomerPortalAppointment {
   phone: string;
   status: "booked" | "cancelled";
   customer_birthday: string | null;
+  loyalty_free: boolean;
+  loyalty_redeemed: boolean;
   created_at: string;
 }
 
@@ -760,15 +810,17 @@ export interface CustomerPortalData {
     total_visits: number;
   } | null;
   appointments: CustomerPortalAppointment[];
+  loyalty: LoyaltyStatus | null;
 }
 
 /** Get customer appointments and profile details for the portal */
 export async function getCustomerPortalData(rawPhone: string): Promise<CustomerPortalData> {
   const phone = cleanIranPhone(rawPhone);
   if (!/^09\d{9}$/.test(phone)) {
-    return { customer: null, appointments: [] };
+    return { customer: null, appointments: [], loyalty: null };
   }
 
+  const loyalty = await getLoyaltyStatus(phone);
   const sql = getSql();
   const [customerRows, appointmentRows] = await Promise.all([
     sql`
@@ -788,6 +840,8 @@ export async function getCustomerPortalData(rawPhone: string): Promise<CustomerP
         phone,
         status,
         customer_birthday,
+        loyalty_free,
+        loyalty_redeemed,
         created_at::text
       FROM appointments
       WHERE phone = ${phone}
@@ -814,10 +868,12 @@ export async function getCustomerPortalData(rawPhone: string): Promise<CustomerP
     phone: String(row.phone),
     status: row.status === "cancelled" ? "cancelled" : "booked",
     customer_birthday: row.customer_birthday ? String(row.customer_birthday) : null,
+    loyalty_free: Boolean(row.loyalty_free),
+    loyalty_redeemed: Boolean(row.loyalty_redeemed),
     created_at: String(row.created_at),
   }));
 
-  return { customer, appointments };
+  return { customer, appointments, loyalty };
 }
 
 /** Zero-friction appointment cancellation by customer */
@@ -831,7 +887,7 @@ export async function cancelCustomerAppointment(publicId: string, rawPhone: stri
 
   // Find the appointment first to verify phone match and gather details for alert
   const rows = await sql`
-    SELECT id, service, appointment_date::text, appointment_time, customer_name, phone
+    SELECT id, service, appointment_date::text, appointment_time, customer_name, phone, loyalty_free, loyalty_redeemed
     FROM appointments
     WHERE public_id = ${publicId}
       AND phone = ${phone}
@@ -847,6 +903,7 @@ export async function cancelCustomerAppointment(publicId: string, rawPhone: stri
   }
 
   const appt = rows[0];
+  const releasesLoyaltyCredit = Boolean(appt.loyalty_redeemed);
 
   // Cancel in Neon DB
   const updatedRows = await sql`
@@ -869,6 +926,10 @@ export async function cancelCustomerAppointment(publicId: string, rawPhone: stri
           SET total_visits = GREATEST(0, total_visits - 1), updated_at = NOW()
           WHERE phone = ${String(appt.phone)}
         `,
+        releaseLoyaltyCreditForAppointment(
+          releasesLoyaltyCredit,
+          String(appt.phone)
+        ),
         recordAnalyticsEvent({
           eventName: "booking_cancelled",
           eventData: { publicId, cancelledBy: "customer" },
@@ -1143,6 +1204,24 @@ export async function createAdminAppointment(formData: FormData): Promise<AdminA
     return { ok: false, error: "این ساعت قبلاً رزرو شده یا ظرفیت آن تکمیل است." };
   }
 
+  // Birthday / loyalty benefit for walk-in and admin bookings too.
+  const [customerRow] = (await sql`
+    SELECT birthday
+    FROM customers
+    WHERE phone = ${phone}
+    LIMIT 1
+  `) as Array<{ birthday: string | null }>;
+  const birthdayToday = Boolean(
+    customerRow?.birthday &&
+      checkBirthdayStatus(String(customerRow.birthday), date).isBirthdayToday
+  );
+  const loyalty = await getLoyaltyStatus(phone);
+  const bookingLoyalty = resolveBookingLoyalty({
+    service,
+    birthdayToday,
+    creditsRemaining: loyalty.creditsRemaining,
+  });
+
   const publicId = randomUUID();
 
   try {
@@ -1153,7 +1232,10 @@ export async function createAdminAppointment(formData: FormData): Promise<AdminA
         appointment_date,
         appointment_time,
         customer_name,
-        phone
+        phone,
+        customer_birthday,
+        loyalty_free,
+        loyalty_redeemed
       )
       VALUES (
         ${publicId},
@@ -1161,7 +1243,10 @@ export async function createAdminAppointment(formData: FormData): Promise<AdminA
         ${date},
         ${time},
         ${name},
-        ${phone}
+        ${phone},
+        ${customerRow?.birthday ? String(customerRow.birthday) : null},
+        ${bookingLoyalty.free},
+        ${bookingLoyalty.redeemLoyaltyCredit}
       )
     `;
   } catch (error) {
@@ -1171,6 +1256,14 @@ export async function createAdminAppointment(formData: FormData): Promise<AdminA
     }
     console.error("[createAdminAppointment] Insert error:", error);
     return { ok: false, error: "خطا در ثبت نوبت. لطفاً دوباره تلاش کنید." };
+  }
+
+  if (bookingLoyalty.redeemLoyaltyCredit) {
+    await sql`
+      UPDATE customers
+      SET loyalty_redeemed = loyalty_redeemed + 1, updated_at = NOW()
+      WHERE phone = ${phone}
+    `;
   }
 
   after(async () => {

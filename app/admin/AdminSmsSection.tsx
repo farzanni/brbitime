@@ -88,8 +88,8 @@ function matchesPreset(c: EnrichedSmsCustomer, preset: FilterPreset): boolean {
       return c.upcoming_appointment === null;
     case "birthday_month":
       return Boolean(c.bStatus?.isBirthdayMonth);
-    case "birthday_week":
-      return Boolean(c.bStatus?.isBirthdayWeek);
+    case "birthday_today":
+      return Boolean(c.bStatus?.isBirthdayToday);
     case "has_notes":
       return Boolean(c.notes && c.notes.trim().length > 0);
     case "all":
@@ -236,11 +236,11 @@ export default function AdminSmsSection({
         icon: "🎂",
         desc: "متولدین ماه جاری شمسی",
       },
-      birthday_week: {
-        label: "هفته تولد (۷ روز آینده)",
-        count: enrichedCustomers.filter((c) => c.bStatus?.isBirthdayWeek).length,
-        icon: "🎁",
-        desc: "تولد در ۷ روز آینده (مشمول ۵۰٪ تخفیف)",
+      birthday_today: {
+        label: "تولد امروز",
+        count: enrichedCustomers.filter((c) => c.bStatus?.isBirthdayToday).length,
+        icon: "🎂",
+        desc: "مشممین هدیه موخوره رایج در روز تولد",
       },
       has_notes: {
         label: "دارای یادداشت آرایشگر",
@@ -788,9 +788,9 @@ export default function AdminSmsSection({
                             </span>
                           ) : null}
 
-                          {c.bStatus?.isBirthdayWeek && (
+                          {c.bStatus?.isBirthdayToday && (
                             <span className="rounded bg-purple-500/20 px-1.5 py-0.5 text-[10px] text-purple-300">
-                              🎂 هفته تولد
+                              🎂 تولد امروز
                             </span>
                           )}
                         </div>

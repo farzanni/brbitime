@@ -107,7 +107,7 @@ export const DEFAULT_EVENTS: EventItem[] = [
     id: "birthday-club",
     title: "باشگاه تولد مشتریان",
     date: "تمام روزهای سال",
-    description: "یک اصلاح موی رایگان یا ۵۰٪ تخفیف در هفته تولد شما",
+    description: "یک اصلاح موی رایگان در روز تولد شما",
     tag: "هدیه تولد",
   },
   {
@@ -269,7 +269,7 @@ export const DEFAULT_SHOP: ShopConfig = {
   instagram: "muucut.ir",
   address: "خیابان احمدپور، قبل از مینمندی نیا",
   mapUrl: "https://maps.app.goo.gl/U3Qv1DMGiSSPbGyg8",
-  birthdayPromoText: "با ثبت تاریخ تولد، در هفته تولدتان از ما ۵۰٪ تخفیف و خدمات ویژه هدیه بگیرید.",
+  birthdayPromoText: "با ثبت تاریخ تولد، در روز تولدتان موخوره رایج به شما تعلق می‌گیرد.",
   services: DEFAULT_SERVICES,
   products: DEFAULT_PRODUCTS,
   events: DEFAULT_EVENTS,

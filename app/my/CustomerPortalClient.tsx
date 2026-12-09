@@ -430,26 +430,17 @@ export default function CustomerPortalClient({
 
                 {/* Loyalty & Visits Badge */}
                 <div className="flex flex-wrap items-center gap-3">
-                  {data?.customer?.total_visits ? (
-                    <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2 text-right">
-                      <span className="block text-[10px] text-emerald-300 font-semibold">مشتری وفادار</span>
-                      <span className="text-xs font-bold text-emerald-200">
-                        {toPersianDigits(String(data.customer.total_visits))} نوبت ثبت شده
-                      </span>
-                    </div>
-                  ) : null}
-
                   {(() => {
                     const bStatus = data?.customer?.birthday
                       ? checkBirthdayStatus(data.customer.birthday)
                       : null;
                     if (!bStatus) return null;
 
-                    if (bStatus.isBirthdayWeek) {
+                    if (bStatus.isBirthdayToday) {
                       return (
                         <div className="flex items-center gap-1.5 rounded-xl border border-purple-500/40 bg-purple-500/20 px-3 py-2 text-xs text-purple-200 font-bold shadow-[0_0_15px_rgba(168,85,247,0.25)]">
                           <Sparkles className="h-4 w-4 text-purple-300 motion-safe:animate-pulse" aria-hidden="true" />
-                          <span>هفته تولد شما ({toPersianDigits(bStatus.formattedDate)}) — ۵۰٪ تخفیف فعال</span>
+                          <span>🎂 تولد امروز ({toPersianDigits(bStatus.formattedDate)}) — موخوره رایج</span>
                         </div>
                       );
                     }
@@ -479,6 +470,76 @@ export default function CustomerPortalClient({
                 </div>
               </div>
             </div>
+
+            {/* Loyalty Card */}
+            {data?.loyalty && (
+              <div className="rounded-3xl border border-amber-400/20 bg-gradient-to-l from-amber-400/10 via-white/[0.02] to-white/[0.02] p-5 backdrop-blur-xl">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-amber-300/25 bg-amber-400/15">
+                      <Scissors className="h-5 w-5 text-amber-300" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <h2 className="text-sm font-black text-white">کارت وفاداری</h2>
+                      <p className="text-[11px] text-neutral-400">
+                        یک موخوره رایج به ازای هر ۵ موخوره پولی
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full border border-amber-300/20 bg-amber-400/10 px-3 py-1 text-[11px] font-bold text-amber-200">
+                      {data.loyalty.tier === "elite"
+                        ? "VIP پایدار"
+                        : data.loyalty.tier === "vip"
+                          ? "VIP"
+                          : data.loyalty.tier === "member"
+                            ? "عضو وفادار"
+                            : "مشتری جدید"}
+                    </span>
+                    {data.loyalty.hasFreeHaircut && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/40 bg-amber-400/20 px-3 py-1 text-[11px] font-bold text-amber-100">
+                        <Gift className="h-3.5 w-3.5" aria-hidden="true" />
+                        موخوره رایج در دسترس
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-4 flex items-center gap-1.5">
+                  {Array.from({ length: 5 }).map((_, index) => {
+                    const filled = data.loyalty!.hasFreeHaircut
+                      ? index < 5
+                      : index < data.loyalty!.completedHaircuts % 5;
+                    return (
+                      <div
+                        key={index}
+                        className={`h-2 flex-1 rounded-full transition-colors ${
+                          filled ? "bg-amber-300" : "bg-white/10"
+                        }`}
+                      />
+                    );
+                  })}
+                  <span className="mr-2 whitespace-nowrap font-mono text-[11px] text-neutral-300">
+                    {toPersianDigits(
+                      String(data.loyalty.hasFreeHaircut ? 5 : data.loyalty.completedHaircuts % 5)
+                    )}{" "}
+                    / ۵
+                  </span>
+                </div>
+
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-300">
+                  <span>{data.loyalty.completedHaircuts} موخوره پولی انجامشده</span>
+                  {data.loyalty.hasFreeHaircut ? (
+                    <span className="font-bold text-amber-300">
+                      نوبت بعدی موخوره رایج است
+                    </span>
+                  ) : (
+                    <span>{data.loyalty.haircutsUntilFree} نوبت تا موخوره رایج بعدی</span>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Navigation Tabs */}
             <div role="tablist" aria-label="مدیریت نوبت‌ها" className="flex gap-2 border-b border-white/[0.08] pb-1">
@@ -577,6 +638,12 @@ export default function CustomerPortalClient({
                               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 motion-safe:animate-pulse" aria-hidden="true" />
                               رزرو شده و معتبر
                             </span>
+                            {appt.loyalty_free && (
+                              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-1 text-xs font-bold text-amber-200">
+                                <Gift className="h-3.5 w-3.5" aria-hidden="true" />
+                                نوبت رایج
+                              </span>
+                            )}
                             <span className="text-xs text-neutral-300">
                               ثبت شده برای {appt.customer_name}
                             </span>
@@ -681,6 +748,11 @@ export default function CustomerPortalClient({
                               <span className="inline-flex items-center gap-1 rounded-md border border-rose-500/20 bg-rose-500/10 px-2 py-0.5 text-[10px] text-rose-300 font-semibold">
                                 <XCircle className="h-3 w-3" aria-hidden="true" />
                                 لغو شده
+                              </span>
+                            ) : appt.loyalty_free ? (
+                              <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] text-amber-200 font-semibold">
+                                <Gift className="h-3 w-3" aria-hidden="true" />
+                                نوبت رایج
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 rounded-md border border-neutral-700 bg-neutral-800/60 px-2 py-0.5 text-[10px] text-neutral-300">

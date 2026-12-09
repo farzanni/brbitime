@@ -11,7 +11,7 @@ export type FilterPreset =
   | "has_upcoming"
   | "no_upcoming"
   | "birthday_month"
-  | "birthday_week"
+  | "birthday_today"
   | "has_notes";
 
 export interface SmsTemplateTokens {
@@ -113,7 +113,7 @@ export function resolveTemplateSiteFields(
     raw
       .replace(/\{آدرس\}/g, shop.address || "آدرس سالن در سایت")
       .replace(/\{تلفن\}/g, shop.phone || "09103785097")
-      .replace(/\{تخفیف_تولد\}/g, shop.birthdayPromoText || "۵۰٪ تخفیف هدیه تولد");
+      .replace(/\{تخفیف_تولد\}/g, shop.birthdayPromoText || "موخوره رایج در روز تولد");
 
   return {
     bodyWithSiteFields: applyFields(template.bodyTemplate),

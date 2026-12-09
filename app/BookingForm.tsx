@@ -8,7 +8,7 @@ import {
   useSyncExternalStore,
   useTransition,
 } from "react";
-import { bookAppointment } from "./actions";
+import { bookAppointment, getCustomerLoyalty } from "./actions";
 import {
   SERVICES,
   cleanIranPhone,
@@ -23,6 +23,7 @@ import {
   type UnavailableSlotInfo,
   type SlotOption,
   type IranTimeInfo,
+  isHaircutService,
 } from "@/lib/booking";
 import {
   getSavedCustomerProfile,
@@ -56,6 +57,7 @@ import { checkBirthdayStatus } from "@/lib/birthday";
 import CustomerOnboardingModal from "./CustomerOnboardingModal";
 import BirthdayPicker from "./BirthdayPicker";
 import { trackClientEvent } from "@/lib/analytics-client";
+import type { LoyaltyStatus } from "@/lib/loyalty";
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -235,6 +237,9 @@ export default function BookingForm({ minDate }: { minDate: string }) {
   const [inputBirthday, setInputBirthday] = useState("");
   const [showBirthdayPicker, setShowBirthdayPicker] = useState(false);
   const [formError, setFormError] = useState("");
+  const [loyalty, setLoyalty] = useState<{ phone: string; status: LoyaltyStatus } | null>(null);
+  const activeLoyalty =
+    loyalty && loyalty.phone === profile.phone ? loyalty.status : null;
   const [isPending, startTransition] = useTransition();
 
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -342,6 +347,26 @@ export default function BookingForm({ minDate }: { minDate: string }) {
       controller.abort();
     };
   }, [activeDate, currentAvailability]);
+
+  // Fetch the customer's loyalty card whenever a saved profile is available.
+  useEffect(() => {
+    if (!hasSavedProfile || !profile.phone) return;
+
+    let active = true;
+    getCustomerLoyalty(profile.phone)
+      .then((result) => {
+        if (active) {
+          setLoyalty(result ? { phone: profile.phone, status: result } : null);
+        }
+      })
+      .catch(() => {
+        if (active) setLoyalty(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [hasSavedProfile, profile.phone]);
 
   const handleRetryAvailability = () => {
     setAvailabilityByDate((prev) => {
@@ -668,8 +693,8 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                 const isSelected = activeDate === d.isoDate;
                 const isBirthdayOnDay =
                   hasSavedProfile &&
-                  profile.birthday &&
-                  checkBirthdayStatus(profile.birthday, d.isoDate).discountEligible;
+                  Boolean(profile.birthday) &&
+                  checkBirthdayStatus(profile.birthday, d.isoDate).isBirthdayToday;
 
                 return (
                   <button
@@ -694,7 +719,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                             : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
                         }`}
                       >
-                        امروز
+                        امروز{isBirthdayOnDay ? " 🎂" : ""}
                       </span>
                     )}
                     {d.isTomorrow && (
@@ -705,7 +730,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                             : "bg-blue-500/20 text-blue-300 border border-blue-500/30"
                         }`}
                       >
-                        فردا
+                        فردا{isBirthdayOnDay ? " 🎂" : ""}
                       </span>
                     )}
                     {!d.isToday && !d.isTomorrow && isBirthdayOnDay && (
@@ -716,7 +741,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                             : "bg-purple-500/20 text-purple-300 border border-purple-500/30"
                         }`}
                       >
-                        ۵۰٪ تولد
+                        🎂 تولد
                       </span>
                     )}
 
@@ -1189,10 +1214,33 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                     </span>
                   </div>
 
-                  {birthdayStatus?.discountEligible && (
+                  {birthdayStatus?.isBirthdayToday && isHaircutService(selectedService) && (
                     <div className="mt-1 flex items-center gap-1.5 text-xs font-bold text-purple-300">
                       <Sparkles className="h-3.5 w-3.5 text-purple-400 motion-safe:animate-pulse" aria-hidden="true" />
-                      <span>۵۰٪ تخفیف هفته تولد برای این نوبت فعال است!</span>
+                      <span>🎂 موخوره شما در روز تولد رایج است!</span>
+                    </div>
+                  )}
+
+                  {activeLoyalty && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
+                      {activeLoyalty.hasFreeHaircut ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-400/15 px-2.5 py-1 font-bold text-amber-200">
+                          <Gift className="h-3.5 w-3.5" aria-hidden="true" />
+                          موخوره رایج در دسترس
+                        </span>
+                      ) : (
+                        <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-neutral-300">
+                          کارت وفاداری: {toPersianDigits(String(activeLoyalty.completedHaircuts % 5))} / ۵
+                          {" "}— {activeLoyalty.haircutsUntilFree} تا موخوره رایج
+                        </span>
+                      )}
+                      {activeLoyalty.hasFreeHaircut &&
+                        isHaircutService(selectedService) &&
+                        !birthdayStatus?.isBirthdayToday && (
+                          <span className="font-bold text-amber-300">
+                            این نوبت با کارت وفاداری رایج می‌شود
+                          </span>
+                        )}
                     </div>
                   )}
                 </div>
@@ -1277,7 +1325,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                       className="flex items-center gap-1.5 text-xs text-neutral-300 hover:text-white transition"
                     >
                       <Gift className="h-3.5 w-3.5 text-purple-400" aria-hidden="true" />
-                      <span>افزودن تاریخ تولد (۵۰٪ تخفیف هفته تولد)</span>
+                      <span>افزودن تاریخ تولد (موخوره رایج در روز تولد)</span>
                       <ChevronDown className="h-3 w-3" aria-hidden="true" />
                     </button>
                   ) : (

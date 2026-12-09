@@ -274,7 +274,7 @@ function ModalContent({
               </span>
             </div>
             <span className="text-[10px] text-purple-300 font-semibold">
-              ۵۰٪ تخفیف هفته تولد
+              موخوره رایج در روز تولد
             </span>
           </div>
 

@@ -22,6 +22,9 @@ export interface AppointmentRecord {
 
 export type ReminderEvaluationStatus = "due" | "too_early" | "past" | "recently_booked";
 
+/** Don't fire a reminder within this many minutes of booking (confirmation SMS was just sent). */
+const RECENTLY_BOOKED_GRACE_MINUTES = 2;
+
 export interface ReminderEvaluation {
   eligible: boolean;
   status: ReminderEvaluationStatus;
@@ -35,7 +38,7 @@ export interface ReminderEvaluation {
  * - Window: Between 0 and 35 minutes before the appointment start time.
  * - If minutesUntil < 0: The appointment has started or passed -> "past".
  * - If minutesUntil > 35: Too early for the 30-min reminder -> "too_early".
- * - If booked in the last 15 minutes: The customer just received their confirmation SMS
+ * - If booked in the last 2 minutes: The customer just received their confirmation SMS
  *   seconds/minutes ago; don't send an immediate duplicate -> "recently_booked".
  * - Otherwise: "due" for reminder SMS.
  */
@@ -59,10 +62,10 @@ export function evaluateAppointmentReminder(
     return { eligible: false, status: "too_early", minutesUntil: Math.round(diffMinutes) };
   }
 
-  // Inside the [0, 35] minute window. Check if booking was created recently (< 15 min ago)
+  // Inside the [0, 35] minute window. Check if booking was created very recently (< 2 min ago)
   const createdAtMs = new Date(appt.created_at).getTime();
   const minutesSinceCreated = (nowMs - createdAtMs) / (60 * 1000);
-  if (minutesSinceCreated < 15) {
+  if (minutesSinceCreated < RECENTLY_BOOKED_GRACE_MINUTES) {
     return { eligible: false, status: "recently_booked", minutesUntil: Math.round(diffMinutes) };
   }
 
@@ -157,7 +160,7 @@ export async function dispatchUpcomingReminders(referenceDate: Date = new Date()
   for (const appt of rows) {
     const evaluation = evaluateAppointmentReminder(appt, referenceDate);
 
-    if (evaluation.status === "past" || evaluation.status === "recently_booked") {
+    if (evaluation.status === "past") {
       skippedIds.push(appt.id);
       skippedCount++;
       details.push({
@@ -167,7 +170,23 @@ export async function dispatchUpcomingReminders(referenceDate: Date = new Date()
         date: appt.appointment_date,
         time: appt.appointment_time,
         service: getServiceName(appt.service),
-        action: evaluation.status === "past" ? "skipped_past" : "skipped_recently_booked",
+        action: "skipped_past",
+        minutesUntil: evaluation.minutesUntil,
+      });
+    } else if (evaluation.status === "recently_booked") {
+      // Do NOT mark this appointment as reminded: the customer just received the
+      // confirmation SMS, but the 30-minute reminder is still owed. Leave
+      // reminder_sent_at NULL so the next cron tick (after the 15-minute grace
+      // window) can dispatch it.
+      skippedCount++;
+      details.push({
+        id: appt.id,
+        customerName: appt.customer_name,
+        phone: appt.phone,
+        date: appt.appointment_date,
+        time: appt.appointment_time,
+        service: getServiceName(appt.service),
+        action: "skipped_recently_booked",
         minutesUntil: evaluation.minutesUntil,
       });
     } else if (evaluation.status === "due") {
@@ -189,6 +208,7 @@ export async function dispatchUpcomingReminders(referenceDate: Date = new Date()
           serviceName,
           date: appt.appointment_date,
           time: appt.appointment_time,
+          minutesUntil: evaluation.minutesUntil,
         });
 
         if (smsSent) {

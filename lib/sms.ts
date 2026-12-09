@@ -1,5 +1,5 @@
 import { SHOP } from "@/lib/shop";
-import { formatPersianDate, normalizeDigits } from "@/lib/booking";
+import { formatPersianDate, normalizeDigits, toPersianDigits } from "@/lib/booking";
 
 export const SMS_SITE_URL = process.env.SMS_SITE_URL?.trim() || "moocutt.ir";
 
@@ -351,6 +351,7 @@ export interface ReminderSmsPayload {
   serviceName: string;
   date: string;
   time: string;
+  minutesUntil?: number;
 }
 
 /**
@@ -362,7 +363,7 @@ export async function sendAppointmentReminderSms(payload: ReminderSmsPayload): P
   const shopName = SHOP.name || "مو کات";
   const sender = getSmsSender();
 
-  const customerMessage = `سلام ${payload.customerName} عزیز،\nیادآوری نوبت: زمان حضور شما در سالن ${shopName} تا ۳۰ دقیقه دیگر (ساعت ${payload.time}) برای خدمت ${payload.serviceName} می‌باشد. منتظر دیدارتان هستیم.\n${SMS_SITE_URL}`;
+  const customerMessage = `سلام ${payload.customerName} عزیز،\nیادآوری نوبت: زمان حضور شما در سالن ${shopName} تا ${toPersianDigits(String(payload.minutesUntil ?? 30))} دقیقه دیگر (ساعت ${payload.time}) برای خدمت ${payload.serviceName} می‌باشد. منتظر دیدارتان هستیم.\n${SMS_SITE_URL}`;
 
   try {
     if (provider === "kavenegar") {

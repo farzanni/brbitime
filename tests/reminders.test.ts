@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
 import {
   getAppointmentTimestampMs,
   evaluateAppointmentReminder,
@@ -99,8 +100,22 @@ describe("Appointment Reminder Logic", () => {
     expect(result.minutesUntil).toBe(-5);
   });
 
-  it("skips duplicate SMS if appointment was booked recently (less than 15 min ago)", () => {
-    // Customer booked at 15:35 for 16:00 (they just got confirmation SMS)
+  it("skips duplicate SMS if appointment was booked in the last 2 minutes", () => {
+    // Customer booked at 15:39 for 16:00 (they just got confirmation SMS)
+    const now = new Date("2026-11-06T15:40:00+03:30");
+    const appt = {
+      appointment_date: "2026-11-06",
+      appointment_time: "۱۶:۰۰",
+      created_at: new Date(now.getTime() - 1 * 60 * 1000), // 1 min ago
+    };
+
+    const result = evaluateAppointmentReminder(appt, now);
+    expect(result.eligible).toBe(false);
+    expect(result.status).toBe("recently_booked");
+    expect(result.minutesUntil).toBe(20);
+  });
+
+  it("sends the reminder as soon as the short booking grace has passed", () => {
     const now = new Date("2026-11-06T15:40:00+03:30");
     const appt = {
       appointment_date: "2026-11-06",
@@ -109,8 +124,42 @@ describe("Appointment Reminder Logic", () => {
     };
 
     const result = evaluateAppointmentReminder(appt, now);
-    expect(result.eligible).toBe(false);
-    expect(result.status).toBe("recently_booked");
+    expect(result.eligible).toBe(true);
+    expect(result.status).toBe("due");
     expect(result.minutesUntil).toBe(20);
+  });
+
+  it("stays due when the appointment is inside the window and booking is older", () => {
+    const now = new Date("2026-11-06T15:40:00+03:30");
+    const appt = {
+      appointment_date: "2026-11-06",
+      appointment_time: "۱۶:۰۰",
+      created_at: new Date(now.getTime() - 20 * 60 * 1000), // 20 min ago
+    };
+
+    const result = evaluateAppointmentReminder(appt, now);
+    expect(result.eligible).toBe(true);
+    expect(result.status).toBe("due");
+    expect(result.minutesUntil).toBe(20);
+  });
+});
+
+describe("Reminder cron configuration", () => {
+  it("runs the reminder route every 15 minutes (the Hobby-compatible minimum)", () => {
+    const config = JSON.parse(
+      readFileSync(new URL("../vercel.json", import.meta.url), "utf8")
+    ) as {
+      crons?: unknown;
+      schedules?: Record<string, { schedule: string; path: string; requestMethod: string }>;
+    };
+
+    // Hobby Cron Jobs run at most once per day; Vercel Schedules allow every 15
+    // minutes with a 15-minute jitter window. That is the finest Hobby-native cadence.
+    expect(config.crons).toBeUndefined();
+    expect(config.schedules?.reminders).toEqual({
+      schedule: "*/15 * * * *",
+      path: "/api/cron/reminders",
+      requestMethod: "GET",
+    });
   });
 });

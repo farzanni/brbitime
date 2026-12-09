@@ -45,6 +45,8 @@ export interface DeskAppointment {
   customer_name: string;
   phone: string;
   customer_birthday?: string | null;
+  loyalty_free?: boolean;
+  loyalty_redeemed?: boolean;
   reminder_sent_at?: string | null;
   customer_notes?: string | null;
   customer_total_visits?: number | null;
@@ -194,12 +196,12 @@ export default function AdminDeskPanel({
     [sortedAppointments, tomorrowDate]
   );
 
-  const birthdayWeekCount = useMemo(
+  const birthdayTodayCount = useMemo(
     () =>
       sortedAppointments.filter((a) => {
         if (!a.customer_birthday) return false;
         return Boolean(
-          checkBirthdayStatus(a.customer_birthday, a.appointment_date)?.isBirthdayWeek
+          checkBirthdayStatus(a.customer_birthday, a.appointment_date)?.isBirthdayToday
         );
       }).length,
     [sortedAppointments]
@@ -388,16 +390,16 @@ export default function AdminDeskPanel({
 
         <div
           className={`rounded-[24px] border p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] ${
-            birthdayWeekCount > 0
+            birthdayTodayCount > 0
               ? "border-purple-400/35 bg-gradient-to-b from-purple-500/15 to-neutral-950/90"
               : "border-white/[0.08] bg-gradient-to-b from-white/[0.04] to-neutral-950/90"
           }`}
         >
           <div className="flex items-center justify-between text-xs font-medium text-neutral-400">
-            <span>تولدهای هفته</span>
+            <span>تولد امروز</span>
             <div
               className={`flex h-8 w-8 items-center justify-center rounded-xl ${
-                birthdayWeekCount > 0
+                birthdayTodayCount > 0
                   ? "bg-purple-400/20 text-purple-300"
                   : "bg-white/[0.05] text-neutral-500"
               }`}
@@ -406,10 +408,10 @@ export default function AdminDeskPanel({
             </div>
           </div>
           <div className="mt-2 font-mono text-4xl font-black text-white tabular-nums">
-            {toPersianDigits(String(birthdayWeekCount))}
+            {toPersianDigits(String(birthdayTodayCount))}
           </div>
           <div className="mt-1.5 text-xs text-neutral-400">
-            {birthdayWeekCount > 0 ? "مشمول ۵۰٪ تخفیف تولد" : "مشتری تولدی در صف نیست"}
+            {birthdayTodayCount > 0 ? "مشممین هدیه موخوره رایج" : "هیچ مشتری تولدی امروز نیست"}
           </div>
         </div>
       </div>
@@ -870,7 +872,7 @@ export default function AdminDeskPanel({
                               </div>
 
                               {/* Notes, Birthday & Reminder Badges */}
-                              {(appointment.customer_notes || bStatus || appointment.reminder_sent_at !== undefined) && (
+                              {(appointment.customer_notes || bStatus || appointment.loyalty_free || appointment.reminder_sent_at !== undefined) && (
                                 <div className="flex flex-wrap items-center gap-2 pt-0.5">
                                   {appointment.customer_notes && (
                                     <div className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/25 bg-amber-400/[0.07] px-3 py-1.5 text-xs text-amber-100">
@@ -879,15 +881,26 @@ export default function AdminDeskPanel({
                                     </div>
                                   )}
 
-                                  {bStatus?.isBirthdayWeek ? (
+                                  {bStatus?.isBirthdayToday ? (
                                     <div className="inline-flex items-center gap-1.5 rounded-xl border border-purple-400/40 bg-purple-500/20 px-3 py-1.5 text-xs font-bold text-purple-200">
                                       <Sparkles className="h-3.5 w-3.5 text-purple-300" />
-                                      <span>🎂 هفته تولد ({bStatus.formattedDate}) — ۵۰٪ تخفیف</span>
+                                      <span>🎂 تولد امروز ({bStatus.formattedDate}) — موخوره رایج</span>
                                     </div>
                                   ) : bStatus ? (
                                     <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.06] bg-white/[0.03] px-2.5 py-1 text-xs text-neutral-300">
                                       <Gift className="h-3.5 w-3.5 text-purple-400" />
                                       <span>تولد: {toPersianDigits(bStatus.formattedDate)}</span>
+                                    </div>
+                                  ) : null}
+
+                                  {appointment.loyalty_free ? (
+                                    <div className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-amber-200">
+                                      <Gift className="h-3.5 w-3.5 text-amber-300" />
+                                      <span>
+                                        {appointment.loyalty_redeemed
+                                          ? "🎁 نوبت رایج (کارت وفاداری)"
+                                          : "🎁 نوبت رایج (تولد)"}
+                                      </span>
                                     </div>
                                   ) : null}
 

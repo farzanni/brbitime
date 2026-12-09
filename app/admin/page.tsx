@@ -44,6 +44,7 @@ import {
 import AnalyticsView from "./AnalyticsView";
 import AdminUnavailableForm from "./AdminUnavailableForm";
 import AdminSmsSection from "./AdminSmsSection";
+import { ensureLoyaltyInfrastructure } from "@/lib/loyalty";
 import AdminDeskPanel, { type DeskAppointment } from "./AdminDeskPanel";
 import AdminGallerySection from "./AdminGallerySection";
 import { getBusinessAnalytics, type TimeRange } from "@/lib/analytics";
@@ -159,6 +160,10 @@ export default async function AdminPage({
 
   const sql = getSql();
   const todayStr = iranToday();
+
+  // Ensure the loyalty column exists before the desk query reads it.
+  await ensureLoyaltyInfrastructure();
+
   const [appointments, customers, shop, unavailableTimes, smsCustomers, smsBroadcasts] = await Promise.all([
     (sql`
       SELECT
@@ -169,6 +174,8 @@ export default async function AdminPage({
         a.customer_name,
         a.phone,
         a.customer_birthday,
+        a.loyalty_free,
+        a.loyalty_redeemed,
         a.reminder_sent_at,
         c.notes AS customer_notes,
         c.total_visits AS customer_total_visits
@@ -460,11 +467,11 @@ export default async function AdminPage({
                       const bStatus = c.birthday ? checkBirthdayStatus(c.birthday) : null;
                       if (!bStatus) return null;
 
-                      if (bStatus.isBirthdayWeek) {
+                      if (bStatus.isBirthdayToday) {
                         return (
                           <div className="flex items-center gap-1.5 rounded-xl border border-purple-500/40 bg-purple-500/20 px-3 py-1.5 text-xs text-purple-200 font-bold animate-pulse">
                             <Sparkles className="h-3.5 w-3.5 text-purple-300" />
-                            <span>🎂 هفته تولد مشتری ({bStatus.formattedDate}) — ۵۰٪ تخفیف</span>
+                            <span>🎂 تولد امروز مشتری ({bStatus.formattedDate}) — موخوره رایج</span>
                           </div>
                         );
                       }
