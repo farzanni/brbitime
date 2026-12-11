@@ -140,17 +140,17 @@ export default async function Home() {
             <div className="space-y-1">
               <h2 className="text-base font-bold text-white flex items-center justify-center sm:justify-start gap-2">
                 <Camera className="h-4 w-4 text-neutral-300" aria-hidden="true" />
-                <span>ژورنال و گالری مدل مو</span>
+                <span>مدل مو و نمونه‌کارها</span>
               </h2>
               <p className="text-xs text-neutral-400">
-                در گالری اختصاصی، ده‌ها نمونه‌کار از فید، کراپ، استایل کلاسیک و اصلاح ریش را ببینید.
+                نمونه‌هایی از مدل‌های فید، کراپ، کلاسیک و فرم‌دهی ریش را ببینید و مدل دلخواهتان را برای رزرو انتخاب کنید.
               </p>
             </div>
             <Link
               href="/gallery"
               className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 py-2.5 text-xs font-bold text-white hover:bg-white/20 hover:border-white/35 transition active:scale-95"
             >
-              <span>مشاهده گالری مدل‌ها</span>
+              <span>دیدن مدل‌ها و نمونه‌کارها</span>
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </aside>
@@ -204,7 +204,7 @@ export default async function Home() {
               className="flex items-center gap-1.5 text-neutral-300 hover:text-white transition"
             >
               <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>مسیریابی نقشه</span>
+              <span>مسیریابی به سالن</span>
             </a>
           )}
 
@@ -213,7 +213,7 @@ export default async function Home() {
             className="inline-flex items-center gap-2 rounded-2xl border border-amber-400/40 bg-amber-400/15 px-5 py-2.5 text-sm font-black text-amber-300 shadow-lg shadow-amber-500/10 hover:bg-amber-400 hover:text-neutral-950 active:scale-95 transition"
           >
             <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-            <span>ورود آرایشگر (میز کار)</span>
+            <span>ورود به پنل آرایشگر</span>
           </Link>
         </nav>
       </footer>

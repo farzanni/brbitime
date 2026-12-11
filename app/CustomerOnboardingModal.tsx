@@ -63,7 +63,7 @@ function ModalContent({
     e.preventDefault();
     const trimmed = nameInput.trim();
     if (trimmed.length < 2 || trimmed.length > 80) {
-      setErrorMsg("لطفاً نام و نام خانوادگی معتبر (بین ۲ تا ۸۰ حرف) وارد کنید.");
+      setErrorMsg("لطفاً نام و نام خانوادگی معتبر (بین ۲ تا ۸۰ نویسه) وارد کنید.");
       return;
     }
     setErrorMsg("");
@@ -116,7 +116,7 @@ function ModalContent({
         <div className="flex items-center gap-2">
           <Scissors className="h-4 w-4 text-white" aria-hidden="true" />
           <h1 id="onboarding-modal-title" className="text-xs font-bold text-white">
-            مشخصات نوبت
+            ثبت اطلاعات مشتری
           </h1>
         </div>
 

@@ -96,7 +96,7 @@ export default function CustomerPortalClient({
   function handleNameSave() {
     const trimmed = nameInput.trim();
     if (trimmed.length < 2 || trimmed.length > 80) {
-      setActionMessage({ type: "error", text: "نام باید بین ۲ تا ۸۰ حرف باشد." });
+      setActionMessage({ type: "error", text: "نام باید بین ۲ تا ۸۰ نویسه باشد." });
       return;
     }
 
@@ -195,7 +195,7 @@ export default function CustomerPortalClient({
         await refreshData(phone);
         setActionMessage({
           type: "success",
-          text: `نوبت شما برای ${cancelledDate} با موفقیت لغو شد.`,
+        text: `نوبت ${cancelledDate} لغو شد.`,
         });
       } else {
         setActionMessage({
@@ -309,10 +309,10 @@ export default function CustomerPortalClient({
             </div>
 
             <h1 className="text-2xl font-black tracking-tight text-white mb-2">
-              مشاهده و مدیریت نوبت‌ها
+              نوبت‌های خود را مدیریت کنید
             </h1>
             <p className="text-sm text-neutral-300 mb-8 leading-relaxed">
-              شماره موبایلی را که با آن رزرو کرده‌اید وارد کنید تا لیست نوبت‌های فعال و تاریخچه شما نمایش داده شود.
+              شماره همراهی را که هنگام رزرو ثبت کرده‌اید وارد کنید تا نوبت‌های پیش‌رو و سوابق رزروتان را ببینید.
             </p>
 
             <form onSubmit={handlePhoneSubmit} className="space-y-4">
@@ -482,7 +482,7 @@ export default function CustomerPortalClient({
                     <div>
                       <h2 className="text-sm font-black text-white">کارت وفاداری</h2>
                       <p className="text-[11px] text-neutral-400">
-                        یک اصلاح رایگان به ازای هر ۵ اصلاح پولی
+                        پس از هر ۵ اصلاح پولی، یک اصلاح مو رایگان
                       </p>
                     </div>
                   </div>
@@ -490,9 +490,9 @@ export default function CustomerPortalClient({
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-full border border-amber-300/20 bg-amber-400/10 px-3 py-1 text-[11px] font-bold text-amber-200">
                       {data.loyalty.tier === "elite"
-                        ? "VIP پایدار"
+                        ? "مشتری ویژه"
                         : data.loyalty.tier === "vip"
-                          ? "VIP"
+                          ? "مشتری ویژه"
                           : data.loyalty.tier === "member"
                             ? "عضو وفادار"
                             : "مشتری جدید"}
@@ -559,7 +559,7 @@ export default function CustomerPortalClient({
                     : "text-neutral-400 hover:text-neutral-200"
                 }`}
               >
-                <span>نوبت‌های پیش‌رو</span>
+                <span>نوبت‌های آینده</span>
                 <span className="mr-2 rounded-full border border-white/10 bg-white/10 px-2 py-0.5 text-xs font-mono">
                   {toPersianDigits(String(upcomingAppointments.length))}
                 </span>
@@ -584,7 +584,7 @@ export default function CustomerPortalClient({
                     : "text-neutral-400 hover:text-neutral-200"
                 }`}
               >
-                <span>تاریخچه و لغو شده‌ها</span>
+                <span>سوابق نوبت‌ها</span>
                 <span className="mr-2 rounded-full border border-white/10 bg-white/10 px-2 py-0.5 text-xs font-mono">
                   {toPersianDigits(String(pastAppointments.length))}
                 </span>
@@ -605,7 +605,7 @@ export default function CustomerPortalClient({
                 {isLoading ? (
                   <div role="status" className="py-16 text-center text-sm text-neutral-400">
                     <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 text-neutral-300" aria-hidden="true" />
-                    <span>در حال بارگذاری نوبت‌های شما...</span>
+                    <span>در حال دریافت نوبت‌های شما...</span>
                   </div>
                 ) : upcomingAppointments.length === 0 ? (
                   <div className="rounded-3xl border border-white/[0.08] bg-white/[0.02] p-12 text-center">
@@ -614,14 +614,14 @@ export default function CustomerPortalClient({
                       نوبت فعالی ندارید
                     </h2>
                     <p className="text-xs text-neutral-300 mb-6 max-w-sm mx-auto">
-                      در حال حاضر نوبت رزرو شده‌ای برای این شماره ثبت نشده است. می‌توانید به سادگی نوبت جدید رزرو کنید.
+                      برای این شماره نوبت فعالی ثبت نشده است. اگر مایلید، نوبت تازه‌ای رزرو کنید.
                     </p>
                     <Link
                       href="/#booking"
                       className="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-white px-5 py-2.5 text-xs font-bold text-black shadow-lg hover:bg-neutral-200 transition active:scale-95"
                     >
                       <Plus className="h-4 w-4" aria-hidden="true" />
-                      <span>رزرو آنلاین نوبت</span>
+                      <span>رزرو نوبت</span>
                     </Link>
                   </div>
                 ) : (
@@ -729,7 +729,7 @@ export default function CustomerPortalClient({
                   </div>
                 ) : pastAppointments.length === 0 ? (
                   <div className="rounded-3xl border border-white/[0.08] bg-white/[0.02] p-12 text-center text-xs text-neutral-400">
-                    هیچ سابقه قبلی یا نوبت لغو شده‌ای یافت نشد.
+                    سابقه‌ای برای نمایش وجود ندارد.
                   </div>
                 ) : (
                   pastAppointments.map((appt) => {
@@ -821,7 +821,7 @@ export default function CustomerPortalClient({
             </div>
 
             <p className="text-[11px] text-neutral-400 leading-relaxed">
-              با لغو نوبت، این ساعت برای سایر مشتریان آزاد خواهد شد و پیامک اطلاع‌رسانی لغو برای سالن ارسال می‌شود.
+              با لغو نوبت، این زمان برای دیگران آزاد می‌شود و سالن از لغو آن باخبر خواهد شد.
             </p>
 
             <div className="flex items-center gap-2 pt-2">

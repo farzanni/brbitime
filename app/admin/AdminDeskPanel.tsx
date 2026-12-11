@@ -305,7 +305,7 @@ export default function AdminDeskPanel({
               className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-sm font-bold text-neutral-200 transition hover:bg-white/5 disabled:opacity-60"
             >
               <RefreshCw className={`h-4 w-4 text-amber-400 ${isRefreshing ? "animate-spin" : ""}`} aria-hidden="true" />
-              {isRefreshing ? "در حال همگام‌سازی" : "تازه‌سازی"}
+              {isRefreshing ? "در حال همگام‌سازی" : "به‌روزرسانی"}
             </button>
             <form action={triggerManualReminders}>
               <button type="submit" className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-sm font-bold text-neutral-200 transition hover:bg-white/5">
@@ -344,13 +344,13 @@ export default function AdminDeskPanel({
                   {nextUpAppointment.customer_notes && <p className="mt-3 max-w-xl text-sm text-amber-100"><FileText className="ml-1 inline h-4 w-4 text-amber-400" aria-hidden="true" />{nextUpAppointment.customer_notes}</p>}
                 </div>
                 <a href={`/admin?tab=sms&phone=${encodeURIComponent(nextUpAppointment.phone)}`} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-neutral-950/70 px-4 py-3 text-sm font-bold text-white transition hover:border-amber-400/40">
-                  <MessageSquare className="h-4 w-4 text-amber-400" aria-hidden="true" /> پیام به مشتری
+                  <MessageSquare className="h-4 w-4 text-amber-400" aria-hidden="true" /> ارسال پیامک به مشتری
                 </a>
               </div>
             ) : (
               <div className="relative mt-5">
-                <p className="text-3xl font-black text-white">همه نوبت‌های امروز به پایان رسیده‌اند</p>
-                <p className="mt-2 text-neutral-400">رزرو بعدی در صف دیده می‌شود یا یک نوبت تازه ثبت کنید.</p>
+                <p className="text-3xl font-black text-white">نوبت‌های امروز تمام شده‌اند</p>
+                <p className="mt-2 text-neutral-400">نوبت بعدی در فهرست پایین نمایش داده می‌شود؛ همچنین می‌توانید نوبت جدیدی ثبت کنید.</p>
                 <button type="button" onClick={() => openQuickBook(todayDate)} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-3 text-sm font-black text-neutral-950"><Plus className="h-4 w-4" aria-hidden="true" />ثبت نوبت بعدی</button>
               </div>
             )}
@@ -394,14 +394,14 @@ export default function AdminDeskPanel({
             </div>
           </div>
         </div>
-        <div className="flex items-center justify-center gap-2 text-xs text-neutral-500"><span>برای دیدن صف کامل به پایین بروید</span><span aria-hidden="true">↓</span></div>
+        <div className="flex items-center justify-center gap-2 text-xs text-neutral-500"><span>برای دیدن فهرست نوبت‌ها به پایین بروید</span><span aria-hidden="true">↓</span></div>
       </section>
 
       <section aria-label="صف مشتریان" className="admin-desk-screen flex h-[calc(100svh-13rem)] min-h-[calc(100svh-13rem)] flex-col overflow-hidden scroll-mt-4 py-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-neutral-900/80 p-4">
           <div>
             <h2 className="flex items-center gap-2 text-xl font-black text-white"><Users className="h-5 w-5 text-amber-400" aria-hidden="true" />صف نوبت‌ها</h2>
-            <p className="mt-1 text-xs text-neutral-400">نزدیک‌ترین مشتری اول است؛ نوبت‌های گذشته خودکار از میز کار کنار می‌روند.</p>
+            <p className="mt-1 text-xs text-neutral-400">نوبت‌ها بر اساس زمان مرتب شده‌اند؛ نوبت‌های گذشته در این فهرست نمایش داده نمی‌شوند.</p>
           </div>
           <button type="button" onClick={() => openQuickBook(todayDate)} className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-black text-neutral-950"><Plus className="h-4 w-4" aria-hidden="true" />رزرو دستی</button>
         </div>
@@ -427,7 +427,7 @@ export default function AdminDeskPanel({
 
         {groupedByDate.length === 0 ? (
           <div role="status" className="rounded-3xl border border-dashed border-white/15 bg-white/[0.02] p-10 text-center">
-            <p className="text-lg font-bold text-neutral-300">{searchQuery || filter !== "all" ? "نوبتی با این فیلتر نیست." : "صف خالی است؛ نوبت بعدی را ثبت کنید."}</p>
+            <p className="text-lg font-bold text-neutral-300">{searchQuery || filter !== "all" ? "نوبتی با این جست‌وجو یا فیلتر پیدا نشد." : "هنوز نوبتی ثبت نشده است."}</p>
             <button type="button" onClick={() => openQuickBook(filter === "tomorrow" ? tomorrowDate : todayDate)} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-black text-neutral-950"><Plus className="h-4 w-4" aria-hidden="true" />ثبت نوبت دستی</button>
           </div>
         ) : (

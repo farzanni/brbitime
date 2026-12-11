@@ -163,7 +163,7 @@ export default function BirthdayPicker({
       {birthdayStatus && (
         <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs">
           <div className="flex items-center justify-between">
-            <span className="text-neutral-400">ثبت استاندارد:</span>
+            <span className="text-neutral-400">تاریخ انتخاب‌شده:</span>
             <span className="font-bold text-white flex items-center gap-1.5">
               <Gift className="h-3.5 w-3.5 text-purple-400" aria-hidden="true" />
               {toPersianDigits(birthdayStatus.formattedDate)}
@@ -173,11 +173,11 @@ export default function BirthdayPicker({
           {birthdayStatus.isBirthdayToday ? (
             <div className="mt-2 flex items-center gap-1.5 rounded-lg border border-purple-500/30 bg-purple-500/10 px-2.5 py-1.5 text-[11px] font-bold text-purple-300">
               <Sparkles className="h-3.5 w-3.5 text-purple-400 motion-safe:animate-pulse" aria-hidden="true" />
-              <span>روز تولد شماست! اصلاح رایگان شما فعال شد.</span>
+              <span>امروز تولد شماست؛ اصلاح رایگان برایتان فعال است.</span>
             </div>
           ) : (
             <p className="mt-1 text-[10px] text-neutral-400">
-              در روز مصادف با {toPersianDigits(birthdayStatus.formattedDate)}، یک اصلاح رایگان به شما تعلق می‌گیرد.
+              در روز تولدتان ({toPersianDigits(birthdayStatus.formattedDate)}) یک نوبت اصلاح مو رایگان دارید.
             </p>
           )}
         </div>

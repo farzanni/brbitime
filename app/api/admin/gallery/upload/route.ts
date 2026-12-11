@@ -16,12 +16,12 @@ export async function POST(request: Request) {
   try {
     formData = await request.formData();
   } catch {
-    return NextResponse.json({ error: "فرمت درخواست نامعتبر است" }, { status: 400 });
+    return NextResponse.json({ error: "درخواست معتبر نیست." }, { status: 400 });
   }
 
   const file = formData.get("file");
   if (!(file instanceof File)) {
-    return NextResponse.json({ error: "فایل تصویر انتخاب نشده است" }, { status: 400 });
+    return NextResponse.json({ error: "تصویری انتخاب نشده است." }, { status: 400 });
   }
 
   if (!ALLOWED_GALLERY_MIME_TYPES.has(file.type)) {
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
 
   if (file.size === 0 || file.size > MAX_GALLERY_IMAGE_BYTES) {
     return NextResponse.json(
-      { error: "حجم تصویر نباید بیشتر از ۵ مگابایت باشد" },
+      { error: "حجم تصویر باید حداکثر ۵ مگابایت باشد." },
       { status: 400 }
     );
   }
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   } catch (err) {
     console.error("Failed to upload gallery image:", err);
     return NextResponse.json(
-      { error: "خطا در ذخیره تصویر در سرور" },
+      { error: "ذخیره تصویر در سرور انجام نشد." },
       { status: 500 }
     );
   }

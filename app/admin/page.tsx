@@ -126,7 +126,7 @@ export default async function AdminPage({
               <BrandLogo size="md" />
             </div>
             <h1 className="text-2xl font-black tracking-tight">میز کار آرایشگر</h1>
-            <p className="mt-1.5 text-xs text-neutral-400">برای مدیریت نوبت‌ها و وب‌سایت وارد شوید</p>
+            <p className="mt-1.5 text-xs text-neutral-400">برای مدیریت نوبت‌ها، مشتریان و محتوای سایت وارد شوید</p>
           </div>
 
           {error === "login" && (
@@ -151,7 +151,7 @@ export default async function AdminPage({
           </div>
 
           <button className="w-full rounded-2xl bg-gradient-to-r from-amber-300 via-amber-400 to-amber-500 p-4 font-black text-neutral-950 shadow-[0_10px_30px_rgba(251,191,36,0.25)] transition hover:brightness-105 active:scale-[0.99]">
-            ورود به میز کار
+            ورود به پنل آرایشگر
           </button>
         </form>
       </main>
@@ -227,7 +227,7 @@ export default async function AdminPage({
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-neutral-400">
-                نمایش زنده صف مشتریان، ثبت رزرو تلفنی و مدیریت کامل سالن
+                مشاهده نوبت‌ها، ثبت نوبت حضوری و ویرایش اطلاعات سالن
               </p>
             </div>
           </div>
@@ -343,14 +343,14 @@ export default async function AdminPage({
             }`}
           >
             <BarChart3 className="h-4 w-4" aria-hidden="true" />
-            تحلیل و آمار کسب‌وکار
+            آمار و گزارش‌ها
           </Link>
         </nav>
 
         {saved === "1" && (
           <div className="mb-6 flex items-center gap-2 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-xs text-emerald-300">
             <CheckCircle className="h-4 w-4" />
-            تغییرات با موفقیت ذخیره و در سایت اعمال شد.
+            تغییرات ذخیره شد و در سایت نمایش داده می‌شود.
           </div>
         )}
 
@@ -386,8 +386,8 @@ export default async function AdminPage({
           <div className="mb-6 flex items-center gap-2 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-xs text-emerald-300">
             <CheckCircle className="h-4 w-4" />
             {Number(reminded) > 0
-              ? `بررسی انجام شد: پیامک یادآوری ۳۰ دقیقه قبل برای ${reminded} مشتری ارسال گردید.`
-              : "بررسی انجام شد: نوبتی در بازه ۳۰ دقیقه قبل از شروع که نیاز به پیامک داشته باشد، یافت نشد."}
+              ? `بررسی انجام شد؛ برای ${reminded} مشتری پیامک یادآوری ۳۰ دقیقه پیش از نوبت ارسال شد.`
+              : "بررسی انجام شد؛ نوبتی که در ۳۰ دقیقه آینده به یادآوری نیاز داشته باشد پیدا نشد."}
           </div>
         )}
 
@@ -411,9 +411,9 @@ export default async function AdminPage({
           <section className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-bold">بانک اطلاعات مشتریان</h2>
+                <h2 className="text-lg font-bold">فهرست مشتریان</h2>
                 <p className="text-xs text-neutral-400">
-                  اطلاعات، تعداد دفعات مراجعه، تاریخ تولد و یادداشت‌های اختصاصی هر مشتری
+                  اطلاعات تماس، تعداد مراجعه‌ها، تاریخ تولد و یادداشت‌های هر مشتری
                 </p>
               </div>
               <span className="rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-1.5 font-mono text-xs text-amber-400">
@@ -423,7 +423,7 @@ export default async function AdminPage({
 
             {customers.length === 0 ? (
               <div className="rounded-3xl border border-dashed border-neutral-800 bg-neutral-900/30 p-12 text-center text-sm text-neutral-500">
-                هنوز مشتری در دیتابیس ثبت نشده است.
+                هنوز مشتری‌ای ثبت نشده است.
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -498,14 +498,14 @@ export default async function AdminPage({
                       <input type="hidden" name="phone" value={c.phone} />
                       <label htmlFor={`customer-note-${c.id}`} className="flex items-center gap-1.5 text-xs text-neutral-300">
                         <FileText className="h-3.5 w-3.5 text-neutral-400" aria-hidden="true" />
-                        یادداشت آرایشگر (مدل موی دلخواه، حساسیت و...):
+                        یادداشت برای آرایشگر (مثل مدل دلخواه یا حساسیت):
                       </label>
                       <div className="flex gap-2">
                         <input
                           id={`customer-note-${c.id}`}
                           name="notes"
                           defaultValue={c.notes ?? ""}
-                          placeholder="مثلاً: فید متوسط شماره ۱، ریش خط‌ریش تیز..."
+                          placeholder="مثلاً: فید متوسط، خط‌گیری ریش"
                           className="flex-1 rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-xs text-white placeholder-neutral-500 outline-none focus:border-amber-400"
                         />
                         <button
@@ -569,7 +569,7 @@ export default async function AdminPage({
                   </div>
 
                   <div>
-                    <label htmlFor="shop-instagram" className="mb-1 block text-xs text-neutral-300">آیدی اینستاگرام (بدون @)</label>
+                    <label htmlFor="shop-instagram" className="mb-1 block text-xs text-neutral-300">شناسه اینستاگرام (بدون @)</label>
                     <input
                       id="shop-instagram"
                       name="instagram"
@@ -590,7 +590,7 @@ export default async function AdminPage({
                   </div>
 
                   <div>
-                    <label htmlFor="shop-mapUrl" className="mb-1 block text-xs text-neutral-300">لینک گوگل مپس / نقشه سالن</label>
+                    <label htmlFor="shop-mapUrl" className="mb-1 block text-xs text-neutral-300">لینک نقشه سالن</label>
                     <input
                       id="shop-mapUrl"
                       name="mapUrl"
@@ -604,7 +604,7 @@ export default async function AdminPage({
                 </div>
 
                 <div>
-                  <label htmlFor="shop-birthdayPromoText" className="mb-1 block text-xs text-neutral-300">متن پیام تبلیغاتی هدیه تولد</label>
+                  <label htmlFor="shop-birthdayPromoText" className="mb-1 block text-xs text-neutral-300">متن اطلاع‌رسانی هدیه تولد</label>
                   <input
                     id="shop-birthdayPromoText"
                     name="birthdayPromoText"
@@ -747,7 +747,7 @@ export default async function AdminPage({
                   className="flex items-center gap-1 rounded-xl bg-neutral-800 px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-700 transition"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  افزودن به لیست محصولات
+                  افزودن محصول
                 </button>
               </form>
             </section>
@@ -877,7 +877,7 @@ export default async function AdminPage({
                   className="flex items-center gap-1 rounded-xl bg-neutral-800 px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-700 transition"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  افزودن به لیست رویدادها
+                  افزودن رویداد یا تخفیف
                 </button>
               </form>
             </section>
@@ -888,9 +888,9 @@ export default async function AdminPage({
         {tab === "schedule" && (
           <div className="space-y-8">
             <div>
-              <h2 className="text-lg font-bold">تنظیم زمان‌های عدم حضور و مرخصی آرایشگر</h2>
+              <h2 className="text-lg font-bold">مدیریت زمان‌های عدم حضور</h2>
               <p className="text-xs text-neutral-400 mt-1">
-                در این بخش، روزها و ساعت‌هایی را که در سالن حضور ندارید مشخص کنید تا امکان رزرو آن‌ها برای مشتریان غیرفعال شود. در صورت تمایل، پیامی هم برای نمایش به مشتریان بنویسید.
+                روزها و ساعت‌هایی را که در سالن حضور ندارید، اینجا مسدود کنید. در صورت نیاز، برای مشتریان یادداشتی هم بنویسید.
               </p>
             </div>
 
@@ -913,7 +913,7 @@ export default async function AdminPage({
 
               {unavailableTimes.length === 0 ? (
                 <div className="rounded-3xl border border-dashed border-neutral-800 bg-neutral-900/30 p-12 text-center text-sm text-neutral-500">
-                  در حال حاضر هیچ بازهٔ مرخصی یا عدم حضور ثبت نشده است و همهٔ ساعت‌های کاری سالن فعال هستند.
+                  زمانی مسدود نشده است؛ ساعت‌های کاری برای رزرو در دسترس‌اند.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -959,14 +959,14 @@ export default async function AdminPage({
                             </div>
                           ) : (
                             <p className="text-[11px] text-neutral-500 italic">
-                              بدون یادداشت اختصاصی برای مشتریان
+                              بدون یادداشت برای مشتریان
                             </p>
                           )}
                         </div>
 
                         <div className="border-t border-neutral-800/80 pt-3 flex items-center justify-between">
                           <span className="text-[10px] text-neutral-500">
-                            مسدود در رزرو آنلاین
+                            در رزرو آنلاین مسدود است
                           </span>
                           <form action={deleteUnavailableTime}>
                             <input type="hidden" name="id" value={item.id} />
@@ -975,7 +975,7 @@ export default async function AdminPage({
                               className="flex items-center gap-1.5 rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-1.5 text-xs text-red-400 hover:bg-red-500/20 transition"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
-                              <span>حذف و فعال‌سازی مجدد</span>
+                              <span>حذف و بازکردن زمان</span>
                             </button>
                           </form>
                         </div>

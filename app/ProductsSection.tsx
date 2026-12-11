@@ -13,8 +13,8 @@ export default function ProductsSection({ products }: { products: ProductItem[] 
             <ShoppingBag className="h-4 w-4" />
           </div>
           <div>
-            <h2 className="text-base font-bold text-white">محصولات تخصصی سالن</h2>
-            <p className="text-xs text-neutral-400">محصولات مراقبت، حالت‌دهی و آرایشی اورجینال — عرضه حضوری در سالن</p>
+            <h2 className="text-base font-bold text-white">محصولات قابل تهیه از سالن</h2>
+            <p className="text-xs text-neutral-400">برای دیدن یا خرید محصولات مراقبت و حالت‌دهی مو و ریش، به سالن مراجعه کنید.</p>
           </div>
         </div>
       </div>
@@ -35,7 +35,7 @@ export default function ProductsSection({ products }: { products: ProductItem[] 
                 )}
                 <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400/90 font-medium">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 motion-safe:animate-pulse" aria-hidden="true" />
-                  موجود در سالن
+                  قابل تهیه از سالن
                 </span>
               </div>
 
@@ -52,7 +52,7 @@ export default function ProductsSection({ products }: { products: ProductItem[] 
             </div>
 
             <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between">
-              <span className="text-xs text-neutral-400">قیمت:</span>
+              <span className="text-xs text-neutral-400">قیمت</span>
               <span className="font-mono text-sm font-black text-white">
                 {product.price}
               </span>

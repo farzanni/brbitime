@@ -333,7 +333,7 @@ function formatEventTitle(name: string, data: Record<string, unknown>): { title:
     case "booking_success":
       return {
         title: "ثبت قطعی نوبت",
-        detail: `نوبت با موفقیت در دیتابیس ثبت شد (${data.service ?? "-"})`,
+        detail: `نوبت با موفقیت ثبت شد (${data.service ?? "-"})`,
       };
     case "booking_cancelled":
       return {
@@ -342,12 +342,12 @@ function formatEventTitle(name: string, data: Record<string, unknown>): { title:
       };
     case "contact_click":
       return {
-        title: "کلیک بر روی تماس/شبکه اجتماعی",
+        title: "کلیک روی تماس یا شبکه اجتماعی",
         detail: `کانال: ${data.channel === "phone" ? "تماس تلفنی" : "اینستاگرام"}`,
       };
     case "portal_view":
       return {
-        title: "ورود به پورتال نوبت‌ها",
+        title: "مشاهده صفحه نوبت‌های من",
         detail: "مشتری نوبت‌های خود را بررسی کرد",
       };
     default:
@@ -596,10 +596,10 @@ export async function getBusinessAnalytics(
   const bookingSuccessCount = Math.max(funnelSessions.booking_success.size, bookedCount);
 
   const funnelRaw = [
-    { id: "step1", title: "بازدید اولیه سایت", count: pageViewCount },
-    { id: "step2", title: "انتخاب نوع خدمت", count: serviceSelectCount },
+    { id: "step1", title: "بازدید از سایت", count: pageViewCount },
+    { id: "step2", title: "انتخاب خدمت", count: serviceSelectCount },
     { id: "step3", title: "انتخاب روز و ساعت", count: slotSelectCount },
-    { id: "step4", title: "تکمیل و ارسال فرم", count: bookingAttemptCount },
+    { id: "step4", title: "ارسال فرم رزرو", count: bookingAttemptCount },
     { id: "step5", title: "ثبت قطعی نوبت", count: bookingSuccessCount },
   ];
 

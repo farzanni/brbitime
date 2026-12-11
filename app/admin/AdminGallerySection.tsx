@@ -111,9 +111,9 @@ function resolveBookingLabel(item: GalleryItem, services: ServiceItem[]): string
     return services.find((s) => s.id === item.bookingService)?.name ?? item.bookingService;
   }
   const cat = item.category ?? "salon";
-  if (cat === "beard") return "خودکار (اصلاح ریش)";
-  if (cat === "fade" || cat === "classic" || cat === "crop") return "خودکار (اصلاح مو)";
-  return "خودکار (رزرو عمومی)";
+  if (cat === "beard") return "انتخاب خودکار (ریش)";
+  if (cat === "fade" || cat === "classic" || cat === "crop") return "انتخاب خودکار (مو)";
+  return "انتخاب خودکار (عمومی)";
 }
 
 function GalleryItemCard({
@@ -215,7 +215,7 @@ function GalleryItemCard({
             className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-xs font-bold text-amber-300 hover:bg-amber-400/20 transition"
           >
             <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{editing ? "بستن" : "ویرایش / تغییر عکس"}</span>
+            <span>{editing ? "بستن" : "ویرایش عکس و اطلاعات"}</span>
           </button>
 
           <div className="flex items-center gap-1">
@@ -306,7 +306,7 @@ function GalleryItemCard({
                   )}
                   <span>{uploading ? "در حال آپلود..." : "آپلود عکس جدید"}</span>
                 </label>
-                <span className="text-[11px] text-neutral-500">یا لینک تصویر را تغییر دهید</span>
+                <span className="text-[11px] text-neutral-500">یا نشانی تصویر را وارد کنید</span>
               </div>
 
               {uploadError && (
@@ -328,7 +328,7 @@ function GalleryItemCard({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] text-neutral-400">عنوان مدل / عکس</label>
+              <label className="mb-1 block text-[11px] text-neutral-400">عنوان مدل یا تصویر</label>
               <input
                 required
                 name="title"
@@ -341,7 +341,7 @@ function GalleryItemCard({
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-[11px] text-neutral-400">دسته‌بندی فیلتر</label>
+                <label className="mb-1 block text-[11px] text-neutral-400">دسته‌بندی</label>
                 <select
                   name="category"
                   defaultValue={category}
@@ -358,7 +358,7 @@ function GalleryItemCard({
 
               <div>
                 <label className="mb-1 block text-[11px] text-neutral-400">
-                  متن نشان دسته‌بندی (اختیاری)
+                  نام دلخواه دسته‌بندی (اختیاری)
                 </label>
                 <input
                   name="categoryLabel"
@@ -373,7 +373,7 @@ function GalleryItemCard({
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-[11px] text-neutral-400">
-                  برچسب ویژه (مثل محبوب‌ترین / ترند ۲۰۲۶)
+                  برچسب کوتاه (اختیاری)
                 </label>
                 <input
                   name="tag"
@@ -391,11 +391,11 @@ function GalleryItemCard({
                 <select
                   name="bookingService"
                   defaultValue={item.bookingService ?? ""}
-                  aria-label="خدمت مرتبط برای رزرو"
+                  aria-label="خدمت پیشنهادی برای رزرو"
                   className="w-full rounded-xl border border-neutral-800 bg-neutral-900 p-2 text-xs text-white outline-none focus:border-amber-400"
                 >
                   <option value="">خودکار بر اساس دسته‌بندی</option>
-                  <option value="none">فرم رزرو عمومی (بدون پیش‌انتخاب)</option>
+                  <option value="none">فرم رزرو بدون انتخاب خدمت</option>
                   {services.map((svc) => (
                     <option key={svc.id} value={svc.id}>
                       {svc.name}
@@ -412,7 +412,7 @@ function GalleryItemCard({
                 rows={2}
                 defaultValue={item.subtitle}
                 aria-label="توضیحات"
-                placeholder="توضیحات درباره مدل مو یا فضای سالن..."
+                placeholder="توضیح کوتاهی درباره مدل یا تصویر بنویسید."
                 className="w-full rounded-xl border border-neutral-800 bg-neutral-900 p-2 text-xs text-white outline-none focus:border-amber-400 resize-y"
               />
             </div>
@@ -486,10 +486,10 @@ export default function AdminGallerySection({
         <div>
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
             <Camera className="h-5 w-5 text-amber-400" aria-hidden="true" />
-            <span>مدیریت کامل گالری تصاویر سایت</span>
+            <span>مدیریت گالری سایت</span>
           </h2>
           <p className="mt-1 text-xs text-neutral-400">
-            تمامی عکس‌های نمایش داده شده در صفحه گالری سایت ({toPersianDigits(String(visibleCount))} فعال از {toPersianDigits(String(gallery.length))} تصویر) را اینجا ویرایش، جایگزین، مرتب یا آپلود کنید.
+            تصاویر گالری را اینجا اضافه، ویرایش، مرتب یا پنهان کنید. {toPersianDigits(String(visibleCount))} تصویر از {toPersianDigits(String(gallery.length))} تصویر در سایت نمایش داده می‌شود.
           </p>
         </div>
 
@@ -559,7 +559,7 @@ export default function AdminGallerySection({
                       <Upload className="mx-auto h-7 w-7 text-amber-400" aria-hidden="true" />
                     )}
                     <p className="text-xs font-bold text-white">
-                      {uploadingNew ? "در حال آپلود تصویر..." : "انتخاب و آپلود عکس از دستگاه"}
+                      {uploadingNew ? "در حال آپلود تصویر..." : "انتخاب تصویر از دستگاه و بارگذاری"}
                     </p>
                     <p className="text-[11px] text-neutral-500">
                       JPG، PNG، WebP (حداکثر ۵ مگابایت)
@@ -579,7 +579,7 @@ export default function AdminGallerySection({
             <div className="md:col-span-2 space-y-3">
               <div>
                 <label htmlFor="new-gallery-url" className="mb-1 block text-xs text-neutral-300">
-                  لینک تصویر (پس از آپلود خودکار پر می‌شود یا لینک مستقیم وارد کنید)
+                  نشانی تصویر (پس از بارگذاری خودکار تکمیل می‌شود)
                 </label>
                 <input
                   id="new-gallery-url"
@@ -596,7 +596,7 @@ export default function AdminGallerySection({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor="new-gallery-title" className="mb-1 block text-xs text-neutral-300">
-                    عنوان مدل / عکس *
+                    عنوان مدل یا تصویر *
                   </label>
                   <input
                     id="new-gallery-title"
@@ -634,7 +634,7 @@ export default function AdminGallerySection({
                   <input
                     id="new-gallery-cat-label"
                     name="categoryLabel"
-                    placeholder="مثال: فید و سایه"
+                    placeholder="مثال: فید و کوتاهی تدریجی"
                     className="w-full rounded-xl border border-neutral-800 bg-neutral-950 p-2.5 text-xs text-white outline-none focus:border-amber-400"
                   />
                 </div>
@@ -646,7 +646,7 @@ export default function AdminGallerySection({
                   <input
                     id="new-gallery-tag"
                     name="tag"
-                    placeholder="مثال: محبوب‌ترین / ترند ۲۰۲۶"
+                    placeholder="مثال: مدل کلاسیک / فید کوتاه"
                     className="w-full rounded-xl border border-neutral-800 bg-neutral-950 p-2.5 text-xs text-white outline-none focus:border-amber-400"
                   />
                 </div>
@@ -674,13 +674,13 @@ export default function AdminGallerySection({
 
               <div>
                 <label htmlFor="new-gallery-subtitle" className="mb-1 block text-xs text-neutral-300">
-                  توضیحات مدل (اختیاری)
+                  توضیح (اختیاری)
                 </label>
                 <textarea
                   id="new-gallery-subtitle"
                   name="subtitle"
                   rows={2}
-                  placeholder="توضیحات درباره مدل مو، جزئیات اجرا یا فضای سالن..."
+                  placeholder="مدل، جزئیات اجرا یا فضای سالن را توضیح دهید."
                   className="w-full rounded-xl border border-neutral-800 bg-neutral-950 p-2.5 text-xs text-white outline-none focus:border-amber-400 resize-y"
                 />
               </div>
@@ -713,7 +713,7 @@ export default function AdminGallerySection({
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 pb-3">
           <h3 className="text-base font-bold text-white">
-            تمام تصاویر گالری سایت ({toPersianDigits(String(filteredItems.length))})
+            تصاویر گالری سایت ({toPersianDigits(String(filteredItems.length))})
           </h3>
 
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="فیلتر دسته‌بندی تصاویر">
@@ -750,7 +750,7 @@ export default function AdminGallerySection({
 
         {filteredItems.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-neutral-800 bg-neutral-900/30 p-12 text-center text-sm text-neutral-500">
-            هیچ عکسی در این دسته‌بندی وجود ندارد.
+            تصویری در این دسته‌بندی ثبت نشده است.
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

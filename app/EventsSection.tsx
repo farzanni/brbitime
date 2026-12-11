@@ -14,7 +14,7 @@ export default function EventsSection({ events }: { events: EventItem[] }) {
           </div>
           <div>
             <h2 className="text-base font-bold text-white">تخفیف‌ها و رویدادهای ویژه</h2>
-            <p className="text-xs text-neutral-400">پیشنهادهای فصلی و جشنواره‌های ویژه سالن مو کات</p>
+            <p className="text-xs text-neutral-400">تخفیف‌ها و برنامه‌های فعلی سالن مو کات</p>
           </div>
         </div>
       </div>
@@ -57,7 +57,7 @@ export default function EventsSection({ events }: { events: EventItem[] }) {
                 aria-label={`رزرو با این تخفیف: ${event.title}`}
                 className="flex items-center gap-1.5 text-xs font-medium text-neutral-300 group-hover:text-white transition"
               >
-                <span>رزرو با این تخفیف</span>
+                <span>انتخاب و رزرو نوبت</span>
                 <ArrowLeft className="h-3 w-3 transition-transform group-hover:-translate-x-1" aria-hidden="true" />
               </a>
             </div>

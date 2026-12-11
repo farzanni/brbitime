@@ -128,9 +128,9 @@ export default async function SuccessPage({
             <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-400/20 bg-rose-500/10">
               <XCircle className="h-7 w-7 text-rose-400" aria-hidden="true" />
             </div>
-            <h1 className="text-2xl font-bold">نوبتت لغو شد</h1>
+            <h1 className="text-2xl font-bold">نوبت شما لغو شد</h1>
             <p className="mt-3 leading-7 text-neutral-300">
-              هر وقت خواستی دوباره رزرو کن.
+              در صورت تمایل، می‌توانید هر زمان نوبت تازه‌ای رزرو کنید.
             </p>
           </>
         ) : appointment ? (
@@ -141,10 +141,10 @@ export default async function SuccessPage({
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-              {appointment.customer_name} عزیز، منتظرت هستیم!
+              {appointment.customer_name} عزیز، نوبت شما ثبت شد.
             </h1>
             <p className="mt-2 text-sm text-neutral-300">
-              نوبتت با موفقیت ثبت شد و صندلیت برای یه استایل عالی آماده‌ست.
+              جزئیات نوبت را بررسی کنید و در زمان تعیین‌شده به سالن مراجعه کنید.
             </p>
 
             <div className="mt-6 space-y-4 rounded-3xl border border-white/15 bg-white/[0.04] p-5 sm:p-6 text-sm backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.45)]">
@@ -174,7 +174,7 @@ export default async function SuccessPage({
 
               <div className="flex items-center justify-center gap-2 rounded-2xl border border-amber-400/20 bg-amber-400/10 px-3.5 py-2.5 text-xs font-medium text-amber-200">
                 <Bell className="h-4 w-4 text-amber-300 shrink-0" aria-hidden="true" />
-                <span>۳۰ دقیقه قبل از نوبت، پیامک یادآوری برات ارسال می‌شه.</span>
+                <span>یادآوری پیامکی ۳۰ دقیقه پیش از نوبت برایتان ارسال می‌شود.</span>
               </div>
 
               {shop.address && (
@@ -192,7 +192,7 @@ export default async function SuccessPage({
                         className="flex items-center justify-center gap-2 rounded-2xl border border-white/25 bg-white/15 px-5 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-white/20 active:scale-[0.99] transition"
                       >
                         <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span>مسیریابی با گوگل مپ</span>
+                        <span>مسیریابی با گوگل‌مپ</span>
                       </a>
                     )}
                     <a
@@ -211,7 +211,7 @@ export default async function SuccessPage({
             </div>
 
             <p className="mt-5 text-xs leading-6 text-neutral-400">
-              پیامک تأیید برات ارسال شد. هر زمان خواستی می‌تونی نوبتت رو در پنل کاربری ببینی یا تغییر بدی.
+              پیامک تأیید برایتان ارسال شد. می‌توانید نوبت خود را در پنل کاربری ببینید یا لغو کنید.
             </p>
           </>
         ) : (

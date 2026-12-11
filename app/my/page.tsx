@@ -4,8 +4,8 @@ import CustomerPortalClient from "./CustomerPortalClient";
 import { getShopConfig } from "@/lib/shop";
 
 export const metadata: Metadata = {
-  title: "نوبت‌های من و پیگیری رزرو",
-  description: "مشاهده نوبت‌های فعال، سابقه مراجعات و لغو آنلاین نوبت در مو کات",
+  title: "نوبت‌های من | مو کات",
+  description: "نوبت‌های پیش‌رو را ببینید، سوابق خود را مرور کنید یا نوبتتان را آنلاین لغو کنید.",
   robots: {
     index: false,
     follow: false,
@@ -22,7 +22,7 @@ export default async function MyBookingsPage() {
           dir="rtl"
           className="flex min-h-screen items-center justify-center bg-black text-neutral-400 text-sm"
         >
-          در حال بارگذاری اطلاعات نوبت‌های شما...
+          در حال دریافت اطلاعات نوبت‌های شما...
         </div>
       }
     >

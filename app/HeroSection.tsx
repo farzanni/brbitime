@@ -53,7 +53,7 @@ export default function HeroSection({
 
         {/* Brand Title */}
         <h1 className="mx-auto max-w-2xl text-3xl sm:text-5xl md:text-6xl font-black tracking-tight text-white leading-snug drop-shadow-[0_4px_28px_rgba(0,0,0,0.9)]">
-          {tagline || "مجموعه سالن تخصصی مو کات"}
+          {tagline || "پیرایش مو و ریش در مو کات"}
         </h1>
 
         {/* Clean Actions: Primary Booking CTA + Symmetrical Secondary Grid */}
@@ -64,7 +64,7 @@ export default function HeroSection({
               className="flex w-full sm:w-auto sm:min-w-[260px] items-center justify-center gap-2.5 rounded-2xl bg-white px-8 py-4 text-base font-black text-black shadow-[0_0_32px_rgba(255,255,255,0.28)] hover:bg-neutral-200 active:scale-[0.98] transition"
             >
               <Scissors className="h-5 w-5" aria-hidden="true" />
-              <span>رزرو وقت</span>
+              <span>رزرو نوبت</span>
             </a>
           </div>
 
@@ -112,7 +112,7 @@ export default function HeroSection({
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group flex items-center gap-1.5 transition hover:text-white"
-                title="مسیریابی روی نقشه گوگل"
+                title="مسیریابی به سالن روی نقشه"
               >
                 <MapPin className="h-3.5 w-3.5 text-neutral-300 transition group-hover:text-amber-400" aria-hidden="true" />
                 <span className="underline decoration-white/30 underline-offset-4 group-hover:decoration-white">

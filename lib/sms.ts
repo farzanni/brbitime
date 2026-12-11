@@ -238,7 +238,7 @@ export async function sendBookingSms(payload: BookingSmsPayload): Promise<void> 
 
   const formattedDate = formatPersianDate(payload.date);
 
-  const customerMessage = `سلام ${payload.customerName} عزیز، نوبت شما در سالن ${shopName} برای خدمت ${payload.serviceName} در تاریخ ${formattedDate} ساعت ${payload.time} با موفقیت ثبت شد.\nمشاهده یا لغو نوبت: ${SMS_SITE_URL}/my`;
+  const customerMessage = `سلام ${payload.customerName} عزیز، نوبت ${payload.serviceName} شما در ${shopName} برای ${formattedDate} ساعت ${payload.time} ثبت شد.\nمشاهده یا لغو نوبت: ${SMS_SITE_URL}/my`;
   const barberMessage = `نوبت جدید: ${payload.customerName} | ${payload.serviceName} | ${formattedDate} ساعت ${payload.time} | تماس: ${payload.customerPhone}`;
   const shouldNotifyBarber = payload.notifyBarber !== false;
 
@@ -363,7 +363,7 @@ export async function sendAppointmentReminderSms(payload: ReminderSmsPayload): P
   const shopName = SHOP.name || "مو کات";
   const sender = getSmsSender();
 
-  const customerMessage = `سلام ${payload.customerName} عزیز،\nیادآوری نوبت: زمان حضور شما در سالن ${shopName} تا ${toPersianDigits(String(payload.minutesUntil ?? 30))} دقیقه دیگر (ساعت ${payload.time}) برای خدمت ${payload.serviceName} می‌باشد. منتظر دیدارتان هستیم.\n${SMS_SITE_URL}`;
+  const customerMessage = `سلام ${payload.customerName} عزیز،\nیادآوری نوبت ${payload.serviceName}: تا ${toPersianDigits(String(payload.minutesUntil ?? 30))} دقیقه دیگر، ساعت ${payload.time} در سالن ${shopName} منتظرتان هستیم.\n${SMS_SITE_URL}`;
 
   try {
     if (provider === "kavenegar") {

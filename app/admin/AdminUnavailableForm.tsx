@@ -97,7 +97,7 @@ export default function AdminUnavailableForm({ minDate }: AdminUnavailableFormPr
     >
       <div className="flex items-center gap-2 border-b border-neutral-800 pb-3">
         <Plus className="h-5 w-5 text-amber-400" />
-        <h3 className="text-base font-bold text-white">ثبت زمان عدم حضور و مرخصی جدید</h3>
+        <h3 className="text-base font-bold text-white">مسدودکردن زمان جدید</h3>
       </div>
 
       {errorMsg && (
@@ -147,7 +147,7 @@ export default function AdminUnavailableForm({ minDate }: AdminUnavailableFormPr
           <div className="flex items-center justify-between">
             <label className="flex items-center gap-2 text-xs font-semibold text-neutral-300">
               <Clock className="h-4 w-4 text-amber-400" />
-              <span>۲. انتخاب ساعت‌های عدم حضور:</span>
+              <span>۲. انتخاب ساعت‌های مسدود:</span>
             </label>
 
             {!isAllDay && (
@@ -195,9 +195,9 @@ export default function AdminUnavailableForm({ minDate }: AdminUnavailableFormPr
                 {isAllDay && <Check className="h-3.5 w-3.5 stroke-[3]" />}
               </div>
               <div>
-                <p className="text-xs font-bold text-white">کل روز (تعطیلی و عدم حضور تمام ساعات)</p>
+                <p className="text-xs font-bold text-white">تمام روز</p>
                 <p className="text-[11px] text-neutral-400 mt-0.5">
-                  تمام ساعت‌های این روز برای رزرو مسدود خواهند شد.
+                  با انتخاب این گزینه، تمام ساعت‌های این روز برای رزرو بسته می‌شوند.
                 </p>
               </div>
             </div>
@@ -236,18 +236,18 @@ export default function AdminUnavailableForm({ minDate }: AdminUnavailableFormPr
           {/* Note Input for Customers */}
           <div className="space-y-1.5 pt-2">
             <label htmlFor="unavailable-note" className="block text-xs font-semibold text-neutral-300">
-              ۳. یادداشت برای مشتریان (اختیاری):
+              ۳. یادداشت برای مشتریان (اختیاری)
             </label>
             <input
               id="unavailable-note"
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="مثال: مرخصی ساعتی، مسافرت، شرکت در کلاس تخصصی، تعمیرات سالن..."
+              placeholder="مثال: مرخصی، سفر یا تعمیرات سالن"
               className="w-full rounded-xl border border-neutral-800 bg-neutral-950 p-3 text-xs text-white placeholder-neutral-500 outline-none focus:border-amber-400 transition"
             />
             <p className="text-[11px] text-neutral-500">
-              این متن در سایت و فرم رزرو به مشتریان هنگام مشاهده این ساعت‌ها نمایش داده می‌شود.
+              این یادداشت هنگام انتخاب زمان در فرم رزرو به مشتریان نشان داده می‌شود.
             </p>
           </div>
 
@@ -262,7 +262,7 @@ export default function AdminUnavailableForm({ minDate }: AdminUnavailableFormPr
               {isPending
                 ? "در حال ثبت و اعمال در سایت..."
                 : isAllDay
-                ? "مسدودسازی کل روز"
+                ? "بستن تمام روز"
                 : `ثبت و مسدودسازی ${selectedHours.length > 0 ? selectedHours.length + " ساعت" : "ساعت‌ها"}`}
             </span>
           </button>

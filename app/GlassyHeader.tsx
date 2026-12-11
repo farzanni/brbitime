@@ -48,7 +48,7 @@ export default function GlassyHeader({
         </a>
 
         {/* Left side: Quick actions */}
-        <nav aria-label="ناوبری سریع" className="flex items-center gap-2.5 sm:gap-3">
+        <nav aria-label="دسترسی‌های سریع" className="flex items-center gap-2.5 sm:gap-3">
           <Link
             href="/gallery"
             className="hidden lg:inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-300 hover:text-white transition"

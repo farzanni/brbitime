@@ -36,9 +36,9 @@ export interface HaircutStyle {
 
 const CATEGORIES = [
   { id: "all", label: "همه مدل‌ها" },
-  { id: "fade", label: "فید و سایه‌زنی" },
-  { id: "classic", label: "کلاسیک و رسمی" },
-  { id: "crop", label: "کراپ و مدرن" },
+  { id: "fade", label: "فید و کوتاهی تدریجی" },
+  { id: "classic", label: "کلاسیک" },
+  { id: "crop", label: "مدل کوتاه و مدرن" },
   { id: "beard", label: "اصلاح و ریش" },
   { id: "salon", label: "محیط سالن" },
 ] as const;
@@ -88,7 +88,7 @@ export default function GalleryClient({
           category,
           categoryLabel: item.categoryLabel?.trim() || GALLERY_CATEGORY_LABELS[category],
           tag: item.tag?.trim() || "",
-          description: item.subtitle?.trim() || "از نمونه‌کارهای انجام‌شده در سالن",
+          description: item.subtitle?.trim() || "نمونه‌ای از مدل‌های قابل اجرا در سالن.",
           imageUrl: item.imageUrl,
           bookingService: item.bookingService,
         };
@@ -145,7 +145,7 @@ export default function GalleryClient({
         <div className="text-center space-y-3.5 max-w-2xl mx-auto pt-4">
           <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-neutral-300 backdrop-blur-md">
             <Sparkles className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
-            <span>ژورنال تخصصی مدل مو و نمونه‌کارها</span>
+            <span>مدل‌ها و نمونه‌کارهای سالن</span>
           </div>
 
           <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
@@ -153,7 +153,7 @@ export default function GalleryClient({
           </h1>
 
           <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-            مجموعه‌ای از مدل‌های برتر اصلاح موی مردانه، فیدهای میلی‌متری، کراپ، استایل کلاسیک و فرم‌دهی ریش. مدل مورد علاقه‌تان را انتخاب کنید و مستقیم نوبت بگیرید.
+            نمونه مدل‌های مو و ریش را ببینید. مدل دلخواهتان را انتخاب کنید تا خدمت مرتبط در فرم نوبت‌دهی نمایش داده شود.
           </p>
         </div>
 
@@ -276,7 +276,7 @@ export default function GalleryClient({
             </h2>
 
             <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-              همین حالا به صورت آنلاین و در کمتر از ۲ دقیقه نوبت خود را ثبت کنید تا در روز و ساعت دلخواه، پیرایش شما انجام شود.
+              خدمت موردنظرتان را انتخاب کنید و از میان زمان‌های خالی، نوبت مناسب را رزرو کنید.
             </p>
 
             <div className="pt-2">
@@ -285,7 +285,7 @@ export default function GalleryClient({
                 className="inline-flex items-center gap-2 rounded-2xl bg-white px-7 py-3 text-sm font-bold text-black shadow-[0_0_30px_rgba(255,255,255,0.25)] hover:bg-neutral-200 active:scale-95 transition"
               >
                 <Scissors className="h-4 w-4" aria-hidden="true" />
-                <span>رزرو آنلاین وقت در سالن</span>
+                <span>رزرو نوبت</span>
               </Link>
             </div>
           </div>
@@ -355,10 +355,10 @@ export default function GalleryClient({
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-xs text-neutral-300 space-y-1">
                 <div className="flex items-center gap-1.5 text-neutral-100 font-medium">
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                  <span>اجرا توسط آرایشگر متخصص در سالن {shopName}</span>
+                  <span>این مدل را برای نوبتتان انتخاب کنید</span>
                 </div>
                 <p className="text-[11px] text-neutral-400 pr-5">
-                  کافیست هنگام مراجعه، این تصویر را به آرایشگر نشان دهید تا فرم صورت شما بررسی و اجرا شود.
+                  این تصویر نمونه‌ای برای گفت‌وگو درباره مدل دلخواهتان است؛ نتیجه نهایی با توجه به مو و سلیقه شما انتخاب می‌شود.
                 </p>
               </div>
 
@@ -369,7 +369,7 @@ export default function GalleryClient({
                   className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-white py-3 text-xs sm:text-sm font-bold text-black hover:bg-neutral-200 transition active:scale-95 shadow-md"
                 >
                   <Scissors className="h-4 w-4" aria-hidden="true" />
-                  <span>رزرو وقت برای این مدل</span>
+                  <span>رزرو نوبت برای این مدل</span>
                 </Link>
 
                 <button

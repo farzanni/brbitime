@@ -11,13 +11,13 @@ export const metadata: Metadata = {
     default: `${SHOP.name} — رزرو آنلاین نوبت`,
     template: `%s | ${SHOP.name}`,
   },
-  description: `نوبت ${SHOP.name} را همین حالا آنلاین رزرو کن — بدون تماس تلفنی، بدون معطلی.`,
+  description: `خدمت موردنظرتان را انتخاب کنید، زمان‌های خالی را ببینید و نوبت خود را آنلاین در ${SHOP.name} ثبت کنید.`,
   alternates: {
     canonical: "/",
   },
   openGraph: {
     title: `${SHOP.name} — رزرو آنلاین نوبت`,
-    description: "بدون تماس، بدون انتظار. روز و ساعتت را خودت انتخاب کن.",
+    description: "خدمت موردنظرتان را انتخاب کنید و از میان زمان‌های خالی، نوبت مناسب خود را رزرو کنید.",
     type: "website",
     locale: "fa_IR",
     url: "/",
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: `${SHOP.name} — رزرو آنلاین نوبت`,
-    description: "بدون تماس، بدون انتظار. روز و ساعتت را خودت انتخاب کن.",
+    description: "خدمت موردنظرتان را انتخاب کنید و از میان زمان‌های خالی، نوبت مناسب خود را رزرو کنید.",
     images: ["/og.jpg"],
   },
   icons: {

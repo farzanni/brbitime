@@ -194,7 +194,7 @@ export default function AdminQuickBookModal({
     setSuccessMsg("");
 
     if (!effectiveSelectedTime) {
-      setErrorMsg("لطفاً یکی از ساعت‌های خالی را انتخاب کنید.");
+      setErrorMsg("لطفاً یکی از ساعت‌های آزاد را انتخاب کنید.");
       return;
     }
 
@@ -247,10 +247,10 @@ export default function AdminQuickBookModal({
             </div>
             <div>
               <h2 className="text-lg sm:text-xl font-black text-white">
-                ثبت رزرو تلفنی / حضوری
+                ثبت نوبت تلفنی یا حضوری
               </h2>
               <p className="text-xs text-neutral-400">
-                ساعت انتخابی بلافاصله در تقویم آنلاین سایت هم رزرو و مسدود می‌شود
+                این زمان بلافاصله در تقویم آنلاین هم رزرو می‌شود.
               </p>
             </div>
           </div>
@@ -300,7 +300,7 @@ export default function AdminQuickBookModal({
                   className="inline-flex items-center gap-1 text-[11px] text-neutral-400 hover:text-amber-300 transition"
                 >
                   <Search className="h-3 w-3" />
-                  <span>{showCustomerSuggestions ? "بستن لیست مشتریان" : "انتخاب از مشتریان قبلی"}</span>
+                  <span>{showCustomerSuggestions ? "بستن لیست مشتریان" : "انتخاب مشتری ثبت‌شده"}</span>
                 </button>
               )}
             </div>
@@ -346,7 +346,7 @@ export default function AdminQuickBookModal({
             {showCustomerSuggestions && matchingCustomers.length > 0 && (
               <div className="rounded-xl border border-neutral-800 bg-neutral-950 p-2 space-y-1 max-h-40 overflow-y-auto">
                 <p className="px-2 py-1 text-[10px] font-semibold text-neutral-500">
-                  مشتریان ثبت‌شده (برای تکمیل خودکار فرم کلیک کنید):
+                  مشتری ثبت‌شده (برای تکمیل خودکار اطلاعات انتخاب کنید):
                 </p>
                 {matchingCustomers.map((c) => (
                   <button
@@ -477,7 +477,7 @@ export default function AdminQuickBookModal({
               {availabilityLoading && (
                 <span className="inline-flex items-center gap-1.5 text-[11px] text-neutral-400">
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" />
-                  در حال بررسی ساعت‌های خالی...
+                  در حال بررسی ساعت‌های آزاد...
                 </span>
               )}
             </div>
@@ -486,7 +486,7 @@ export default function AdminQuickBookModal({
               <div className="flex items-center gap-2 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-xs text-red-300">
                 <Ban className="h-4 w-4 shrink-0" />
                 <span>
-                  کل این روز مسدود شده است{allDayNote ? `: ${allDayNote}` : "."}
+                  تمام ساعت‌های این روز بسته است{allDayNote ? `: ${allDayNote}` : "."}
                 </span>
               </div>
             ) : (
@@ -517,11 +517,11 @@ export default function AdminQuickBookModal({
                           <span className="text-neutral-500">پر شده</span>
                         ) : slot.isPassed ? (
                           <span className={isSelected ? "text-neutral-800" : "text-amber-400/80"}>
-                            گذشته (آزاد)
+                            گذشته
                           </span>
                         ) : (
                           <span className={isSelected ? "text-neutral-900" : "text-emerald-400"}>
-                            خالی
+                            آزاد
                           </span>
                         )}
                       </div>
@@ -537,7 +537,7 @@ export default function AdminQuickBookModal({
             <div>
               <label htmlFor="quick-note" className="mb-1 flex items-center gap-1.5 text-xs text-neutral-300">
                 <FileText className="h-3.5 w-3.5 text-neutral-400" />
-                یادداشت کوتاه (اختیاری)
+                یادداشت برای آرایشگر (اختیاری)
               </label>
               <input
                 id="quick-note"
@@ -582,7 +582,7 @@ export default function AdminQuickBookModal({
               ) : (
                 <>
                   <CheckCircle2 className="h-4 w-4" />
-                  <span>ثبت نهایی نوبت</span>
+                  <span>ثبت نوبت</span>
                 </>
               )}
             </button>

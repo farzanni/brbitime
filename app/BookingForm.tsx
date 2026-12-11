@@ -493,7 +493,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
       return;
     }
     if (nameToUse.length < 2) {
-      setFormError("لطفاً نام و نام خانوادگی (حداقل ۲ حرف) را وارد کنید.");
+      setFormError("لطفاً نام و نام خانوادگی (حداقل ۲ نویسه) را وارد کنید.");
       nameInputRef.current?.focus();
       return;
     }
@@ -574,7 +574,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                 aria-hidden="true"
               />
               <h2 className="text-sm sm:text-base font-bold text-white tracking-wide">
-                رزرو وقت آنلاین
+                رزرو آنلاین نوبت
               </h2>
             </div>
             <span className="text-xs text-neutral-300 font-mono">
@@ -641,10 +641,10 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                   className="text-sm font-bold text-white flex items-center gap-2 outline-none"
                 >
                   <Calendar className="h-4 w-4 text-white" aria-hidden="true" />
-                  <span>روز مورد نظر خود را انتخاب کنید</span>
+                  <span>روز مناسب را انتخاب کنید</span>
                 </h3>
                 <p className="text-[11px] text-neutral-400 mt-1">
-                  بازه {rollingDays[0]?.dayMonth} تا {rollingDays[6]?.dayMonth}
+                  روزهای قابل رزرو: {rollingDays[0]?.dayMonth} تا {rollingDays[6]?.dayMonth}
                 </p>
               </div>
 
@@ -809,7 +809,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                   className="text-sm font-bold text-white flex items-center gap-2 outline-none"
                 >
                   <Scissors className="h-4 w-4 text-white" aria-hidden="true" />
-                  <span>انتخاب نوع خدمت</span>
+                  <span>خدمت موردنظر را انتخاب کنید</span>
                 </h3>
                 <p className="text-[11px] text-neutral-400 mt-1">
                   نوبت برای:{" "}
@@ -990,7 +990,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                 <AlertCircle className="h-6 w-6 text-rose-300" aria-hidden="true" />
                 <div className="space-y-1">
                   <p className="text-sm font-bold text-rose-200">
-                    دریافت لیست ساعت‌های خالی ناموفق بود
+                    دریافت زمان‌های آزاد ناموفق بود
                   </p>
                   <p className="text-xs text-neutral-300">
                     لطفاً اتصال اینترنت را بررسی کرده و دوباره تلاش کنید.
@@ -1015,13 +1015,13 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                     آرایشگر در این تاریخ در سالن حضور ندارد
                   </h4>
                   <p className="mt-1 text-xs text-neutral-300">
-                    امکان رزرو نوبت برای این تاریخ وجود ندارد. لطفاً روز دیگری را انتخاب نمایید.
+                    در این تاریخ امکان رزرو ندارید. لطفاً روز دیگری انتخاب کنید.
                   </p>
                 </div>
                 {currentAvailability?.allDayNote && (
                   <div className="w-full max-w-md rounded-xl border border-white/10 bg-black/60 p-3 text-xs text-neutral-200">
                     <span className="font-bold text-amber-400 block mb-1">
-                      پیام آرایشگر:
+                      یادداشت سالن:
                     </span>
                     <span>{currentAvailability.allDayNote}</span>
                   </div>
@@ -1042,7 +1042,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                   slots.every((s) => s.isBooked || s.isPassed || s.isUnavailable) && (
                     <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3.5 text-center sm:text-right text-xs text-amber-200">
                       <span>
-                        تمامی نوبت‌های امروز به پایان رسیده یا رزرو شده‌اند.
+                        نوبت‌های امروز یا رزرو شده‌اند یا زمانشان گذشته است.
                       </span>
                       <button
                         type="button"
@@ -1128,10 +1128,10 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                 className="text-sm font-bold text-white flex items-center gap-2 outline-none"
               >
                 <User className="h-4 w-4 text-white" aria-hidden="true" />
-                <span>مشخصات و ثبت نهایی نوبت</span>
+                <span>بررسی و ثبت نوبت</span>
               </h3>
               <p className="text-[11px] text-neutral-400 mt-1">
-                اطلاعات نوبت را بررسی کنید و برای دریافت پیامک تأیید، مشخصات تماس خود را وارد کنید.
+                جزئیات نوبت را بررسی کنید و شماره همراهتان را برای دریافت پیامک تأیید وارد کنید.
               </p>
             </div>
 
@@ -1147,7 +1147,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 {/* Service */}
                 <div className="flex items-center justify-between sm:flex-col sm:items-start p-2.5 rounded-xl bg-white/[0.02] border border-white/5">
-                  <span className="text-neutral-400 text-[11px]">خدمت انتخابی:</span>
+                  <span className="text-neutral-400 text-[11px]">خدمت:</span>
                   <div className="flex items-center gap-2 mt-1">
                     <span className="font-bold text-white">{currentServiceObj.name}</span>
                     <button
@@ -1164,7 +1164,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
 
                 {/* Date */}
                 <div className="flex items-center justify-between sm:flex-col sm:items-start p-2.5 rounded-xl bg-white/[0.02] border border-white/5">
-                  <span className="text-neutral-400 text-[11px]">تاریخ نوبت:</span>
+                  <span className="text-neutral-400 text-[11px]">تاریخ:</span>
                   <div className="flex items-center gap-2 mt-1">
                     <span className="font-bold text-white">
                       {selectedDayInfo?.fullPersian || formatPersianDate(activeDate)}
@@ -1183,7 +1183,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
 
                 {/* Time */}
                 <div className="flex items-center justify-between sm:flex-col sm:items-start p-2.5 rounded-xl bg-white/[0.02] border border-white/5">
-                  <span className="text-neutral-400 text-[11px]">ساعت نوبت:</span>
+                  <span className="text-neutral-400 text-[11px]">ساعت:</span>
                   <div className="flex items-center gap-2 mt-1">
                     <span className="font-mono font-bold text-white">
                       ساعت {activeSelectedTime}
@@ -1217,7 +1217,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                   {birthdayStatus?.isBirthdayToday && isHaircutService(selectedService) && (
                     <div className="mt-1 flex items-center gap-1.5 text-xs font-bold text-purple-300">
                       <Sparkles className="h-3.5 w-3.5 text-purple-400 motion-safe:animate-pulse" aria-hidden="true" />
-                      <span>🎂 اصلاح شما در روز تولد رایگان است!</span>
+                      <span>🎂 در روز تولدتان یک اصلاح مو رایگان دارید.</span>
                     </div>
                   )}
 
@@ -1226,19 +1226,19 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                       {activeLoyalty.hasFreeHaircut ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-400/15 px-2.5 py-1 font-bold text-amber-200">
                           <Gift className="h-3.5 w-3.5" aria-hidden="true" />
-                          اصلاح رایگان در دسترس
+                          یک اصلاح رایگان در دسترس است
                         </span>
                       ) : (
                         <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-neutral-300">
                           کارت وفاداری: {toPersianDigits(String(activeLoyalty.completedHaircuts % 5))} / ۵
-                          {" "}— {activeLoyalty.haircutsUntilFree} تا اصلاح رایگان
+                          {" "}— {activeLoyalty.haircutsUntilFree} نوبت تا اصلاح رایگان
                         </span>
                       )}
                       {activeLoyalty.hasFreeHaircut &&
                         isHaircutService(selectedService) &&
                         !birthdayStatus?.isBirthdayToday && (
                           <span className="font-bold text-amber-300">
-                            این نوبت با کارت وفاداری رایگان می‌شود
+                            این نوبت با امتیاز وفاداری رایگان است
                           </span>
                         )}
                     </div>
@@ -1366,7 +1366,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
             )}
 
             <p className="text-[11px] text-neutral-400 text-center sm:text-right">
-              تأیید نوبت و یادآوری ۳۰ دقیقه پیش از آن، به شمارهٔ همراه شما پیامک می‌شود.
+              پس از ثبت نوبت، پیامک تأیید دریافت می‌کنید. یادآوری نیز ۳۰ دقیقه پیش از نوبت برایتان فرستاده می‌شود.
             </p>
 
             {/* Navigation & Submit CTA */}
@@ -1386,7 +1386,7 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                 className="flex w-full sm:flex-1 items-center justify-center rounded-2xl bg-white py-3.5 text-sm font-bold text-black shadow-[0_0_25px_rgba(255,255,255,0.2)] hover:bg-neutral-200 active:scale-[0.99] disabled:opacity-30 disabled:cursor-not-allowed transition"
               >
                 <span>
-                  {isPending ? "در حال ثبت نوبت..." : "تأیید و ثبت نهایی نوبت"}
+                  {isPending ? "در حال ثبت نوبت..." : "تأیید و ثبت نوبت"}
                 </span>
               </button>
             </div>

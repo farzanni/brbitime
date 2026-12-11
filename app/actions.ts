@@ -671,7 +671,7 @@ export async function registerCustomer(formData: FormData) {
   const birthday = parseBirthday(rawBirthday)?.normalized ?? null;
 
   if (!/^09\d{9}$/.test(phone) || name.length < 2 || name.length > 80) {
-    return { success: false, error: "شماره موبایل یا نام معتبر نیست." };
+    return { success: false, error: "نام یا شماره همراه معتبر نیست." };
   }
 
   try {
@@ -704,7 +704,7 @@ export async function registerCustomer(formData: FormData) {
     return { success: true };
   } catch (error) {
     console.error("[registerCustomer] Error:", error);
-    return { success: false, error: "خطا در ارتباط با سرور. لطفاً دوباره تلاش کنید." };
+    return { success: false, error: "ارتباط با سرور برقرار نشد. لطفاً دوباره تلاش کنید." };
   }
 }
 
@@ -880,7 +880,7 @@ export async function getCustomerPortalData(rawPhone: string): Promise<CustomerP
 export async function cancelCustomerAppointment(publicId: string, rawPhone: string) {
   const phone = cleanIranPhone(rawPhone);
   if (!PUBLIC_ID_PATTERN.test(publicId) || !/^09\d{9}$/.test(phone)) {
-    return { success: false, error: "شناسه نوبت یا شماره تماس نامعتبر است." };
+    return { success: false, error: "شناسه نوبت یا شماره همراه معتبر نیست." };
   }
 
   const sql = getSql();
@@ -898,7 +898,7 @@ export async function cancelCustomerAppointment(publicId: string, rawPhone: stri
   if (!rows || rows.length === 0) {
     return {
       success: false,
-      error: "نوبت یافت نشد یا قبلاً لغو شده است.",
+      error: "نوبت پیدا نشد یا قبلاً لغو شده است.",
     };
   }
 
@@ -953,7 +953,7 @@ export async function updateCustomerName(rawPhone: string, newName: string) {
   const phone = cleanIranPhone(rawPhone);
   const name = newName.trim();
   if (!/^09\d{9}$/.test(phone) || name.length < 2 || name.length > 80) {
-    return { success: false, error: "نام وارد شده باید بین ۲ تا ۸۰ حرف باشد." };
+    return { success: false, error: "نام باید بین ۲ تا ۸۰ نویسه باشد." };
   }
 
   try {
@@ -975,7 +975,7 @@ export async function updateCustomerName(rawPhone: string, newName: string) {
     return { success: true };
   } catch (error) {
     console.error("[updateCustomerName] Error:", error);
-    return { success: false, error: "خطا در به‌روزرسانی نام. لطفاً دوباره تلاش کنید." };
+    return { success: false, error: "به‌روزرسانی نام انجام نشد. لطفاً دوباره تلاش کنید." };
   }
 }
 
@@ -1087,7 +1087,7 @@ export async function sendAdminTestSms(formData: FormData) {
 
   if (!/^09\d{9}$/.test(targetPhone)) {
     redirect(
-      `/admin?tab=sms&test_error=${encodeURIComponent("شماره موبایل تست معتبر نیست (باید با ۰۹ شروع شود و ۱۱ رقم باشد).")}`
+      `/admin?tab=sms&test_error=${encodeURIComponent("شماره آزمایشی معتبر نیست؛ باید با ۰۹ شروع شود و ۱۱ رقم داشته باشد.")}`
     );
   }
 
@@ -1127,7 +1127,7 @@ export interface AdminAppointmentResult {
 /** Admin: Create a custom phone or walk-in reservation from the barber desk */
 export async function createAdminAppointment(formData: FormData): Promise<AdminAppointmentResult> {
   if (!(await isAdmin())) {
-    return { ok: false, error: "نشست مدیریت منقضی شده است. لطفاً دوباره وارد شوید." };
+    return { ok: false, error: "نشست مدیریت پایان یافته است. لطفاً دوباره وارد شوید." };
   }
 
   const service = String(formData.get("service") ?? "").trim();
@@ -1147,7 +1147,7 @@ export async function createAdminAppointment(formData: FormData): Promise<AdminA
     return { ok: false, error: "ساعت انتخاب‌شده معتبر نیست." };
   }
   if (isHaircut && !time.endsWith(":۰۰")) {
-    return { ok: false, error: "برای اصلاح مو فقط ساعت‌های رُند قابل انتخاب هستند." };
+    return { ok: false, error: "برای اصلاح مو، فقط ساعت‌های کامل قابل انتخاب‌اند." };
   }
   if (!isHaircut && !OTHER_SLOT_MINUTES.some((m) => time.endsWith(m))) {
     return { ok: false, error: "ساعت انتخاب‌شده برای این خدمت معتبر نیست." };
@@ -1156,11 +1156,11 @@ export async function createAdminAppointment(formData: FormData): Promise<AdminA
   const today = iranToday();
   const maxDate = getIranDateTime(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000)).date;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today || date > maxDate) {
-    return { ok: false, error: "تاریخ انتخابی باید از امروز تا ۹۰ روز آینده باشد." };
+    return { ok: false, error: "تاریخ باید از امروز تا ۹۰ روز آینده باشد." };
   }
 
   if (name.length < 2 || name.length > 80) {
-    return { ok: false, error: "نام مشتری باید بین ۲ تا ۸۰ حرف باشد." };
+    return { ok: false, error: "نام مشتری باید بین ۲ تا ۸۰ نویسه باشد." };
   }
 
   if (!/^09\d{9}$/.test(phone)) {
@@ -1255,7 +1255,7 @@ export async function createAdminAppointment(formData: FormData): Promise<AdminA
       return { ok: false, error: "این ساعت هم‌اکنون توسط مشتری دیگری رزرو شد." };
     }
     console.error("[createAdminAppointment] Insert error:", error);
-    return { ok: false, error: "خطا در ثبت نوبت. لطفاً دوباره تلاش کنید." };
+    return { ok: false, error: "ثبت نوبت انجام نشد. لطفاً دوباره تلاش کنید." };
   }
 
   if (bookingLoyalty.redeemLoyaltyCredit) {

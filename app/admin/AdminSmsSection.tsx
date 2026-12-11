@@ -179,28 +179,28 @@ export default function AdminSmsSection({
   > = useMemo(
     () => ({
       all: {
-        label: "همه مشتریان",
+        label: "همه مشتری‌ها",
         count: enrichedCustomers.length,
         icon: "🌟",
-        desc: "تمام مشتریان موجود در بانک اطلاعات",
+        desc: "همه مشتری‌های ثبت‌شده",
       },
       loyal: {
         label: "مشتریان وفادار (۳+)",
         count: enrichedCustomers.filter((c) => c.total_visits >= 3).length,
         icon: "💎",
-        desc: "مشتریان با حداقل ۳ مراجعه",
+        desc: "مشتری‌هایی با دست‌کم ۳ مراجعه",
       },
       super_vip: {
-        label: "سوپر VIP (۵+)",
+        label: "مشتری‌های با ۵ مراجعه یا بیشتر",
         count: enrichedCustomers.filter((c) => c.total_visits >= 5).length,
         icon: "👑",
-        desc: "مشتریان طلایی با ۵ بار و بیشتر مراجعه",
+        desc: "مشتری‌هایی با دست‌کم ۵ مراجعه",
       },
       new: {
         label: "مشتریان جدید (۱ بار)",
         count: enrichedCustomers.filter((c) => c.total_visits === 1).length,
         icon: "🆕",
-        desc: "مشتریانی که فقط یک‌بار نوبت گرفته‌اند",
+        desc: "مشتری‌هایی با یک مراجعه",
       },
       inactive_30: {
         label: "غایب > ۳۰ روز",
@@ -208,7 +208,7 @@ export default function AdminSmsSection({
           (c) => c.days_since_last_visit !== null && c.days_since_last_visit >= 30
         ).length,
         icon: "⏳",
-        desc: "مشتریانی که بیش از ۱ ماه مراجعه نکرده‌اند",
+        desc: "مشتری‌هایی که بیش از یک ماه از آخرین مراجعه‌شان گذشته است",
       },
       inactive_60: {
         label: "غایب > ۶۰ روز",
@@ -216,37 +216,37 @@ export default function AdminSmsSection({
           (c) => c.days_since_last_visit !== null && c.days_since_last_visit >= 60
         ).length,
         icon: "🍂",
-        desc: "مشتریانی که بیش از ۲ ماه مراجعه نکرده‌اند",
+        desc: "مشتری‌هایی که بیش از دو ماه از آخرین مراجعه‌شان گذشته است",
       },
       has_upcoming: {
         label: "دارای نوبت پیش‌رو",
         count: enrichedCustomers.filter((c) => c.upcoming_appointment !== null).length,
         icon: "📅",
-        desc: "دارای نوبت رزرو شده فعال در آینده",
+        desc: "دارای نوبت فعال در آینده",
       },
       no_upcoming: {
         label: "بدون نوبت فعال",
         count: enrichedCustomers.filter((c) => c.upcoming_appointment === null).length,
         icon: "📭",
-        desc: "در حال حاضر هیچ نوبتی ندارند",
+        desc: "در حال حاضر نوبت فعالی ندارند",
       },
       birthday_month: {
         label: "متولدین این ماه",
         count: enrichedCustomers.filter((c) => c.bStatus?.isBirthdayMonth).length,
         icon: "🎂",
-        desc: "متولدین ماه جاری شمسی",
+        desc: "متولدین ماه جاری",
       },
       birthday_today: {
         label: "تولد امروز",
         count: enrichedCustomers.filter((c) => c.bStatus?.isBirthdayToday).length,
         icon: "🎂",
-        desc: "متولدین امروز که مشمول هدیهٔ اصلاح رایگان هستند",
+        desc: "متولدین امروز که واجد هدیه اصلاح رایگان‌اند",
       },
       has_notes: {
         label: "دارای یادداشت آرایشگر",
         count: enrichedCustomers.filter((c) => c.notes && c.notes.trim().length > 0).length,
         icon: "📝",
-        desc: "مشتریانی با پرونده و یادداشت مدل مو",
+        desc: "مشتری‌هایی که یادداشت آرایشگر دارند",
       },
     }),
     [enrichedCustomers]
@@ -408,11 +408,11 @@ export default function AdminSmsSection({
             <h2 className="text-xl font-black text-white">ارسال پیامک با الگوهای تأییدشده کاوه‌نگار</h2>
             <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
               <Lock className="h-3 w-3" />
-              فقط الگوهای فعال و تأییدشده (بدون نیاز به خرید خط)
+              ارسال با الگوهای فعال و تأییدشده کاوه‌نگار
             </span>
           </div>
           <p className="mt-1 text-xs text-neutral-400">
-            تنها الگوهای تأییدشده در پنل کاوه‌نگار نمایش داده می‌شوند و پیامک‌ها از طریق سرویس اعتبارسنجی (با عبور از بلک‌لیست مخابرات) ارسال می‌شوند.
+            در این بخش، الگوهایی نمایش داده می‌شوند که در پنل کاوه‌نگار فعال و تأیید شده‌اند. ارسال از طریق سرویس اعتبارسنجی کاوه‌نگار انجام می‌شود.
           </p>
         </div>
 
@@ -431,7 +431,7 @@ export default function AdminSmsSection({
         <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs text-emerald-300 shadow-lg shadow-emerald-500/5">
           <CheckCircle className="h-5 w-5 shrink-0 text-emerald-400" />
           <div className="space-y-0.5">
-            <p className="font-bold text-sm">پیامک‌ها با موفقیت از طریق الگوی کاوه‌نگار ارسال شدند!</p>
+            <p className="font-bold text-sm">پیامک‌ها با الگوی کاوه‌نگار ارسال شدند.</p>
             <p className="text-emerald-400/80">
               ارسال موفق به {toPersianDigits(sentCount)} نفر
               {failedCount && Number(failedCount) > 0 && ` (ناموفق: ${toPersianDigits(failedCount)} نفر)`}
@@ -559,7 +559,7 @@ export default function AdminSmsSection({
                   <div className="rounded-xl border border-neutral-800/90 bg-neutral-900/80 p-3 space-y-1.5">
                     <span className="flex items-center gap-1 text-[10px] font-semibold text-amber-300/90">
                       <Eye className="h-3 w-3" />
-                      پیش‌نمایش دقیق پیامک ارسالی:
+                      پیش‌نمایش پیامک:
                     </span>
                     <p className="text-xs leading-relaxed text-neutral-200 whitespace-pre-line">
                       {cardPreview}
@@ -667,7 +667,7 @@ export default function AdminSmsSection({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="جستجو نام، شماره موبایل یا یادداشت..."
+              placeholder="جست‌وجوی نام، شماره همراه یا یادداشت..."
               className="w-full rounded-xl border border-neutral-800 bg-neutral-950 py-2.5 pl-8 pr-9 text-xs text-white placeholder-neutral-500 outline-none focus:border-amber-400"
             />
             {searchQuery && (
@@ -687,10 +687,10 @@ export default function AdminSmsSection({
             onChange={(e) => setServiceFilter(e.target.value)}
             className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2.5 text-xs text-neutral-300 outline-none focus:border-amber-400"
           >
-            <option value="all">تمام خدمات رزرو شده</option>
+            <option value="all">همه خدمت‌ها</option>
             {SERVICES.map((s) => (
               <option key={s.id} value={s.id}>
-                فقط مشتریان: {s.name}
+                فقط مشتریان این خدمت: {s.name}
               </option>
             ))}
           </select>
@@ -700,11 +700,11 @@ export default function AdminSmsSection({
             onChange={(e) => setMinVisits(Number(e.target.value))}
             className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2.5 text-xs text-neutral-300 outline-none focus:border-amber-400"
           >
-            <option value={0}>تمام تعداد مراجعات (همه)</option>
-            <option value={2}>حداقل ۲ مراجعه به بالا</option>
-            <option value={3}>حداقل ۳ مراجعه به بالا (وفادار)</option>
-            <option value={5}>حداقل ۵ مراجعه به بالا (VIP)</option>
-            <option value={10}>حداقل ۱۰ مراجعه (مشتریان طلایی)</option>
+            <option value={0}>هر تعداد مراجعه</option>
+            <option value={2}>۲ مراجعه یا بیشتر</option>
+            <option value={3}>۳ مراجعه یا بیشتر (مشتری وفادار)</option>
+            <option value={5}>۵ مراجعه یا بیشتر</option>
+            <option value={10}>۱۰ مراجعه یا بیشتر</option>
           </select>
         </div>
 
@@ -742,7 +742,7 @@ export default function AdminSmsSection({
         <div className="max-h-72 overflow-y-auto rounded-2xl border border-neutral-800 bg-neutral-950">
           {filteredCustomers.length === 0 ? (
             <div className="p-8 text-center text-xs text-neutral-500">
-              هیچ مشتری با فیلترهای انتخابی یافت نشد.
+              مشتری‌ای با این فیلترها پیدا نشد.
             </div>
           ) : (
             <div className="divide-y divide-neutral-900">
@@ -780,7 +780,7 @@ export default function AdminSmsSection({
                           <span className="font-bold text-white">{c.name || "مشتری بدون نام"}</span>
                           {c.total_visits >= 5 ? (
                             <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
-                              VIP
+                              مشتری ویژه
                             </span>
                           ) : c.total_visits === 1 ? (
                             <span className="rounded bg-blue-500/20 px-1.5 py-0.5 text-[10px] text-blue-300">
@@ -851,7 +851,7 @@ export default function AdminSmsSection({
 
           <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300">
             <CheckCircle className="h-3.5 w-3.5" />
-            ارسال مستقیم با سرویس اعتبارسنجی کاوه‌نگار
+            ارسال از طریق سرویس اعتبارسنجی کاوه‌نگار
           </span>
         </div>
 
@@ -907,7 +907,7 @@ export default function AdminSmsSection({
                   متن تأییدشده الگو (غیرقابل تغییر دستی):
                 </span>
                 <span className="text-[11px] text-neutral-500">
-                  برای تغییر متن، الگوی دیگری را در مرحله ۱ انتخاب کنید
+                  برای تغییر متن، الگوی دیگری از مرحله ۱ انتخاب کنید.
                 </span>
               </div>
               <div className="rounded-2xl border border-neutral-800 bg-neutral-950 p-4 text-sm leading-relaxed text-neutral-100 whitespace-pre-line select-all">
@@ -1010,7 +1010,7 @@ export default function AdminSmsSection({
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-1.5 text-xs font-semibold text-neutral-300">
                 <Smartphone className="h-4 w-4 text-amber-400" />
-                <span>پیش‌نمایش زنده در گوشی مشتری:</span>
+                <span>پیش‌نمایش پیام روی گوشی مشتری:</span>
               </label>
 
               {finalRecipients.length > 1 && (
@@ -1080,12 +1080,12 @@ export default function AdminSmsSection({
           </div>
 
           <p className="text-xs text-neutral-300 leading-relaxed">
-            آیا از ارسال الگوی{" "}
+            آیا می‌خواهید الگوی{" "}
             <strong className="text-amber-300">«{selectedTemplate.title}»</strong> به{" "}
             <strong className="text-amber-400 font-bold">
               {toPersianDigits(String(finalRecipients.length))} نفر
             </strong>{" "}
-            از مشتریان مطمئن هستید؟
+            از مشتریان ارسال شود؟
           </p>
 
           <div className="space-y-2 rounded-2xl border border-neutral-800 bg-neutral-950 p-4 text-xs font-mono">

@@ -69,7 +69,7 @@ export default function AnalyticsView({
         {/* Revenue */}
         <div className="rounded-3xl border border-neutral-800 bg-neutral-900/60 p-5 backdrop-blur-md transition hover:border-neutral-700">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-neutral-400">فروش کل تخمینی</span>
+            <span className="text-xs font-medium text-neutral-400">مجموع فروش تخمینی</span>
             <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
               <TrendingUp className="h-4 w-4" />
             </div>
@@ -77,7 +77,7 @@ export default function AnalyticsView({
           <div className="mt-4">
             <div className="text-2xl font-black text-white">{kpi.formattedRevenue}</div>
             <p className="mt-1 text-[11px] text-neutral-500">
-              بر اساس {toPersianDigits(String(kpi.bookedAppointments))} نوبت رزرو شده موفق
+              بر پایه {toPersianDigits(String(kpi.bookedAppointments))} نوبت ثبت‌شده
             </p>
           </div>
         </div>
@@ -110,7 +110,7 @@ export default function AnalyticsView({
         {/* Conversion Rate */}
         <div className="rounded-3xl border border-neutral-800 bg-neutral-900/60 p-5 backdrop-blur-md transition hover:border-neutral-700">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-neutral-400">نرخ تبدیل رزرو آنلاین</span>
+            <span className="text-xs font-medium text-neutral-400">نرخ تبدیل بازدید به رزرو</span>
             <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
               <CheckCircle className="h-4 w-4" />
             </div>
@@ -120,7 +120,7 @@ export default function AnalyticsView({
               {toPersianDigits(String(kpi.overallConversionRate))}٪
             </div>
             <p className="mt-1 text-[11px] text-neutral-500">
-              از {toPersianDigits(String(kpi.pageViews))} بازدید منحصر‌به‌فرد
+              از {toPersianDigits(String(kpi.pageViews))} بازدید یکتا
             </p>
           </div>
         </div>
@@ -150,10 +150,10 @@ export default function AnalyticsView({
           <div>
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               <Zap className="h-4 w-4 text-amber-400" />
-              قیف تبدیل رزرو آنلاین (Booking Conversion Funnel)
+              مراحل تبدیل بازدید به رزرو
             </h3>
             <p className="mt-1 text-xs text-neutral-400">
-              مسیر حرکت کاربران از لحظه ورود به سایت تا ثبت قطعی نوبت
+              مراحل کاربر از ورود به سایت تا ثبت نوبت
             </p>
           </div>
         </div>
@@ -212,7 +212,7 @@ export default function AnalyticsView({
           <div>
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               <Scissors className="h-4 w-4 text-amber-400" />
-              محبوب‌ترین خدمات و سهم درآمد
+              خدمات پررزرو و سهم درآمد
             </h3>
             <p className="mt-1 text-xs text-neutral-400">
               تعداد رزروها و میزان درآمدزایی هر خدمت
@@ -270,7 +270,7 @@ export default function AnalyticsView({
                 شلوغ‌ترین روزهای هفته
               </h3>
               <p className="mt-1 text-xs text-neutral-400">
-                توزیع نوبت‌های رزرو شده در روزهای شنبه تا جمعه
+                تعداد نوبت‌های ثبت‌شده در روزهای هفته
               </p>
             </div>
           </div>
@@ -313,7 +313,7 @@ export default function AnalyticsView({
                 ساعات پرتقاضای سالن
               </h3>
               <p className="mt-1 text-xs text-neutral-400">
-                تقاضای رزرو در شیفت‌های صبح و عصر
+                توزیع نوبت‌ها در ساعت‌های کاری
               </p>
             </div>
           </div>
@@ -351,10 +351,10 @@ export default function AnalyticsView({
             <div>
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <Share2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-                کانال‌های جذب مشتری (Traffic Sources)
+                منابع بازدید سایت
               </h3>
               <p className="mt-1 text-xs text-neutral-400">
-                مشتریان از چه طریقی با سایت شما آشنا شده و رزرو کرده‌اند
+                بازدیدکنندگان از چه کانال‌هایی وارد سایت شده‌اند
               </p>
             </div>
           </div>
@@ -397,10 +397,10 @@ export default function AnalyticsView({
             <div>
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <Users className="h-4 w-4 text-purple-400" />
-                مشتریان وفادار برتر (Top VIPs)
+                مشتری‌های پرتکرار
               </h3>
               <p className="mt-1 text-xs text-neutral-400">
-                مشتریانی که بیشترین تعداد مراجعه به سالن را داشته‌اند
+                مشتری‌هایی که بیشترین تعداد مراجعه را داشته‌اند
               </p>
             </div>
           </div>
@@ -451,10 +451,10 @@ export default function AnalyticsView({
           <div>
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               <Eye className="h-4 w-4 text-amber-400" />
-              رویدادهای زنده و اخیر سایت (Live Activity Stream)
+              فعالیت‌های اخیر سایت
             </h3>
             <p className="mt-1 text-xs text-neutral-400">
-              آخرین تعاملات ثبت‌شده در وب‌سایت، به تفکیک زمان و دستگاه
+              آخرین رویدادهای ثبت‌شده در سایت، همراه با زمان و نوع دستگاه
             </p>
           </div>
         </div>
