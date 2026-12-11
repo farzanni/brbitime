@@ -264,7 +264,7 @@ export function resolveGalleryItems(
 
 export const DEFAULT_SHOP: ShopConfig = {
   name: "مو کات",
-  tagline: "نوبت اصلاح مو و ریش را آنلاین رزرو کنید",
+  tagline: "مجموعه سالن تخصصی موکات",
   phone: "09103785097",
   instagram: "muucut.ir",
   address: "خیابان احمدپور، قبل از مینمندی نیا",
