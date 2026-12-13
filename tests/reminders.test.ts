@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import {
   getAppointmentTimestampMs,
   evaluateAppointmentReminder,
@@ -145,21 +145,10 @@ describe("Appointment Reminder Logic", () => {
 });
 
 describe("Reminder cron configuration", () => {
-  it("runs the reminder route every 15 minutes (the Hobby-compatible minimum)", () => {
-    const config = JSON.parse(
-      readFileSync(new URL("../vercel.json", import.meta.url), "utf8")
-    ) as {
-      crons?: unknown;
-      schedules?: Record<string, { schedule: string; path: string; requestMethod: string }>;
-    };
-
-    // Hobby Cron Jobs run at most once per day; Vercel Schedules allow every 15
-    // minutes with a 15-minute jitter window. That is the finest Hobby-native cadence.
-    expect(config.crons).toBeUndefined();
-    expect(config.schedules?.reminders).toEqual({
-      schedule: "*/15 * * * *",
-      path: "/api/cron/reminders",
-      requestMethod: "GET",
-    });
+  it("does not leave competing GitHub or Vercel timers enabled", () => {
+    const config = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+    expect(config.schedules?.reminders).toBeUndefined();
+    expect(config.crons?.some((cron: { path: string }) => cron.path === "/api/cron/reminders") ?? false).toBe(false);
+    expect(existsSync(new URL("../.github/workflows/reminders.yml", import.meta.url))).toBe(false);
   });
 });
