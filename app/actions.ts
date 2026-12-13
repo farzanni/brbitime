@@ -979,6 +979,41 @@ export async function updateCustomerName(rawPhone: string, newName: string) {
   }
 }
 
+/** Add a birthday to a customer profile that does not have one yet. */
+export async function addCustomerBirthday(rawPhone: string, rawBirthday: string) {
+  const phone = cleanIranPhone(rawPhone);
+  const birthday = parseBirthday(rawBirthday)?.normalized ?? null;
+  if (!/^09\d{9}$/.test(phone) || !birthday) {
+    return { success: false, error: "تاریخ تولد یا شماره همراه معتبر نیست." };
+  }
+
+  try {
+    const sql = getSql();
+    const rows = await sql`
+      UPDATE customers
+      SET birthday = ${birthday}, updated_at = NOW()
+      WHERE phone = ${phone} AND birthday IS NULL
+      RETURNING phone
+    `;
+
+    if (rows.length === 0) {
+      return { success: false, error: "تاریخ تولد ثبت نشد؛ ممکن است قبلاً ثبت شده باشد." };
+    }
+
+    await sql`
+      UPDATE appointments
+      SET customer_birthday = ${birthday}
+      WHERE phone = ${phone} AND customer_birthday IS NULL
+    `;
+    revalidatePath("/admin");
+    revalidatePath("/my");
+    return { success: true, birthday };
+  } catch (error) {
+    console.error("[addCustomerBirthday] Error:", error);
+    return { success: false, error: "ثبت تاریخ تولد انجام نشد. لطفاً دوباره تلاش کنید." };
+  }
+}
+
 /** Admin: Trigger appointment reminders check immediately */
 export async function triggerManualReminders() {
   if (!(await isAdmin())) {

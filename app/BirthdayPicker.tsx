@@ -14,12 +14,14 @@ interface BirthdayPickerProps {
   value?: string;
   onChange: (normalizedValue: string) => void;
   className?: string;
+  idPrefix?: string;
 }
 
 export default function BirthdayPicker({
   value,
   onChange,
   className = "",
+  idPrefix = "birthday",
 }: BirthdayPickerProps) {
   const initial = parseBirthday(value);
 
@@ -94,11 +96,11 @@ export default function BirthdayPicker({
       <div className="grid grid-cols-3 gap-2">
         {/* 1. Day Selector */}
         <div>
-          <label htmlFor="birthday-day-select" className="block text-[10px] text-neutral-400 mb-1 font-medium">
+          <label htmlFor={`${idPrefix}-day-select`} className="block text-[10px] text-neutral-400 mb-1 font-medium">
             روز تولد
           </label>
           <select
-            id="birthday-day-select"
+            id={`${idPrefix}-day-select`}
             value={day}
             onChange={(e) => handleDayChange(e.target.value ? Number(e.target.value) : "")}
             className="w-full appearance-none rounded-xl border border-white/15 bg-[#0c0c0c] px-3 py-2.5 text-center text-xs font-bold text-white shadow-inner focus:border-white/40 focus:bg-white/[0.08] focus:outline-none transition cursor-pointer"
@@ -116,11 +118,11 @@ export default function BirthdayPicker({
 
         {/* 2. Month Selector */}
         <div>
-          <label htmlFor="birthday-month-select" className="block text-[10px] text-neutral-400 mb-1 font-medium">
+          <label htmlFor={`${idPrefix}-month-select`} className="block text-[10px] text-neutral-400 mb-1 font-medium">
             ماه تولد
           </label>
           <select
-            id="birthday-month-select"
+            id={`${idPrefix}-month-select`}
             value={month}
             onChange={(e) => handleMonthChange(e.target.value ? Number(e.target.value) : "")}
             className="w-full appearance-none rounded-xl border border-white/15 bg-[#0c0c0c] px-3 py-2.5 text-center text-xs font-bold text-white shadow-inner focus:border-white/40 focus:bg-white/[0.08] focus:outline-none transition cursor-pointer"
@@ -138,11 +140,11 @@ export default function BirthdayPicker({
 
         {/* 3. Year Selector (Optional) */}
         <div>
-          <label htmlFor="birthday-year-select" className="block text-[10px] text-neutral-400 mb-1 font-medium">
+          <label htmlFor={`${idPrefix}-year-select`} className="block text-[10px] text-neutral-400 mb-1 font-medium">
             سال <span className="text-[9px] text-neutral-400">(اختیاری)</span>
           </label>
           <select
-            id="birthday-year-select"
+            id={`${idPrefix}-year-select`}
             value={year}
             onChange={(e) => handleYearChange(e.target.value ? Number(e.target.value) : "")}
             className="w-full appearance-none rounded-xl border border-white/15 bg-[#0c0c0c] px-3 py-2.5 text-center text-xs font-bold text-white shadow-inner focus:border-white/40 focus:bg-white/[0.08] focus:outline-none transition cursor-pointer"

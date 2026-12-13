@@ -47,6 +47,7 @@ import AdminSmsSection from "./AdminSmsSection";
 import { ensureLoyaltyInfrastructure } from "@/lib/loyalty";
 import AdminDeskPanel, { type DeskAppointment } from "./AdminDeskPanel";
 import AdminGallerySection from "./AdminGallerySection";
+import CustomerBirthdayEditor from "../CustomerBirthdayEditor";
 import { getBusinessAnalytics, type TimeRange } from "@/lib/analytics";
 import { getUnavailableTimes } from "@/lib/unavailable";
 
@@ -492,6 +493,10 @@ export default async function AdminPage({
                         </div>
                       );
                     })()}
+
+                    {!c.birthday && (
+                      <CustomerBirthdayEditor phone={c.phone} idPrefix={`admin-birthday-${c.id}`} />
+                    )}
 
                     {/* Barber Notes Form */}
                     <form action={updateCustomerNote} className="space-y-2 border-t border-neutral-800/80 pt-3">

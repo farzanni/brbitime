@@ -48,6 +48,7 @@ import {
 } from "@/lib/booking";
 import { safeExternalHref } from "@/lib/shop";
 import { trackClientEvent } from "@/lib/analytics-client";
+import CustomerBirthdayEditor from "../CustomerBirthdayEditor";
 
 export default function CustomerPortalClient({
   shopName,
@@ -456,6 +457,20 @@ export default function CustomerPortalClient({
                       </div>
                     );
                   })()}
+
+                  {data?.customer && !data.customer.birthday && (
+                    <CustomerBirthdayEditor
+                      phone={phone}
+                      idPrefix="portal-birthday"
+                      onSaved={(birthday) => {
+                        if (!data?.customer) return;
+                        setData({
+                          ...data,
+                          customer: { ...data.customer, birthday },
+                        });
+                      }}
+                    />
+                  )}
 
                   <button
                     type="button"
