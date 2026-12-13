@@ -49,7 +49,7 @@ export default function GlassyHeader({
 
         {/* Left side: Quick actions */}
         <nav aria-label="دسترسی‌های سریع" className="flex items-center gap-2.5 sm:gap-3">
-          <Link
+          <Link prefetch={false}
             href="/gallery"
             className="hidden lg:inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-300 hover:text-white transition"
             aria-label="گالری مدل مو"
@@ -59,7 +59,7 @@ export default function GlassyHeader({
             گالری مدل مو
           </Link>
 
-          <Link
+          <Link prefetch={false}
             href="/my"
             className="flex h-11 items-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-3.5 sm:px-4 text-sm font-semibold text-white shadow-sm backdrop-blur-md hover:border-white/35 hover:bg-white/15 active:scale-95 transition"
             aria-label="نوبت‌های من"

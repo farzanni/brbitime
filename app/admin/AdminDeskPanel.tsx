@@ -140,14 +140,20 @@ export default function AdminDeskPanel({
       setIranNow(getIranDateTime());
     }, 15_000);
 
-    const syncTimer = window.setInterval(() => {
+    let lastSync = Date.now();
+    const sync = () => {
+      if (document.hidden || Date.now() - lastSync < 44000) return;
+      lastSync = Date.now();
       startRefresh(() => {
         router.refresh();
       });
-    }, 45_000);
+    };
+    const syncTimer = window.setInterval(sync, 45_000);
+    document.addEventListener("visibilitychange", sync);
 
     return () => {
       window.clearInterval(clockTimer);
+      document.removeEventListener("visibilitychange", sync);
       window.clearInterval(syncTimer);
     };
   }, [router]);

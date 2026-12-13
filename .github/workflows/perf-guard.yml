@@ -1,14 +1,6 @@
 name: perf-guard
 
-# Guards the regressions that actually cost brbitime's users: the homepage
-# slipping back to dynamic rendering, functions drifting out of fra1, and
-# /api/availability going back to no-store. See PERF.md for the measurements
-# behind each assertion.
-#
-# Note on the TTFB budget: the number that justified this work was measured from
-# Iran. A CI runner sits next to Vercel's edge and will pass any budget, so the
-# budget is relaxed here (PERF_TTFB_BUDGET_MS) and the cache/region assertions
-# carry the signal. Real-network TTFB is a manual, Iran-side measurement.
+# Verify prerendering and fresh booking data after deployment.
 
 on:
   push:
@@ -29,7 +21,7 @@ jobs:
         with:
           node-version: "24"
 
-      # On a push, Vercel's own deploy is still running when this job starts, so
+      # On a push, the Netlify deploy is still running when this job starts, so
       # retry rather than asserting against the previous deployment.
       - name: Check production
         env:
@@ -37,7 +29,7 @@ jobs:
         run: |
           for attempt in 1 2 3 4 5; do
             echo "::group::attempt $attempt"
-            if node scripts/perf-guard.mjs https://muucut.ir; then
+            if node scripts/perf-guard.mjs https://moocutt.ir; then
               echo "::endgroup::"
               exit 0
             fi

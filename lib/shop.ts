@@ -279,7 +279,7 @@ export const DEFAULT_SHOP: ShopConfig = {
 
 export const SHOP = DEFAULT_SHOP;
 
-const DEFAULT_CANONICAL_URL = "https://muucut.ir";
+const DEFAULT_CANONICAL_URL = "https://moocutt.ir";
 
 /**
  * Resolves the canonical public origin URL for metadata, sitemaps, and robots.txt.

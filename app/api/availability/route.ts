@@ -3,14 +3,7 @@ import { iranToday } from "@/lib/booking";
 
 export const dynamic = "force-dynamic";
 
-/**
- * Staleness budget: 10s fresh, then served stale for up to 60s while the edge
- * revalidates in the background. A slot booked inside that window still fails
- * loudly — the `appointments_slot_unique` index rejects the duplicate and the
- * server action redirects to /?error=slot-taken — so the trade-off is a rare
- * retry instead of a cross-continent round trip on every date tap.
- */
-const AVAILABILITY_CACHE = "public, s-maxage=10, stale-while-revalidate=60";
+const AVAILABILITY_CACHE = "private, no-store, max-age=0";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -38,7 +31,7 @@ export async function GET(request: Request) {
         SELECT time, note
         FROM unavailable_times
         WHERE date = ${date}
-      `.catch(() => []),
+      `,
     ]);
 
     const unavailable = unavailableRows.map((row) => ({

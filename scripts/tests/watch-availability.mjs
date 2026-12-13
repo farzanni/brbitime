@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { setImmediate } from "node:timers/promises";
+import { watchAvailability } from "../../lib/watch-availability.ts";
+
+test("visible picker refreshes, discards late results and stops on exit", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  globalThis.document = new EventTarget();
+  const requests = [];
+  const updates = [];
+  t.mock.method(globalThis, "fetch", (url, options) => new Promise(resolve => {
+    requests.push({ url, options, finish: () => resolve(Response.json({ appointments: [], unavailable: [] })) });
+  }));
+  const stop = watchAvailability("2026-12-16", data => updates.push(data), () => updates.push("hidden"));
+  t.after(() => { stop(); delete globalThis.document; });
+  assert.equal(requests[0].options.cache, "no-store");
+  assert.equal(requests[0].url, "/api/availability?date=2026-12-16");
+  requests[0].finish();
+  await setImmediate();
+  t.mock.timers.tick(9999);
+  assert.equal(requests.length, 1);
+  t.mock.timers.tick(1);
+  assert.equal(requests.length, 2);
+  document.hidden = true;
+  document.dispatchEvent(new Event("visibilitychange"));
+  assert.ok(requests[1].options.signal.aborted);
+  t.mock.timers.tick(60000);
+  assert.equal(requests.length, 2);
+  document.hidden = false;
+  document.dispatchEvent(new Event("visibilitychange"));
+  assert.equal(requests.length, 3);
+  requests[1].finish();
+  await setImmediate();
+  assert.equal(updates.at(-1), "hidden");
+  stop();
+  assert.ok(requests[2].options.signal.aborted);
+  document.dispatchEvent(new Event("visibilitychange"));
+  t.mock.timers.tick(60000);
+  assert.equal(requests.length, 3);
+});

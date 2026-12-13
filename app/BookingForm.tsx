@@ -59,6 +59,8 @@ import BirthdayPicker from "./BirthdayPicker";
 import { trackClientEvent } from "@/lib/analytics-client";
 import type { LoyaltyStatus } from "@/lib/loyalty";
 
+import { watchAvailability } from "@/lib/watch-availability";
+
 type Step = 1 | 2 | 3 | 4;
 
 interface AvailabilityEntry {
@@ -247,106 +249,32 @@ export default function BookingForm({ minDate }: { minDate: string }) {
 
   const hasSavedProfile = Boolean(profile.name && profile.phone);
 
+  const [snapshot, setSnapshot] = useState<(AvailabilityEntry & { date: string }) | null>(null);
+  const [retry, setRetry] = useState(0);
+
   const goToStep = (nextStep: Step) => {
     setFormError("");
+    if (nextStep === 3) setSnapshot(null);
     setStep(nextStep);
     window.requestAnimationFrame(() => {
       stepHeadingRef.current?.focus({ preventScroll: true });
     });
   };
 
-  // Availability cache & fetching
-  const [availabilityByDate, setAvailabilityByDate] = useState<
-    Record<string, AvailabilityEntry>
-  >({});
-  const inFlightPrefetch = useRef<Record<string, Promise<AvailabilityEntry | null> | undefined>>({});
-
-  const fetchAvailabilityEntry = async (
-    targetDate: string,
-    signal?: AbortSignal
-  ): Promise<AvailabilityEntry | null> => {
-    const existingInFlight = inFlightPrefetch.current[targetDate];
-    if (existingInFlight) {
-      return existingInFlight;
-    }
-
-    const task = (async (): Promise<AvailabilityEntry | null> => {
-      try {
-        const response = await fetch(
-          `/api/availability?date=${encodeURIComponent(targetDate)}`,
-          { signal }
-        );
-        if (!response.ok) {
-          return {
-            status: "error",
-            appointments: [],
-            unavailable: [],
-            isAllDayUnavailable: false,
-            allDayNote: null,
-          };
-        }
-        const data = await response.json();
-        return {
-          status: "ready",
-          appointments: data.appointments || [],
-          unavailable: data.unavailable || [],
-          isAllDayUnavailable: Boolean(data.isAllDayUnavailable),
-          allDayNote: data.allDayNote || null,
-        };
-      } catch (error) {
-        if ((error as Error).name === "AbortError") return null;
-        return {
-          status: "error",
-          appointments: [],
-          unavailable: [],
-          isAllDayUnavailable: false,
-          allDayNote: null,
-        };
-      } finally {
-        delete inFlightPrefetch.current[targetDate];
-      }
-    })();
-
-    inFlightPrefetch.current[targetDate] = task;
-    return task;
-  };
-
-  const prefetchAvailability = (targetDate: string) => {
-    if (!targetDate || availabilityByDate[targetDate] || inFlightPrefetch.current[targetDate]) {
-      return;
-    }
-    void fetchAvailabilityEntry(targetDate).then((entry) => {
-      if (!entry || entry.status === "error") return;
-      setAvailabilityByDate((prev) =>
-        prev[targetDate] ? prev : { ...prev, [targetDate]: entry }
-      );
-    });
-  };
-
-  const currentAvailability = availabilityByDate[activeDate];
+  // Keep the selected time for confirmation, but always reload on picker entry.
+  const currentAvailability = snapshot?.date === activeDate ? snapshot : null;
   const isLoadingAvailability = !currentAvailability;
   const hasAvailabilityError = currentAvailability?.status === "error";
 
-  // Fetch availability when activeDate changes and is not yet cached
   useEffect(() => {
-    if (!activeDate || currentAvailability) return;
-
-    const controller = new AbortController();
-    let active = true;
-
-    void fetchAvailabilityEntry(activeDate, controller.signal).then((entry) => {
-      if (!active || !entry) return;
-      setAvailabilityByDate((prev) => ({
-        ...prev,
-        [activeDate]: entry,
-      }));
-    });
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [activeDate, currentAvailability]);
+    if (step !== 3 || !activeDate) return;
+    return watchAvailability(activeDate, (data) => {
+      setSnapshot(data
+        ? { date: activeDate, status: "ready", ...data }
+        : { date: activeDate, status: "error", appointments: [], unavailable: [],
+            isAllDayUnavailable: false, allDayNote: null });
+    }, () => setSnapshot(null));
+  }, [activeDate, step, retry]);
 
   // Fetch the customer's loyalty card whenever a saved profile is available.
   useEffect(() => {
@@ -369,11 +297,8 @@ export default function BookingForm({ minDate }: { minDate: string }) {
   }, [hasSavedProfile, profile.phone]);
 
   const handleRetryAvailability = () => {
-    setAvailabilityByDate((prev) => {
-      const next = { ...prev };
-      delete next[activeDate];
-      return next;
-    });
+    setSnapshot(null);
+    setRetry((value) => value + 1);
   };
 
   // Rolling days for current weekOffset
@@ -701,8 +626,6 @@ export default function BookingForm({ minDate }: { minDate: string }) {
                     key={d.isoDate}
                     type="button"
                     aria-pressed={isSelected}
-                    onMouseEnter={() => prefetchAvailability(d.isoDate)}
-                    onFocus={() => prefetchAvailability(d.isoDate)}
                     onClick={() => handleSelectDate(d.isoDate)}
                     className={`relative flex flex-col items-center justify-center rounded-2xl border p-3.5 text-center transition-all ${
                       isSelected

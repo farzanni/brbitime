@@ -22,7 +22,7 @@ export default function HeroSection({
     <section className="relative w-full overflow-hidden pt-20 pb-12 sm:pt-28 sm:pb-16">
       {/* Visible Barber Desk Entrance Button (Top Corner) */}
       <div className="absolute top-4 left-4 sm:top-6 sm:left-6 z-20">
-        <Link
+        <Link prefetch={false}
           href="/admin"
           className="inline-flex items-center gap-2 rounded-2xl border border-amber-400/40 bg-neutral-950/80 px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-black text-amber-300 shadow-[0_8px_30px_rgba(0,0,0,0.6)] backdrop-blur-xl hover:bg-amber-400 hover:text-neutral-950 hover:border-amber-300 active:scale-95 transition"
         >
@@ -69,7 +69,7 @@ export default function HeroSection({
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-            <Link
+            <Link prefetch={false}
               href="/gallery"
               className="flex items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/[0.08] px-4 py-3.5 text-sm font-semibold text-white shadow-sm backdrop-blur-md hover:bg-white/15 hover:border-white/30 active:scale-[0.98] transition"
             >
@@ -77,7 +77,7 @@ export default function HeroSection({
               <span>گالری مدل مو</span>
             </Link>
 
-            <Link
+            <Link prefetch={false}
               href="/my"
               className="flex items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/[0.08] px-4 py-3.5 text-sm font-semibold text-white shadow-sm backdrop-blur-md hover:bg-white/15 hover:border-white/30 active:scale-[0.98] transition"
             >

@@ -105,7 +105,7 @@ export default function GalleryClient({
       {/* Top Header */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-black/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link
+          <Link prefetch={false}
             href="/"
             className="flex items-center gap-2 text-xs sm:text-sm font-medium text-neutral-300 hover:text-white transition group"
           >
@@ -113,7 +113,7 @@ export default function GalleryClient({
             <span>بازگشت به صفحه اصلی</span>
           </Link>
 
-          <Link href="/" className="flex items-center gap-2.5">
+          <Link prefetch={false} href="/" className="flex items-center gap-2.5">
             <BrandLogo size="sm" />
             <span className="font-black text-sm text-white hidden sm:inline">
               {shopName}
@@ -121,14 +121,14 @@ export default function GalleryClient({
           </Link>
 
           <div className="flex items-center gap-2">
-            <Link
+            <Link prefetch={false}
               href="/my"
               className="hidden sm:flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-neutral-200 hover:border-white/30 hover:text-white transition"
             >
               <User className="h-3.5 w-3.5" aria-hidden="true" />
               <span>نوبت‌های من</span>
             </Link>
-            <Link
+            <Link prefetch={false}
               href="/#booking"
               className="flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-black shadow-sm hover:bg-neutral-200 active:scale-95 transition"
             >
@@ -252,7 +252,7 @@ export default function GalleryClient({
                 >
                   مشاهده جزئیات
                 </button>
-                <Link
+                <Link prefetch={false}
                   href={getBookingHref(item)}
                   className="flex items-center gap-1 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-white hover:text-black transition"
                 >
@@ -280,7 +280,7 @@ export default function GalleryClient({
             </p>
 
             <div className="pt-2">
-              <Link
+              <Link prefetch={false}
                 href="/#booking"
                 className="inline-flex items-center gap-2 rounded-2xl bg-white px-7 py-3 text-sm font-bold text-black shadow-[0_0_30px_rgba(255,255,255,0.25)] hover:bg-neutral-200 active:scale-95 transition"
               >
@@ -363,7 +363,7 @@ export default function GalleryClient({
               </div>
 
               <div className="pt-2 flex items-center gap-3">
-                <Link
+                <Link prefetch={false}
                   href={getBookingHref(activeModalItem)}
                   onClick={() => setActiveModalItem(null)}
                   className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-white py-3 text-xs sm:text-sm font-bold text-black hover:bg-neutral-200 transition active:scale-95 shadow-md"
@@ -393,11 +393,11 @@ export default function GalleryClient({
           </p>
 
           <nav aria-label="لینک‌های فوتر گالری" className="flex flex-wrap items-center gap-5">
-            <Link href="/" className="text-neutral-300 hover:text-white transition">
+            <Link prefetch={false} href="/" className="text-neutral-300 hover:text-white transition">
               صفحه اصلی
             </Link>
 
-            <Link href="/my" className="text-neutral-300 hover:text-white transition">
+            <Link prefetch={false} href="/my" className="text-neutral-300 hover:text-white transition">
               نوبت‌های من
             </Link>
 

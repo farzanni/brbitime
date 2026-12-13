@@ -146,7 +146,7 @@ export default async function Home() {
                 نمونه‌هایی از مدل‌های فید، کراپ، کلاسیک و فرم‌دهی ریش را ببینید و مدل دلخواهتان را برای رزرو انتخاب کنید.
               </p>
             </div>
-            <Link
+            <Link prefetch={false}
               href="/gallery"
               className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 py-2.5 text-xs font-bold text-white hover:bg-white/20 hover:border-white/35 transition active:scale-95"
             >
@@ -164,13 +164,13 @@ export default async function Home() {
         </p>
 
         <nav aria-label="لینک‌های فوتر" className="flex flex-wrap items-center gap-5">
-          <Link
+          <Link prefetch={false}
             href="/gallery"
             className="text-neutral-300 hover:text-white transition"
           >
             گالری مدل مو
           </Link>
-          <Link
+          <Link prefetch={false}
             href="/my"
             className="text-neutral-300 hover:text-white transition"
           >
@@ -208,7 +208,7 @@ export default async function Home() {
             </a>
           )}
 
-          <Link
+          <Link prefetch={false}
             href="/admin"
             className="inline-flex items-center gap-2 rounded-2xl border border-amber-400/40 bg-amber-400/15 px-5 py-2.5 text-sm font-black text-amber-300 shadow-lg shadow-amber-500/10 hover:bg-amber-400 hover:text-neutral-950 active:scale-95 transition"
           >
